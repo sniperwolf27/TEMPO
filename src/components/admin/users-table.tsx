@@ -1,0 +1,147 @@
+"use client";
+
+import { useState, useTransition } from "react";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { toast } from "sonner";
+import { updateUser } from "@/actions/admin";
+import { Avatar } from "@/components/ui/avatar";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { NativeSelect } from "@/components/ui/input";
+import { Field } from "@/components/ui/label";
+import { Switch } from "@/components/ui/switch";
+
+export type AdminUser = {
+  id: string;
+  email: string;
+  full_name: string;
+  avatar_url: string | null;
+  role: "customer" | "business_owner" | "admin";
+  is_active: boolean;
+  created_at: string;
+  timezone: string;
+  businesses: { name: string; role: string }[];
+};
+
+const ROLE_LABEL = { customer: "Customer", business_owner: "Business owner", admin: "Admin" } as const;
+const ROLE_TONE = { customer: "neutral", business_owner: "primary", admin: "info" } as const;
+
+export function UsersTable({ rows, currentUserId, focusId }: { rows: AdminUser[]; currentUserId: string; focusId: string | null }) {
+  const router = useRouter();
+  const pathname = usePathname();
+  const params = useSearchParams();
+  const [editingId, setEditingId] = useState<string | null>(focusId);
+  const editing = rows.find((r) => r.id === editingId) ?? null;
+  const close = () => {
+    setEditingId(null);
+    if (params.get("id")) {
+      const next = new URLSearchParams(params.toString());
+      next.delete("id");
+      router.replace(next.size ? `${pathname}?${next}` : pathname, { scroll: false });
+    }
+  };
+  return (
+    <>
+      <div className="overflow-hidden rounded-2xl border border-border-subtle bg-surface shadow-card">
+        <table className="w-full text-callout">
+          <thead className="hidden bg-surface-sunken text-left text-footnote text-muted-foreground md:table-header-group">
+            <tr>
+              <th className="px-5 py-3 font-medium">User</th>
+              <th className="px-3 py-3 font-medium">Role</th>
+              <th className="hidden px-3 py-3 font-medium lg:table-cell">Businesses</th>
+              <th className="hidden px-3 py-3 font-medium md:table-cell">Joined</th>
+              <th className="px-5 py-3 font-medium">Status</th>
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map((u) => (
+              <tr
+                key={u.id}
+                tabIndex={0}
+                onClick={() => setEditingId(u.id)}
+                onKeyDown={(e) => e.key === "Enter" && setEditingId(u.id)}
+                className="cursor-pointer border-t border-border-subtle first:border-t-0 transition-colors hover:bg-fill/30 focus-visible:bg-fill/40 focus-visible:outline-none md:first:border-t"
+              >
+                <td className="px-5 py-3">
+                  <div className="flex items-center gap-3">
+                    <Avatar name={u.full_name || u.email} src={u.avatar_url} size="sm" />
+                    <div className="min-w-0">
+                      <div className="truncate font-medium">{u.full_name || "—"}{u.id === currentUserId && <span className="ml-1.5 text-footnote text-muted-foreground">(you)</span>}</div>
+                      <div className="max-w-[240px] truncate text-footnote text-muted-foreground">{u.email}</div>
+                    </div>
+                  </div>
+                </td>
+                <td className="px-3 py-3"><Badge tone={ROLE_TONE[u.role]}>{ROLE_LABEL[u.role]}</Badge></td>
+                <td className="hidden max-w-[240px] truncate px-3 py-3 text-subhead lg:table-cell">{u.businesses.map((b) => b.name).join(", ") || <span className="text-muted-foreground">—</span>}</td>
+                <td className="hidden px-3 py-3 whitespace-nowrap md:table-cell">{new Date(u.created_at).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })}</td>
+                <td className="px-5 py-3">{u.is_active ? <Badge tone="success" dot>Active</Badge> : <Badge tone="destructive" dot>Deactivated</Badge>}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      {editing && <UserDialog key={editing.id} user={editing} isSelf={editing.id === currentUserId} onClose={close} />}
+    </>
+  );
+}
+
+function UserDialog({ user, isSelf, onClose }: { user: AdminUser; isSelf: boolean; onClose: () => void }) {
+  const [role, setRole] = useState(user.role);
+  const [active, setActive] = useState(user.is_active);
+  const [pending, start] = useTransition();
+  const dirty = role !== user.role || active !== user.is_active;
+  const save = () =>
+    start(async () => {
+      const r = await updateUser({ userId: user.id, role, isActive: active });
+      if (r.ok) {
+        toast.success(r.message);
+        onClose();
+      } else toast.error(r.error);
+    });
+  return (
+    <Dialog open onOpenChange={(o) => !o && onClose()}>
+      <DialogContent className="sm:max-w-md">
+        <DialogHeader>
+          <div className="mb-2 flex items-center gap-3">
+            <Avatar name={user.full_name || user.email} src={user.avatar_url} size="lg" />
+            <div className="min-w-0">
+              <DialogTitle className="truncate">{user.full_name || user.email}</DialogTitle>
+              <DialogDescription className="truncate">{user.email}</DialogDescription>
+            </div>
+          </div>
+        </DialogHeader>
+        <div className="grid gap-5">
+          {user.businesses.length > 0 && (
+            <div className="text-subhead">
+              <div className="mb-1 font-medium">Businesses</div>
+              <ul className="grid gap-1 text-secondary-foreground">
+                {user.businesses.map((b) => <li key={b.name}>{b.name} <span className="text-muted-foreground capitalize">· {b.role}</span></li>)}
+              </ul>
+            </div>
+          )}
+          <Field label="Platform role" htmlFor="user-role" description={isSelf ? "You can’t change your own role." : "Admins can manage every business and user."}>
+            <NativeSelect id="user-role" value={role} disabled={isSelf} onChange={(e) => setRole(e.target.value as AdminUser["role"])}>
+              <option value="customer">Customer</option>
+              <option value="business_owner">Business owner</option>
+              <option value="admin">Admin</option>
+            </NativeSelect>
+          </Field>
+          <label className="flex items-center justify-between gap-4 rounded-xl bg-fill/40 px-4 py-3">
+            <span>
+              <span className="block text-callout font-medium">Account active</span>
+              <span className="block text-footnote text-muted-foreground">Deactivated users are signed out and can’t use Tempo.</span>
+            </span>
+            <Switch checked={active} disabled={isSelf} onCheckedChange={setActive} />
+          </label>
+        </div>
+        <DialogFooter>
+          <Button variant="secondary" onClick={onClose}>Cancel</Button>
+          <Button onClick={save} loading={pending} disabled={!dirty} variant={!active && user.is_active ? "destructive" : "primary"}>
+            {!active && user.is_active ? "Deactivate user" : "Save changes"}
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+}

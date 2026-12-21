@@ -39,7 +39,9 @@ export async function signIn(input: SignInInput): Promise<ActionResult> {
     return fail(
       error?.code === "email_not_confirmed"
         ? "Please confirm your email address first — check your inbox."
-        : "Incorrect email or password.",
+        : error?.code === "user_banned"
+          ? "This account has been deactivated. Contact support if you think this is a mistake."
+          : "Incorrect email or password.",
     );
   }
 

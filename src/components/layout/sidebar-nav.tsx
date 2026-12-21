@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
+  Activity,
   BarChart3,
   Building2,
   CalendarDays,
@@ -49,6 +50,7 @@ const NAV: Record<Area, { href: string; label: string; icon: LucideIcon; exact?:
     { href: "/admin/users", label: "Users", icon: Users },
     { href: "/admin/categories", label: "Categories", icon: Shapes },
     { href: "/admin/analytics", label: "Analytics", icon: BarChart3 },
+    { href: "/admin/activity", label: "Activity", icon: Activity },
     { href: "/admin/settings", label: "System settings", icon: ListChecks },
   ],
 };
