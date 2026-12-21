@@ -19,7 +19,7 @@ type FieldProps = {
 function Field({ label, htmlFor, description, error, className, children, optional }: FieldProps) {
   const message = Array.isArray(error) ? error[0] : error;
   return (
-    <div className={cn("grid gap-1.5", className)}>
+    <div className={cn("grid content-start gap-1.5", className)}>
       {label && (
         <Label htmlFor={htmlFor} className="flex items-baseline justify-between gap-2">
           <span>{label}</span>
