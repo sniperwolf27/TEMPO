@@ -1,3 +1,4 @@
+import { requestTime } from "@/lib/clock";
 import { PageSkeleton } from "@/components/layout/page-skeleton";
 import { Suspense } from "react";
 import type { Metadata } from "next";
@@ -33,7 +34,7 @@ async function AccountOverviewPageContent() {
     getMyAppointments("upcoming", 50),
     getMyAppointments("all", 500),
   ]);
-  const now = Date.now();
+  const now = requestTime();
   const completed = all.filter((a) => a.status === "completed");
   const businesses = new Set(completed.map((a) => a.business_id)).size;
   const firstName = (profile.full_name || "there").split(" ")[0];

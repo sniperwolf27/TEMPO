@@ -26,7 +26,7 @@ function Segmented<T extends string>({
     <div
       role="tablist"
       aria-label={ariaLabel}
-      className={cn("inline-flex rounded-[11px] bg-fill p-[3px]", className)}
+      className={cn("inline-flex max-w-full overflow-x-auto rounded-[11px] bg-fill p-[3px] [scrollbar-width:none]", className)}
     >
       {options.map((o) => {
         const active = o.value === value;

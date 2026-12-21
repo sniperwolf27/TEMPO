@@ -1,3 +1,4 @@
+import { requestTime } from "@/lib/clock";
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { addDays, endOfMonth, endOfWeek, format, isValid, parseISO, startOfMonth, startOfWeek } from "date-fns";
@@ -77,7 +78,7 @@ async function CalendarContent({ searchParams }: PageProps<"/dashboard/calendar"
       appointments={appointments}
       exceptions={exceptions}
       hours={hours.data ?? []}
-      nowMs={Date.now()}
+      nowMs={requestTime()}
     />
   );
 }

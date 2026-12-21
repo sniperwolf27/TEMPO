@@ -76,7 +76,7 @@ export default async function HomePage() {
             </Link>
           </Button>
         </div>
-        <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
           {featured.map((b) => (
             <BusinessCard key={b.id} business={b} />
           ))}
@@ -84,7 +84,7 @@ export default async function HomePage() {
       </section>
 
       <section className="border-y border-border-subtle bg-surface">
-        <div className="mx-auto grid max-w-7xl gap-10 px-4 py-16 sm:px-6 md:grid-cols-3 lg:px-8">
+        <div className="mx-auto grid grid-cols-1 max-w-7xl gap-10 px-4 py-16 sm:px-6 md:grid-cols-3 lg:px-8">
           {[
             { icon: CalendarCheck2, title: "Real-time availability", text: "See only the times that are actually open — calculated from each professional's schedule." },
             { icon: Clock3, title: "Reschedule in a tap", text: "Plans change. Move or cancel your booking yourself, within each business's policy." },

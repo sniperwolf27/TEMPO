@@ -124,7 +124,7 @@ export function AppointmentsTable({
           </div>
 
           {/* Mobile list */}
-          <ul className="grid gap-2 md:hidden">
+          <ul className="grid grid-cols-1 gap-2 md:hidden">
             {rows.map((a) => (
               <li key={a.id}>
                 <button

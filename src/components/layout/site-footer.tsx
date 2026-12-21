@@ -5,7 +5,7 @@ import { ThemeToggle } from "@/components/theme-toggle";
 export function SiteFooter() {
   return (
     <footer className="border-t border-border-subtle bg-surface-sunken">
-      <div className="mx-auto grid max-w-7xl gap-10 px-4 py-12 sm:px-6 md:grid-cols-[1.5fr_1fr_1fr_1fr] lg:px-8">
+      <div className="mx-auto grid grid-cols-1 max-w-7xl gap-10 px-4 py-12 sm:px-6 md:grid-cols-[1.5fr_1fr_1fr_1fr] lg:px-8">
         <div>
           <div className="flex items-center gap-2">
             <LogoMark className="size-6" />

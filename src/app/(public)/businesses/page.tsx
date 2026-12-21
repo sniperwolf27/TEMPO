@@ -70,7 +70,7 @@ async function Results({ searchParams }: { searchParams: PageProps<"/businesses"
           }
         />
       ) : (
-        <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
           {results.map((b) => (
             <BusinessCard key={b.id} business={b} />
           ))}
@@ -104,7 +104,7 @@ function ResultsSkeleton() {
           <div key={i} className="h-8 w-24 animate-shimmer rounded-full bg-fill" />
         ))}
       </div>
-      <div className="mt-12 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+      <div className="mt-12 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
         {Array.from({ length: 6 }).map((_, i) => (
           <BusinessCardSkeleton key={i} />
         ))}

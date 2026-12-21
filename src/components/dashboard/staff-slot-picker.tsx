@@ -1,12 +1,12 @@
 "use client";
 
-import { useEffect, useState } from "react";
 import { addDays, format, parseISO } from "date-fns";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { TimeSlots } from "@/components/booking/time-slots";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
+import { useKeyedRequest } from "@/hooks/use-keyed-request";
 import { fetchSlots, type Slot } from "@/lib/availability";
 import { formatInZone } from "@/lib/format";
 
@@ -40,33 +40,17 @@ export function StaffSlotPicker({
   excludeAppointmentId?: string;
   preferredTime?: string;
 }) {
-  const [slots, setSlots] = useState<Slot[] | null>(null);
-  const [error, setError] = useState<string | null>(null);
-
-  useEffect(() => {
-    if (!serviceId) return;
-    let cancelled = false;
-    setSlots(null);
-    setError(null);
-    fetchSlots({ businessId, serviceId, date, employeeId, staff: true, excludeAppointmentId })
-      .then((s) => {
-        if (cancelled) return;
-        setSlots(s);
-        if (preferredTime) {
-          const match = s.find((x) => formatInZone(x.start, timezone, "HH:mm") === preferredTime);
-          if (match) onChange(match);
-        }
-      })
-      .catch((e: Error) => {
-        if (cancelled) return;
-        setSlots([]);
-        setError(e.message);
-      });
-    return () => {
-      cancelled = true;
-    };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [businessId, serviceId, employeeId, date, excludeAppointmentId]);
+  const request = useKeyedRequest(
+    serviceId ? [serviceId, employeeId ?? "any", date, excludeAppointmentId ?? ""].join("|") : null,
+    () => fetchSlots({ businessId, serviceId: serviceId!, date, employeeId, staff: true, excludeAppointmentId }),
+    (s) => {
+      if (!preferredTime) return;
+      const match = s.find((x) => formatInZone(x.start, timezone, "HH:mm") === preferredTime);
+      if (match) onChange(match);
+    },
+  );
+  const error = request.error ? (request.error instanceof Error ? request.error.message : "We couldn't load times.") : null;
+  const slots = request.error ? [] : request.loading ? null : (request.data ?? null);
 
   const shift = (delta: number) => {
     const next = format(addDays(parseISO(date), delta), "yyyy-MM-dd");

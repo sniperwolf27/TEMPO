@@ -29,7 +29,7 @@ export function CategoriesManager({ categories }: { categories: AdminCategory[] 
   return (
     <>
       <PageHeader title="Categories" description="How businesses are grouped for discovery." actions={<Button onClick={() => setEditing("new")}><Plus /> Add category</Button>} />
-      <ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+      <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
         {categories.map((c) => {
           const Icon = CATEGORY_ICONS[c.icon] ?? CATEGORY_ICONS.calendar;
           return (
@@ -126,7 +126,7 @@ function CategoryDialog({ category, nextOrder, onClose }: { category: AdminCateg
         </DialogHeader>
         <form onSubmit={onSubmit} className="grid gap-4" noValidate>
           <FormAlert message={error} />
-          <div className="grid gap-4 sm:grid-cols-2">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <Field label="Name" htmlFor="cat-name" error={formState.errors.name?.message}>
               <Input id="cat-name" autoFocus {...register("name", { onChange: (e) => !slugTouched && setValue("slug", slugify(e.target.value)) })} />
             </Field>
@@ -160,7 +160,7 @@ function CategoryDialog({ category, nextOrder, onClose }: { category: AdminCateg
               })}
             </div>
           </fieldset>
-          <div className="grid gap-4 sm:grid-cols-2">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <Field label="Sort order" htmlFor="cat-order" error={formState.errors.sortOrder?.message}>
               <Input id="cat-order" type="number" min={0} {...register("sortOrder", { valueAsNumber: true })} />
             </Field>

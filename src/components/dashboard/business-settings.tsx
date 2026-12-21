@@ -172,7 +172,7 @@ export function BookingPoliciesForm({ businessId, settings, canManage }: { busin
         <CardContent>
           <FormAlert message={error} />
           <fieldset disabled={!canManage} className="grid gap-5">
-            <div className="grid gap-5 sm:grid-cols-3">
+            <div className="grid grid-cols-1 gap-5 sm:grid-cols-3">
               <Field label="Time slot interval" htmlFor="bs-interval" description="How often start times are offered.">
                 <NativeSelect id="bs-interval" value={v.slotIntervalMinutes} onChange={(e) => setValue("slotIntervalMinutes", Number(e.target.value), { shouldDirty: true })}>
                   {SLOT_INTERVALS.map((i) => <option key={i} value={i}>Every {i} min</option>)}

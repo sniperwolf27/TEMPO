@@ -115,6 +115,7 @@ export async function savePlatformSettings(input: PlatformSettingsInput): Promis
     .eq("id", true);
   if (error) return dbFail(error);
   updateTag("catalog");
+  updateTag("platform-settings");
   refresh();
   return { ok: true, message: "Settings saved." };
 }

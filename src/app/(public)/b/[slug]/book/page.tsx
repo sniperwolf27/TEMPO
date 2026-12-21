@@ -87,7 +87,7 @@ async function Booking({ params, searchParams }: Pick<Props, "params" | "searchP
 
 function BookingSkeleton() {
   return (
-    <div className="grid gap-8 lg:grid-cols-[1fr_320px]">
+    <div className="grid grid-cols-1 gap-8 lg:grid-cols-[1fr_320px]">
       <div className="grid gap-4">
         <Skeleton className="h-12 w-64" />
         <Skeleton className="h-2" />

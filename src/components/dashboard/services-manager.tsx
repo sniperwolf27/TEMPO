@@ -259,7 +259,7 @@ function ServiceDialog({
             {team.length === 0 ? (
               <p className="text-subhead text-muted-foreground">Add team members first, then assign them here.</p>
             ) : (
-              <div className="grid gap-2 sm:grid-cols-2">
+              <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                 {team.map((t) => {
                   const checked = selected.includes(t.id);
                   return (

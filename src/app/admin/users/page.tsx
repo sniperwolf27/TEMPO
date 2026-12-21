@@ -67,7 +67,7 @@ async function UsersList({ searchParams }: PageProps<"/admin/users">) {
 
   return (
     <>
-      <div className="mb-5 grid gap-3 sm:grid-cols-[1fr_auto_auto]">
+      <div className="mb-5 grid grid-cols-1 gap-3 sm:grid-cols-[1fr_auto_auto]">
         <SearchFilter placeholder="Search name or email" />
         <SelectFilter param="role" label="Role" allLabel="All roles" options={[{ value: "customer", label: "Customers" }, { value: "business_owner", label: "Business owners" }, { value: "admin", label: "Admins" }]} />
         <SelectFilter param="status" label="Status" allLabel="Any status" options={[{ value: "active", label: "Active" }, { value: "inactive", label: "Deactivated" }]} />

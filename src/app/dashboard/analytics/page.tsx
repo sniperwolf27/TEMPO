@@ -59,19 +59,19 @@ async function Analytics({ searchParams }: PageProps<"/dashboard/analytics">) {
         <CustomRange basePath="/dashboard/analytics" from={range.fromDay} to={range.toDay} max={todayInZone(tz)} />
       </div>
 
-      <section aria-label="Key metrics" className="mb-6 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+      <section aria-label="Key metrics" className="mb-6 grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
         <StatCard label="Revenue" value={money(t.revenue_cents)} delta={change(t.revenue_cents, p.revenue_cents)} hint={`${money(t.projected_cents)} still scheduled`} />
         <StatCard label="Appointments" value={booked} delta={change(booked, prevBooked)} hint={formatDuration(t.booked_minutes) + " booked"} />
         <StatCard label="Average visit value" value={money(Math.round(avgValue))} delta={change(avgValue, prevAvg)} hint="Per completed visit" />
         <StatCard label="New customers" value={a.new_customers} delta={change(a.new_customers, prev.new_customers)} hint={`${t.customers} customers in total`} />
       </section>
-      <section aria-label="Rates" className="mb-8 grid gap-3 sm:grid-cols-3">
+      <section aria-label="Rates" className="mb-8 grid grid-cols-1 gap-3 sm:grid-cols-3">
         <StatCard label="Completion rate" value={formatPercent(ratio(t.completed, settled))} hint={`${t.completed} of ${settled} past visits`} />
         <StatCard label="No-show rate" value={formatPercent(ratio(t.no_show, settled))} hint={`${t.no_show} no-shows`} />
         <StatCard label="Cancellation rate" value={formatPercent(ratio(t.cancelled, t.appointments))} hint={`${t.cancelled} of ${t.appointments} bookings`} />
       </section>
 
-      <div className="mb-6 grid gap-6 lg:grid-cols-2">
+      <div className="mb-6 grid grid-cols-1 gap-6 lg:grid-cols-2">
         <ColumnChartCard title="Appointments" description={`Per ${apptSeries.grain}, excluding cancellations`} data={apptSeries.data} unit="appointments" />
         <ColumnChartCard title="Revenue" description={`Completed visits per ${revSeries.grain}`} data={revSeries.data} unit="revenue" money={{ currency: business.currency }} />
         <ColumnChartCard
@@ -97,7 +97,7 @@ async function Analytics({ searchParams }: PageProps<"/dashboard/analytics">) {
         />
       </div>
 
-      <div className="grid gap-6 lg:grid-cols-2">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
         <Card>
           <CardHeader>
             <div>

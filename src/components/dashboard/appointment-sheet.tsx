@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useKeyedRequest } from "@/hooks/use-keyed-request";
+import { useState } from "react";
 import Link from "next/link";
 import { Clock, Mail, MessageSquareText, Phone, Scissors, UserRound } from "lucide-react";
 import { Avatar } from "@/components/ui/avatar";
@@ -31,25 +32,20 @@ export function AppointmentSheet({
   team: TeamOption[];
   nowMs: number;
 }) {
-  const [history, setHistory] = useState<History[] | null>(null);
   const [rescheduling, setRescheduling] = useState(false);
   const id = appointment?.id;
   const status = appointment?.status;
 
-  useEffect(() => {
-    if (!id) return;
-    let cancelled = false;
-    setHistory(null);
-    createClient()
+  const historyRequest = useKeyedRequest(id ? `${id}|${status}` : null, async () => {
+    const { data, error } = await createClient()
       .from("appointment_status_history")
       .select("id, from_status, to_status, note, created_at, actor:profiles(full_name)")
-      .eq("appointment_id", id)
-      .order("created_at", { ascending: false })
-      .then(({ data }) => !cancelled && setHistory((data ?? []) as unknown as History[]));
-    return () => {
-      cancelled = true;
-    };
-  }, [id, status]);
+      .eq("appointment_id", id!)
+      .order("created_at", { ascending: false });
+    if (error) throw error;
+    return (data ?? []) as unknown as History[];
+  });
+  const history = historyRequest.error ? [] : (historyRequest.data ?? null);
 
   const a = appointment;
   const minutes = a ? Math.round((new Date(a.ends_at).getTime() - new Date(a.starts_at).getTime()) / 60000) : 0;

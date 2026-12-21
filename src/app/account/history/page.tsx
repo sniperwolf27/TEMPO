@@ -1,3 +1,4 @@
+import { requestTime } from "@/lib/clock";
 import { PageSkeleton } from "@/components/layout/page-skeleton";
 import { Suspense } from "react";
 import type { Metadata } from "next";
@@ -28,7 +29,7 @@ async function HistoryPageContent({
   const sp = await searchParams;
   const filter = FILTERS.find((f) => f === sp.status) ?? "all";
   const past = await getMyAppointments("past", 300);
-  const now = Date.now();
+  const now = requestTime();
   const items = past.filter((a) => filter === "all" || a.status === filter);
   return (
     <>

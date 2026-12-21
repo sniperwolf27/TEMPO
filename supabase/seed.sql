@@ -547,3 +547,16 @@ where p.email = 'customer@tempo.app' and a.status = 'confirmed' and a.starts_at 
 insert into public.notifications (user_id, type, title, body, link)
 select p.id, 'business.pending', 'Business awaiting approval', 'Meridian Advisory registered and is waiting for review.', '/admin/businesses?status=pending'
 from public.profiles p where p.role = 'admin';
+
+-- Audit triggers stamp seeded rows with the time the seed ran. Align them with
+-- the backdated records they describe so the admin activity feed reads naturally.
+update public.audit_log l set created_at = p.created_at
+from public.profiles p
+where l.target_type = 'user' and l.target_id = p.id and l.action in ('user.signed_up', 'user.role_changed');
+
+update public.audit_log l set created_at = b.created_at
+from public.businesses b
+where l.target_type = 'business' and l.target_id = b.id and l.action = 'business.created';
+
+update public.audit_log set created_at = (select min(created_at) - interval '14 days' from public.businesses)
+where action = 'category.insert';

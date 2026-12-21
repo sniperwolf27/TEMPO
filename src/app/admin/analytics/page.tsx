@@ -40,18 +40,18 @@ async function Analytics({ searchParams }: PageProps<"/admin/analytics">) {
   return (
     <div className="animate-fade-in">
       <PageHeader title="Platform analytics" description={`Marketplace activity, ${range.fromDay} to ${range.toDay} (UTC), compared with the previous ${range.days} days.`} actions={<RangePicker range={range} basePath="/admin/analytics" />} />
-      <section className="mb-6 grid gap-3 sm:grid-cols-2 xl:grid-cols-4" aria-label="Totals">
+      <section className="mb-6 grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4" aria-label="Totals">
         <StatCard label="Appointments" value={booked.toLocaleString()} delta={change(booked, p.appointments.total - p.appointments.cancelled)} hint={`${formatPercent(a.appointments.total ? a.appointments.cancelled / a.appointments.total : 0)} cancelled`} />
         <StatCard label="Completed bookings value" value={formatMoney(a.appointments.gmv_cents, "USD", { compact: true })} delta={change(a.appointments.gmv_cents, p.appointments.gmv_cents)} hint={`${a.appointments.completed.toLocaleString()} completed`} />
         <StatCard label="New users" value={a.users.new} delta={change(a.users.new, p.users.new)} hint={`${a.users.total.toLocaleString()} total · ${a.users.inactive} deactivated`} />
         <StatCard label="New businesses" value={a.businesses.new} delta={change(a.businesses.new, p.businesses.new)} hint={`${a.businesses.active} active · ${a.businesses.pending} pending`} />
       </section>
-      <section className="mb-8 grid gap-3 sm:grid-cols-3" aria-label="Rates">
+      <section className="mb-8 grid grid-cols-1 gap-3 sm:grid-cols-3" aria-label="Rates">
         <StatCard label="No-show rate" value={formatPercent(settled ? a.appointments.no_show / settled : 0)} hint={`${a.appointments.no_show} no-shows`} />
         <StatCard label="Customers" value={a.users.customers.toLocaleString()} hint={`${a.users.business_owners} business owners · ${a.users.admins} admins`} />
         <StatCard label="Suspended / deactivated" value={`${a.businesses.suspended} / ${a.businesses.deactivated}`} hint="Businesses hidden from customers" />
       </section>
-      <div className="mb-6 grid gap-6 lg:grid-cols-2">
+      <div className="mb-6 grid grid-cols-1 gap-6 lg:grid-cols-2">
         <ColumnChartCard title="Appointments" description={`Booked per ${appts.grain}`} data={appts.data} unit="appointments" />
         <ColumnChartCard title="Completed bookings value" description={`Per ${gmv.grain}`} data={gmv.data} unit="value" money={{ currency: "USD" }} />
         <ColumnChartCard title="Sign-ups" description={`New accounts per ${signups.grain}`} data={signups.data} unit="sign-ups" height={200} />

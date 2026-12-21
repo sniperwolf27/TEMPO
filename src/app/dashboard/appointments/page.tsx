@@ -1,3 +1,4 @@
+import { requestTime } from "@/lib/clock";
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { PageSkeleton } from "@/components/layout/page-skeleton";
@@ -50,7 +51,7 @@ async function AppointmentsContent({
   const { business, isManager } = await requireBusiness();
   const tz = business.timezone;
   const supabase = await createClient();
-  const nowMs = Date.now();
+  const nowMs = requestTime();
   const now = new Date(nowMs).toISOString();
 
   const when: When = (WHEN as readonly string[]).includes(one("when") ?? "")
@@ -162,7 +163,7 @@ async function AppointmentsContent({
             { value: "all", label: "All", href: tabHref("all") },
           ]}
         />
-        <div className="grid flex-1 gap-3 sm:grid-cols-[1fr_auto_auto]">
+        <div className="grid grid-cols-1 flex-1 gap-3 sm:grid-cols-[1fr_auto_auto]">
           <SearchFilter placeholder="Search customer name, email or phone" />
           <SelectFilter
             param="status"

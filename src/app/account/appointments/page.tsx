@@ -1,3 +1,4 @@
+import { requestTime } from "@/lib/clock";
 import { PageSkeleton } from "@/components/layout/page-skeleton";
 import { Suspense } from "react";
 import type { Metadata } from "next";
@@ -23,7 +24,7 @@ export default function MyAppointmentsPage() {
 async function MyAppointmentsPageContent() {
   await requireUser("/account/appointments");
   const upcoming = await getMyAppointments("upcoming", 100);
-  const now = Date.now();
+  const now = requestTime();
   return (
     <>
       <PageHeader

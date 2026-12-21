@@ -151,6 +151,6 @@ export async function getPlatformPublicSettings() {
   cacheTag("platform-settings");
   cacheLife("minutes");
   const supabase = createPublicClient();
-  const { data } = await supabase.from("platform_settings").select("platform_name, support_email, allow_business_signup").single();
-  return data ?? { platform_name: "Tempo", support_email: "support@tempo.app", allow_business_signup: true };
+  const { data } = await supabase.from("platform_settings").select("platform_name, support_email, allow_business_signup, require_business_approval").single();
+  return data ?? { platform_name: "Tempo", support_email: "support@tempo.app", allow_business_signup: true, require_business_approval: true };
 }

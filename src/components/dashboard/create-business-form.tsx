@@ -63,7 +63,7 @@ export function CreateBusinessForm({ categories, defaultTimezone, requiresApprov
       <Field label="Tagline" htmlFor="tagline" optional error={formState.errors.tagline?.message}>
         <Input id="tagline" placeholder="One line that describes what you do" {...register("tagline")} />
       </Field>
-      <div className="grid gap-5 sm:grid-cols-2">
+      <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
         <Field label="City" htmlFor="city" optional>
           <Input id="city" {...register("city")} />
         </Field>

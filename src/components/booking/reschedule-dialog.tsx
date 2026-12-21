@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, useTransition } from "react";
+import { useState, useTransition } from "react";
 import { addDays, format, parseISO } from "date-fns";
 import { toast } from "sonner";
 import { rescheduleAppointment } from "@/actions/appointments";
@@ -9,6 +9,7 @@ import { TimeSlots } from "@/components/booking/time-slots";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Skeleton } from "@/components/ui/skeleton";
+import { useKeyedRequest } from "@/hooks/use-keyed-request";
 import { fetchAvailableDays, fetchSlots, type Slot } from "@/lib/availability";
 import { formatInZone, todayInZone } from "@/lib/format";
 
@@ -26,40 +27,31 @@ export function RescheduleDialog({
   const [today] = useState(() => todayInZone(tz));
   const maxDate = format(addDays(parseISO(today), 92), "yyyy-MM-dd");
   const [month, setMonth] = useState(today.slice(0, 7));
-  const [days, setDays] = useState<Record<string, number> | null>(null);
-  const [date, setDate] = useState<string | null>(null);
-  const [slots, setSlots] = useState<Slot[] | null>(null);
+  const [date, setDateState] = useState<string | null>(null);
   const [slot, setSlot] = useState<Slot | null>(null);
+  const setDate = (d: string | null) => {
+    setDateState(d);
+    setSlot(null);
+  };
   const [pending, start] = useTransition();
 
-  useEffect(() => {
-    if (!open) return;
-    const monthStart = `${month}-01`;
-    const from = monthStart < today ? today : monthStart;
-    const endOfMonth = format(new Date(parseISO(monthStart).getFullYear(), parseISO(monthStart).getMonth() + 1, 0), "yyyy-MM-dd");
-    const count = Math.round((parseISO(endOfMonth).getTime() - parseISO(from).getTime()) / 86400000) + 1;
-    let cancelled = false;
-    setDays(null);
-    fetchAvailableDays({ businessId: appointment.businessId, serviceId: appointment.serviceId, employeeId: appointment.employeeId, from, days: count })
-      .then((d) => !cancelled && setDays(d))
-      .catch(() => !cancelled && setDays({}));
-    return () => {
-      cancelled = true;
-    };
-  }, [open, month, today, appointment.businessId, appointment.serviceId, appointment.employeeId]);
+  const monthStart = `${month}-01`;
+  const from = monthStart < today ? today : monthStart;
+  const endOfMonth = format(new Date(parseISO(monthStart).getFullYear(), parseISO(monthStart).getMonth() + 1, 0), "yyyy-MM-dd");
+  const count = Math.round((parseISO(endOfMonth).getTime() - parseISO(from).getTime()) / 86400000) + 1;
+  const daysRequest = useKeyedRequest(open ? `${appointment.id}|${from}|${count}` : null, () =>
+    fetchAvailableDays({ businessId: appointment.businessId, serviceId: appointment.serviceId, employeeId: appointment.employeeId, from, days: count }).catch(
+      () => ({}) as Record<string, number>,
+    ),
+  );
+  const days = daysRequest.data ?? null;
 
-  useEffect(() => {
-    if (!date) return;
-    let cancelled = false;
-    setSlots(null);
-    setSlot(null);
-    fetchSlots({ businessId: appointment.businessId, serviceId: appointment.serviceId, employeeId: appointment.employeeId, date })
-      .then((s) => !cancelled && setSlots(s))
-      .catch(() => !cancelled && setSlots([]));
-    return () => {
-      cancelled = true;
-    };
-  }, [date, appointment.businessId, appointment.serviceId, appointment.employeeId]);
+  const slotsRequest = useKeyedRequest(date ? `${appointment.id}|${date}` : null, () =>
+    fetchSlots({ businessId: appointment.businessId, serviceId: appointment.serviceId, employeeId: appointment.employeeId, date: date! }).catch(
+      () => [] as Slot[],
+    ),
+  );
+  const slots = slotsRequest.data ?? null;
 
   const submit = () =>
     start(async () => {

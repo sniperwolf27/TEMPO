@@ -44,7 +44,7 @@ export function ProfileForm({ userId, email, defaults }: { userId: string; email
               <ImageUpload bucket="avatars" folder={userId} value={field.value} onChange={(url) => field.onChange(url ?? "")} shape="circle" label="Upload photo" />
             )}
           />
-          <div className="grid gap-5 sm:grid-cols-2">
+          <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
             <Field label="Full name" htmlFor="fullName" error={formState.errors.fullName?.message}>
               <Input id="fullName" autoComplete="name" {...register("fullName")} />
             </Field>

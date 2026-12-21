@@ -27,6 +27,7 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { Textarea } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
+import { useKeyedRequest } from "@/hooks/use-keyed-request";
 import { fetchAvailableDays, fetchSlots, type Slot } from "@/lib/availability";
 import { formatDuration, formatInZone, formatPrice, tzAbbreviation } from "@/lib/format";
 import { buildIcs, downloadIcs } from "@/lib/ics";
@@ -130,61 +131,47 @@ export function BookingWizard({
   // ----- availability: month overview
   const maxDate = format(addDays(parseISO(today), business.maxAdvanceDays), "yyyy-MM-dd");
   const [month, setMonth] = useState((date ?? today).slice(0, 7));
-  const [days, setDays] = useState<Record<string, number> | null>(null);
-  const [daysLoading, setDaysLoading] = useState(false);
-  const [daysError, setDaysError] = useState<string | null>(null);
   const [reloadKey, setReloadKey] = useState(0);
   const apiEmployee = employeeId === ANY ? null : employeeId;
 
-  useEffect(() => {
-    if (!serviceId || !employeeId || (step !== "date" && step !== "time")) return;
+  const daysRange = useMemo(() => {
     const monthStart = `${month}-01`;
     const from = monthStart < today ? today : monthStart;
     const end = format(new Date(parseISO(monthStart).getFullYear(), parseISO(monthStart).getMonth() + 1, 0), "yyyy-MM-dd");
     const last = end > maxDate ? maxDate : end;
-    if (from > last) {
-      setDays({});
-      return;
-    }
-    const count = Math.round((parseISO(last).getTime() - parseISO(from).getTime()) / 86400000) + 1;
-    let cancelled = false;
-    setDaysLoading(true);
-    setDaysError(null);
-    fetchAvailableDays({ businessId: business.id, serviceId, from, days: count, employeeId: apiEmployee })
-      .then((d) => !cancelled && setDays(d))
-      .catch(() => !cancelled && setDaysError("We couldn't load availability."))
-      .finally(() => !cancelled && setDaysLoading(false));
-    return () => {
-      cancelled = true;
-    };
-  }, [business.id, serviceId, employeeId, apiEmployee, month, today, maxDate, step, reloadKey]);
+    const count = from > last ? 0 : Math.round((parseISO(last).getTime() - parseISO(from).getTime()) / 86400000) + 1;
+    return { from, count };
+  }, [month, today, maxDate]);
+  const daysKey =
+    serviceId && employeeId && (step === "date" || step === "time")
+      ? [serviceId, employeeId, daysRange.from, daysRange.count, reloadKey].join("|")
+      : null;
+  const daysRequest = useKeyedRequest(daysKey, () =>
+    daysRange.count === 0
+      ? Promise.resolve({} as Record<string, number>)
+      : fetchAvailableDays({ businessId: business.id, serviceId: serviceId!, from: daysRange.from, days: daysRange.count, employeeId: apiEmployee }),
+  );
+  const days = daysRequest.data ?? null;
+  const daysLoading = daysRequest.loading;
+  const daysError = daysRequest.error ? "We couldn't load availability." : null;
 
   // ----- availability: slots for the chosen day
-  const [slots, setSlots] = useState<Slot[] | null>(null);
-  const [slotsError, setSlotsError] = useState<string | null>(null);
-  useEffect(() => {
-    if (!serviceId || !employeeId || !date || step !== "time") return;
-    let cancelled = false;
-    setSlots(null);
-    setSlotsError(null);
-    fetchSlots({ businessId: business.id, serviceId, date, employeeId: apiEmployee })
-      .then((s) => {
-        if (cancelled) return;
-        setSlots(s);
-        if (pendingSlot) {
-          const match = s.find((x) => x.start === new Date(pendingSlot).toISOString());
-          if (match) {
-            setSlot(match);
-            setStep("review");
-          }
-          setPendingSlot(null);
-        }
-      })
-      .catch(() => !cancelled && setSlotsError("We couldn't load times for this day."));
-    return () => {
-      cancelled = true;
-    };
-  }, [business.id, serviceId, employeeId, apiEmployee, date, step, reloadKey, pendingSlot]);
+  const slotsKey = serviceId && employeeId && date && step === "time" ? [serviceId, employeeId, date, reloadKey].join("|") : null;
+  const slotsRequest = useKeyedRequest(
+    slotsKey,
+    () => fetchSlots({ businessId: business.id, serviceId: serviceId!, date: date!, employeeId: apiEmployee }),
+    (s) => {
+      if (!pendingSlot) return;
+      const match = s.find((x) => x.start === new Date(pendingSlot).toISOString());
+      if (match) {
+        setSlot(match);
+        setStep("review");
+      }
+      setPendingSlot(null);
+    },
+  );
+  const slots = slotsRequest.loading ? null : (slotsRequest.data ?? null);
+  const slotsError = slotsRequest.error ? "We couldn't load times for this day." : null;
 
   // ----- navigation helpers
   const chooseService = (id: string) => {
@@ -206,7 +193,6 @@ export function BookingWizard({
     setEmployeeId(id);
     setDate(null);
     setSlot(null);
-    setDays(null);
     setStep("date");
   };
   const chooseDate = (d: string) => {
@@ -265,7 +251,7 @@ export function BookingWizard({
   }
 
   return (
-    <div className="grid gap-6 lg:grid-cols-[1fr_320px] lg:gap-8">
+    <div className="grid grid-cols-1 gap-6 lg:grid-cols-[1fr_320px] lg:gap-8">
       <div className="min-w-0">
         {/* Progress */}
         <nav aria-label="Booking progress" className="mb-6">
@@ -372,10 +358,7 @@ export function BookingWizard({
                 <div>
                   <MonthCalendar
                     month={month}
-                    onMonthChange={(m) => {
-                      setDays(null);
-                      setMonth(m);
-                    }}
+                    onMonthChange={setMonth}
                     selected={date}
                     onSelect={chooseDate}
                     today={today}

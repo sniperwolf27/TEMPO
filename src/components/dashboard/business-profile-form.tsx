@@ -82,7 +82,7 @@ export function BusinessProfileForm({
               <CardDescription>Shown on your booking page and in search results. JPG, PNG or WebP up to 5 MB.</CardDescription>
             </div>
           </CardHeader>
-          <CardContent className="grid gap-5 sm:grid-cols-[auto_1fr]">
+          <CardContent className="grid grid-cols-1 gap-5 sm:grid-cols-[auto_1fr]">
             <div>
               <div className="mb-2 text-subhead font-medium">Logo</div>
               <ImageUpload bucket="business-media" folder={business.id} value={logo} onChange={setLogo} label="Logo" />
@@ -105,7 +105,7 @@ export function BusinessProfileForm({
             </Link>
           </CardHeader>
           <CardContent className="grid gap-5">
-            <div className="grid gap-5 sm:grid-cols-2">
+            <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
               <Field label="Business name" htmlFor="bp-name" error={formState.errors.name?.message}>
                 <Input id="bp-name" {...register("name")} />
               </Field>
@@ -135,7 +135,7 @@ export function BusinessProfileForm({
               <CardDescription>Customers see these details on your booking page.</CardDescription>
             </div>
           </CardHeader>
-          <CardContent className="grid gap-5 sm:grid-cols-2">
+          <CardContent className="grid grid-cols-1 gap-5 sm:grid-cols-2">
             <Field label="Phone" htmlFor="bp-phone" optional><Input id="bp-phone" type="tel" {...register("phone")} /></Field>
             <Field label="Email" htmlFor="bp-email" optional error={formState.errors.email?.message}><Input id="bp-email" type="email" {...register("email")} /></Field>
             <Field label="Website" htmlFor="bp-website" optional error={formState.errors.website?.message} className="sm:col-span-2"><Input id="bp-website" type="url" placeholder="https://" {...register("website")} /></Field>
@@ -154,7 +154,7 @@ export function BusinessProfileForm({
               <CardDescription>All availability is calculated in this time zone.</CardDescription>
             </div>
           </CardHeader>
-          <CardContent className="grid gap-5 sm:grid-cols-2">
+          <CardContent className="grid grid-cols-1 gap-5 sm:grid-cols-2">
             <Field
               label="Time zone"
               htmlFor="bp-tz"

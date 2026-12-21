@@ -55,7 +55,7 @@ export function PlatformSettingsForm({ settings }: { settings: Tables<"platform_
             <CardDescription>Shown in emails and the footer.</CardDescription>
           </div>
         </CardHeader>
-        <CardContent className="grid gap-5 sm:grid-cols-2">
+        <CardContent className="grid grid-cols-1 gap-5 sm:grid-cols-2">
           <Field label="Platform name" htmlFor="ps-name" error={formState.errors.platformName?.message}><Input id="ps-name" {...register("platformName")} /></Field>
           <Field label="Support email" htmlFor="ps-email" error={formState.errors.supportEmail?.message}><Input id="ps-email" type="email" {...register("supportEmail")} /></Field>
           <Field label="Default time zone" htmlFor="ps-tz" description="Suggested to new businesses.">

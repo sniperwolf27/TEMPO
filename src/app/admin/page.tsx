@@ -56,14 +56,14 @@ async function Overview() {
   return (
     <div className="animate-fade-in">
       <PageHeader eyebrow="Platform admin" title={`Welcome back, ${profile.full_name.split(" ")[0]}`} description="Health of the Tempo marketplace over the last 30 days." />
-      <section className="mb-8 grid gap-3 sm:grid-cols-2 xl:grid-cols-4" aria-label="Platform totals">
+      <section className="mb-8 grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4" aria-label="Platform totals">
         <StatCard label="Active businesses" value={stats.businesses.active} icon={Building2} hint={`${stats.businesses.new} new this month`} />
         <StatCard label="Users" value={stats.users.total.toLocaleString()} icon={Users} hint={`${stats.users.new} signed up this month`} />
         <StatCard label="Appointments (30d)" value={(stats.appointments.total - stats.appointments.cancelled).toLocaleString()} icon={CalendarCheck2} hint={`${stats.appointments.cancelled} cancelled`} />
         <StatCard label="Completed bookings value" value={formatMoney(stats.appointments.gmv_cents, "USD", { compact: true })} icon={CircleDollarSign} hint="Completed visits, all businesses" />
       </section>
 
-      <div className="mb-8 grid gap-6 lg:grid-cols-5">
+      <div className="mb-8 grid grid-cols-1 gap-6 lg:grid-cols-5">
         <Card className="lg:col-span-3">
           <CardHeader>
             <div>
@@ -110,7 +110,7 @@ async function Overview() {
         </Card>
       </div>
 
-      <div className="grid gap-6 lg:grid-cols-2">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
         <ColumnChartCard title="Appointments" description={`Booked per ${series.grain} across the platform`} data={series.data} unit="appointments" />
         <ColumnChartCard title="Sign-ups" description={`New accounts per ${signups.grain}`} data={signups.data} unit="sign-ups" />
       </div>

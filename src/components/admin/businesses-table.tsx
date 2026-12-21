@@ -101,7 +101,7 @@ export function BusinessesTable({ rows, focusId }: { rows: AdminBusiness[]; focu
                 onKeyDown={(e) => e.key === "Enter" && setDetailId(b.id)}
                 className="cursor-pointer border-t border-border-subtle first:border-t-0 transition-colors hover:bg-fill/30 focus-visible:bg-fill/40 focus-visible:outline-none md:first:border-t"
               >
-                <td className="px-5 py-3">
+                <td className="w-full max-w-0 px-5 py-3 md:w-auto md:max-w-none">
                   <div className="flex items-center gap-3">
                     <BusinessLogo name={b.name} src={b.logo_url} size="sm" className="size-9 rounded-xl" />
                     <div className="min-w-0">

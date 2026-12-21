@@ -76,7 +76,12 @@ export function CalendarView({
   const [drag, setDrag] = useState<Drag | null>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
 
-  useEffect(() => setItems(appointments), [appointments]);
+  const [itemsSource, setItemsSource] = useState(appointments);
+  if (appointments !== itemsSource) {
+    // Server data changed (refresh after a mutation): drop optimistic state.
+    setItemsSource(appointments);
+    setItems(appointments);
+  }
   useEffect(() => {
     const t = setInterval(() => setNow(Date.now()), 60_000);
     return () => clearInterval(t);
@@ -228,7 +233,7 @@ export function CalendarView({
     if (d.deltaMin === 0 && col.day === dayOf(a.starts_at) && employeeId === a.employee_id) return;
     const newStart = localDateTime(col.day, hhmm(startMin), tz);
     const duration = new Date(a.ends_at).getTime() - new Date(a.starts_at).getTime();
-    if (newStart.getTime() < Date.now()) {
+    if (newStart.getTime() < now) {
       toast.error("Appointments can’t be moved into the past.");
       return;
     }

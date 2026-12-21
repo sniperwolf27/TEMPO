@@ -116,7 +116,7 @@ export function NewAppointmentDialog({
             <DialogTitle>New appointment</DialogTitle>
             <DialogDescription>Book on behalf of a customer. Times shown in {timezone.replace(/_/g, " ")}.</DialogDescription>
           </DialogHeader>
-          <div className="grid gap-6 md:grid-cols-2">
+          <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
             <div className="grid content-start gap-5">
               <CustomerPicker businessId={businessId} value={customer} onChange={setCustomer} canCreate={canCreateCustomers} />
               <Field label="Service" htmlFor="new-appt-service">

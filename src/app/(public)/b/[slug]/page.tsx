@@ -69,7 +69,7 @@ async function BusinessView({ params }: { params: PageProps<"/b/[slug]">["params
         {b.tagline && <p className="text-[1.0625rem] text-secondary-foreground">{b.tagline}</p>}
       </div>
 
-      <div className="mt-10 grid gap-10 lg:grid-cols-[1fr_340px]">
+      <div className="mt-10 grid grid-cols-1 gap-10 lg:grid-cols-[1fr_340px]">
         <div className="grid min-w-0 gap-12">
           <section aria-labelledby="services">
             <h2 id="services" className="mb-4 text-title-2">Services</h2>
@@ -83,7 +83,7 @@ async function BusinessView({ params }: { params: PageProps<"/b/[slug]">["params
           {b.employees.length > 0 && (
             <section aria-labelledby="team">
               <h2 id="team" className="mb-4 text-title-2">Team</h2>
-              <div className="grid gap-3 sm:grid-cols-2">
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 {b.employees.map((e) => (
                   <div key={e.id} className="flex gap-3.5 rounded-2xl border border-border-subtle bg-surface p-4 shadow-card">
                     <Avatar name={e.full_name} src={e.avatar_url} color={e.color} size="lg" />
@@ -193,7 +193,7 @@ function BusinessSkeleton() {
           <Skeleton className="h-7 w-64" />
         </div>
       </div>
-      <div className="mt-12 grid gap-10 lg:grid-cols-[1fr_340px]">
+      <div className="mt-12 grid grid-cols-1 gap-10 lg:grid-cols-[1fr_340px]">
         <div className="grid gap-3">
           {Array.from({ length: 5 }).map((_, i) => (
             <Skeleton key={i} className="h-20 rounded-2xl" />

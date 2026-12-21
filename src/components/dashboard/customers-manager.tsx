@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useMemo, useState, useTransition } from "react";
+import { useKeyedRequest } from "@/hooks/use-keyed-request";
+import { useMemo, useState, useTransition } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -198,27 +199,28 @@ function CustomerSheet({
   businessId: string;
   onEdit: () => void;
 }) {
-  const [history, setHistory] = useState<History[] | null>(null);
-  const [notes, setNotes] = useState("");
+  const [notes, setNotes] = useState(customer?.notes ?? "");
+  // Reset the draft when another customer is opened or their saved notes change.
+  const notesSource = `${customer?.id ?? ""}|${customer?.notes ?? ""}`;
+  const [notesSourceSeen, setNotesSourceSeen] = useState(notesSource);
+  if (notesSource !== notesSourceSeen) {
+    setNotesSourceSeen(notesSource);
+    setNotes(customer?.notes ?? "");
+  }
   const [saving, start] = useTransition();
   const id = customer?.id;
 
-  useEffect(() => {
-    if (!id) return;
-    let cancelled = false;
-    setHistory(null);
-    createClient()
+  const historyRequest = useKeyedRequest(id ? id : null, async () => {
+    const { data, error } = await createClient()
       .from("appointments")
       .select("id, starts_at, status, service_name, price_cents, currency, employee:employees(full_name)")
-      .eq("customer_id", id)
+      .eq("customer_id", id!)
       .order("starts_at", { ascending: false })
-      .limit(50)
-      .then(({ data }) => !cancelled && setHistory((data ?? []) as unknown as History[]));
-    return () => {
-      cancelled = true;
-    };
-  }, [id]);
-  useEffect(() => setNotes(customer?.notes ?? ""), [customer?.notes, id]);
+      .limit(50);
+    if (error) throw error;
+    return (data ?? []) as unknown as History[];
+  });
+  const history = historyRequest.error ? [] : (historyRequest.data ?? null);
 
   const saveNotes = () =>
     start(async () => {
@@ -357,7 +359,7 @@ function CustomerDialog({
           <Field label="Full name" htmlFor="cust-name" error={formState.errors.fullName?.message}>
             <Input id="cust-name" {...register("fullName")} autoFocus />
           </Field>
-          <div className="grid gap-4 sm:grid-cols-2">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <Field label="Email" htmlFor="cust-email" optional error={formState.errors.email?.message}>
               <Input id="cust-email" type="email" {...register("email")} />
             </Field>

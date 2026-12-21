@@ -1,3 +1,4 @@
+import { requestTime } from "@/lib/clock";
 import { PageSkeleton } from "@/components/layout/page-skeleton";
 import { Suspense } from "react";
 import type { Metadata } from "next";
@@ -73,7 +74,7 @@ async function DashboardOverviewContent({
   const tomorrow = format(addDays(parseISO(today), 1), "yyyy-MM-dd");
   const weekAhead = format(addDays(parseISO(today), 8), "yyyy-MM-dd");
   const supabase = await createClient();
-  const nowMs = Date.now();
+  const nowMs = requestTime();
 
   const [analytics, previous, todays, upcoming, pendingCount, services, team] =
     await Promise.all([
@@ -200,7 +201,7 @@ async function DashboardOverviewContent({
             </div>
           </CardHeader>
           <CardContent>
-            <ol className="grid gap-2 sm:grid-cols-2">
+            <ol className="grid grid-cols-1 gap-2 sm:grid-cols-2">
               {setup.map((s) => (
                 <li key={s.label}>
                   <Link
@@ -230,7 +231,7 @@ async function DashboardOverviewContent({
 
       <section
         aria-label="Today"
-        className="mb-8 grid gap-3 sm:grid-cols-2 xl:grid-cols-4"
+        className="mb-8 grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4"
       >
         <StatCard
           label="Today"
@@ -267,7 +268,7 @@ async function DashboardOverviewContent({
         />
       </section>
 
-      <div className="mb-10 grid gap-6 lg:grid-cols-5">
+      <div className="mb-10 grid grid-cols-1 gap-6 lg:grid-cols-5">
         <Card className="lg:col-span-3">
           <CardHeader>
             <div>
@@ -418,7 +419,7 @@ async function DashboardOverviewContent({
 
       <section
         aria-label="Totals"
-        className="mb-6 grid gap-3 sm:grid-cols-2 xl:grid-cols-4"
+        className="mb-6 grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4"
       >
         <StatCard
           label="Revenue"
@@ -453,7 +454,7 @@ async function DashboardOverviewContent({
         />
       </section>
 
-      <div className="mb-6 grid gap-6 lg:grid-cols-2">
+      <div className="mb-6 grid grid-cols-1 gap-6 lg:grid-cols-2">
         <ColumnChartCard
           title="Appointments"
           description={`Booked per ${appointmentsSeries.grain}, excluding cancellations`}
@@ -469,7 +470,7 @@ async function DashboardOverviewContent({
         />
       </div>
 
-      <div className="grid gap-6 lg:grid-cols-2">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
         <Card>
           <CardHeader>
             <div>

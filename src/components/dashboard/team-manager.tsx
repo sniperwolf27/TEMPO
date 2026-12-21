@@ -78,7 +78,7 @@ export function TeamManager({
           />
         </div>
       ) : (
-        <ul className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+        <ul className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
           {team.map((e) => {
             const off = exceptionsFor(e.id);
             return (
@@ -370,7 +370,7 @@ function EmployeeDialog({
                   <Button type="button" variant="ghost" size="sm" onClick={() => setValue("serviceIds", services.map((s) => s.id))}>Select all</Button>
                   <Button type="button" variant="ghost" size="sm" onClick={() => setValue("serviceIds", [])}>Clear</Button>
                 </div>
-                <div className="grid max-h-[50vh] gap-2 overflow-y-auto sm:grid-cols-2">
+                <div className="grid grid-cols-1 max-h-[50vh] gap-2 overflow-y-auto sm:grid-cols-2">
                   {services.map((s) => {
                     const checked = values.serviceIds.includes(s.id);
                     return (
