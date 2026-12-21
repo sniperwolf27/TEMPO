@@ -17,9 +17,9 @@ export function TimeSlots({
   onSelect: (slot: Slot) => void;
 }) {
   const groups: { label: string; items: Slot[] }[] = [
-    { label: "Morning", items: [] },
-    { label: "Afternoon", items: [] },
-    { label: "Evening", items: [] },
+    { label: "Mañana", items: [] },
+    { label: "Tarde", items: [] },
+    { label: "Noche", items: [] },
   ];
   for (const s of slots) {
     const hour = Number(formatInZone(s.start, timezone, "H"));

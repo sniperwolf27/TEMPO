@@ -1,15 +1,15 @@
 import { requestTime } from "@/lib/clock";
 import type { Metadata } from "next";
 import { Suspense } from "react";
-import { addDays, endOfMonth, endOfWeek, format, isValid, parseISO, startOfMonth, startOfWeek } from "date-fns";
+import { addDays, endOfMonth, endOfWeek, isValid, parseISO, startOfMonth, startOfWeek } from "date-fns";
 import { CalendarView } from "@/components/dashboard/calendar/calendar-view";
 import { Skeleton } from "@/components/ui/skeleton";
 import { requireBusiness } from "@/lib/auth";
-import { startOfLocalDay, todayInZone } from "@/lib/format";
+import { format, startOfLocalDay, todayInZone } from "@/lib/format";
 import { getAppointmentsBetween, getScheduleExceptions, getStaffEmployees, getStaffServices } from "@/lib/queries/business";
 import { createClient } from "@/lib/supabase/server";
 
-export const metadata: Metadata = { title: "Calendar" };
+export const metadata: Metadata = { title: "Calendario" };
 
 export type CalendarMode = "day" | "week" | "month";
 

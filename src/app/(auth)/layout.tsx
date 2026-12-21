@@ -12,7 +12,7 @@ export default function AuthLayout({ children }: LayoutProps<"/">) {
       </main>
       <footer className="px-5 pb-8 text-center text-footnote text-muted-foreground">
         <Link href="/" className="hover:text-foreground">
-          Back to Tempo
+          Volver a Tempo
         </Link>
       </footer>
     </div>

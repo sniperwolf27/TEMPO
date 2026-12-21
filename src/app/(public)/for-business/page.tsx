@@ -5,17 +5,17 @@ import { Button } from "@/components/ui/button";
 import { getPlatformPublicSettings } from "@/lib/queries/public";
 
 export const metadata: Metadata = {
-  title: "Tempo for business",
-  description: "Online booking, staff scheduling, a shared calendar and analytics for appointment-based businesses.",
+  title: "Tempo para negocios",
+  description: "Reservas en línea, horarios del equipo, un calendario compartido y estadísticas para negocios que trabajan con citas.",
 };
 
 const FEATURES = [
-  { icon: Globe2, title: "Your own booking page", text: "Customers pick a service, a professional (or anyone available) and a time that’s genuinely free." },
-  { icon: CalendarRange, title: "A calendar built for teams", text: "Day, week and month views with every team member side by side. Drag to reschedule; click to book." },
-  { icon: UsersRound, title: "Staff schedules", text: "Working hours, breaks, days off and who-does-what. Availability updates instantly everywhere." },
-  { icon: ShieldCheck, title: "No double bookings", text: "Every booking is checked in the database itself, so two customers can never take the same slot." },
-  { icon: BellRing, title: "Policies that enforce themselves", text: "Minimum notice, booking window, cancellation and reschedule cut-offs, and optional manual confirmation." },
-  { icon: BarChart3, title: "Know your numbers", text: "Revenue, completion and no-show rates, busiest hours, popular services and team performance." },
+  { icon: Globe2, title: "Tu propia página de reservas", text: "Tus clientes eligen un servicio, un profesional (o cualquiera disponible) y una hora que de verdad está libre." },
+  { icon: CalendarRange, title: "Un calendario pensado para equipos", text: "Vistas de día, semana y mes con todo el equipo lado a lado. Arrastra para cambiar una cita; haz clic para reservar." },
+  { icon: UsersRound, title: "Horarios del equipo", text: "Horario laboral, descansos, días libres y quién hace qué. La disponibilidad se actualiza al instante en todas partes." },
+  { icon: ShieldCheck, title: "Sin reservas duplicadas", text: "Cada reserva se comprueba en la propia base de datos, así que dos clientes nunca pueden tomar el mismo horario." },
+  { icon: BellRing, title: "Políticas que se cumplen solas", text: "Antelación mínima, ventana de reservas, límites para cancelar o cambiar y confirmación manual opcional." },
+  { icon: BarChart3, title: "Conoce tus números", text: "Ingresos, tasas de asistencia y de ausencias, horas pico, servicios populares y rendimiento del equipo." },
 ];
 
 export default async function ForBusinessPage() {
@@ -24,27 +24,27 @@ export default async function ForBusinessPage() {
   return (
     <>
       <section className="mx-auto max-w-4xl px-4 pt-16 pb-14 text-center sm:px-6 sm:pt-24">
-        <p className="text-subhead font-semibold text-primary">Tempo for business</p>
+        <p className="text-subhead font-semibold text-primary">Tempo para negocios</p>
         <h1 className="mt-3 text-[2.5rem] leading-[1.08] font-semibold tracking-tight text-balance sm:text-[3.5rem]">
-          Fill your calendar. <span className="text-secondary-foreground">Not your inbox.</span>
+          Llena tu agenda. <span className="text-secondary-foreground">No tu bandeja de entrada.</span>
         </h1>
         <p className="mx-auto mt-5 max-w-2xl text-title-3 font-normal text-secondary-foreground">
-          Online booking, team scheduling and a shared calendar for salons, clinics, studios and every business that runs on appointments.
+          Reservas en línea, horarios del equipo y un calendario compartido para salones, clínicas, estudios y cualquier negocio que funcione con citas.
         </p>
         <div className="mt-8 flex flex-col items-center justify-center gap-3 sm:flex-row">
           {open ? (
             <Button asChild size="xl">
-              <Link href="/register?type=business">Create your business <ArrowRight /></Link>
+              <Link href="/register?type=business">Crea tu negocio <ArrowRight /></Link>
             </Button>
           ) : (
-            <p className="rounded-full bg-fill px-4 py-2 text-callout text-secondary-foreground">New business sign-ups are paused right now.</p>
+            <p className="rounded-full bg-fill px-4 py-2 text-callout text-secondary-foreground">El registro de nuevos negocios está pausado por ahora.</p>
           )}
           <Button asChild size="xl" variant="secondary">
-            <Link href="/businesses">See businesses on Tempo</Link>
+            <Link href="/businesses">Ver negocios en Tempo</Link>
           </Button>
         </div>
         {open && settings?.require_business_approval && (
-          <p className="mt-4 text-footnote text-muted-foreground">New listings are reviewed before they go live. You can set everything up in the meantime.</p>
+          <p className="mt-4 text-footnote text-muted-foreground">Revisamos los nuevos negocios antes de publicarlos. Mientras tanto, puedes dejarlo todo configurado.</p>
         )}
       </section>
 
@@ -63,12 +63,12 @@ export default async function ForBusinessPage() {
       </section>
 
       <section className="mx-auto max-w-5xl px-4 py-20 sm:px-6">
-        <h2 className="text-center text-title-1">Up and running in three steps</h2>
+        <h2 className="text-center text-title-1">Listo en tres pasos</h2>
         <ol className="mt-10 grid grid-cols-1 gap-6 md:grid-cols-3">
           {[
-            ["Create your business", "Name, category, time zone and currency. Your booking page address is reserved instantly."],
-            ["Add services and your team", "Set prices, durations and buffers, then choose who offers what and when they work."],
-            ["Share your link", "Customers book 24/7. You confirm, reschedule and track everything from the dashboard."],
+            ["Crea tu negocio", "Nombre, categoría, zona horaria y moneda. La dirección de tu página de reservas queda reservada al instante."],
+            ["Añade servicios y tu equipo", "Define precios, duraciones y tiempos de margen, y elige quién ofrece cada servicio y cuándo trabaja."],
+            ["Comparte tu enlace", "Tus clientes reservan 24/7. Tú confirmas, reprogramas y lo controlas todo desde el panel."],
           ].map(([title, text], i) => (
             <li key={title} className="rounded-3xl border border-border-subtle bg-surface p-6 shadow-card">
               <span className="flex size-8 items-center justify-center rounded-full bg-foreground text-subhead font-semibold text-background">{i + 1}</span>
@@ -78,7 +78,7 @@ export default async function ForBusinessPage() {
           ))}
         </ol>
         <div className="mt-12 flex items-center justify-center gap-2 text-subhead text-muted-foreground">
-          <Clock3 className="size-4" /> Time-zone aware scheduling, keyboard accessible, and designed for phones first.
+          <Clock3 className="size-4" /> Agenda con zonas horarias, accesible con teclado y pensada primero para el móvil.
         </div>
       </section>
     </>

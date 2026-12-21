@@ -18,7 +18,7 @@ import { StatCard } from "@/components/ui/stat-card";
 import { requireUser } from "@/lib/auth";
 import { getMyAppointments } from "@/lib/queries/account";
 
-export const metadata: Metadata = { title: "My account" };
+export const metadata: Metadata = { title: "Mi cuenta" };
 
 export default function AccountOverviewPage() {
   return (
@@ -37,47 +37,47 @@ async function AccountOverviewPageContent() {
   const now = requestTime();
   const completed = all.filter((a) => a.status === "completed");
   const businesses = new Set(completed.map((a) => a.business_id)).size;
-  const firstName = (profile.full_name || "there").split(" ")[0];
+  const firstName = (profile.full_name || "").split(" ")[0];
   const hour = Number(
-    new Intl.DateTimeFormat("en-US", {
+    new Intl.DateTimeFormat("es-MX", {
       hour: "numeric",
       hourCycle: "h23",
       timeZone: profile.timezone,
     }).format(now),
   );
   const greeting =
-    hour < 12 ? "Good morning" : hour < 18 ? "Good afternoon" : "Good evening";
+    hour < 12 ? "Buenos días" : hour < 19 ? "Buenas tardes" : "Buenas noches";
 
   return (
     <>
       <PageHeader
-        title={`${greeting}, ${firstName}`}
+        title={firstName ? `${greeting}, ${firstName}` : greeting}
         description={
           upcoming.length
-            ? `You have ${upcoming.length} upcoming ${upcoming.length === 1 ? "appointment" : "appointments"}.`
-            : "You have no upcoming appointments."
+            ? `Tienes ${upcoming.length} ${upcoming.length === 1 ? "cita próxima" : "citas próximas"}.`
+            : "No tienes citas próximas."
         }
         actions={
           <Button asChild>
             <Link href="/businesses">
-              <Search /> Book something new
+              <Search /> Reservar algo nuevo
             </Link>
           </Button>
         }
       />
       <div className="mb-8 grid grid-cols-2 gap-4 lg:grid-cols-3">
         <StatCard
-          label="Upcoming"
+          label="Próximas"
           value={upcoming.length}
           icon={CalendarDays}
         />
         <StatCard
-          label="Completed visits"
+          label="Visitas completadas"
           value={completed.length}
           icon={CalendarCheck2}
         />
         <StatCard
-          label="Businesses visited"
+          label="Negocios visitados"
           value={businesses}
           icon={Store}
           className="col-span-2 lg:col-span-1"
@@ -86,12 +86,12 @@ async function AccountOverviewPageContent() {
       <section aria-labelledby="next-up">
         <div className="mb-3 flex items-center justify-between">
           <h2 id="next-up" className="text-title-3">
-            Coming up
+            Próximamente
           </h2>
           {upcoming.length > 3 && (
             <Button asChild variant="ghost" size="sm">
               <Link href="/account/appointments">
-                View all <ArrowRight />
+                Ver todas <ArrowRight />
               </Link>
             </Button>
           )}
@@ -100,11 +100,11 @@ async function AccountOverviewPageContent() {
           <div className="rounded-2xl border border-border-subtle bg-surface shadow-card">
             <EmptyState
               icon={CalendarDays}
-              title="Nothing booked yet"
-              description="Find a barber, clinic, spa or coach and book a time that works for you."
+              title="Aún no tienes reservas"
+              description="Encuentra una barbería, clínica, spa o entrenador y reserva a la hora que te convenga."
               action={
                 <Button asChild>
-                  <Link href="/businesses">Discover businesses</Link>
+                  <Link href="/businesses">Explorar negocios</Link>
                 </Button>
               }
             />
@@ -121,11 +121,11 @@ async function AccountOverviewPageContent() {
         <section aria-labelledby="recent" className="mt-10">
           <div className="mb-3 flex items-center justify-between">
             <h2 id="recent" className="text-title-3">
-              Recent visits
+              Visitas recientes
             </h2>
             <Button asChild variant="ghost" size="sm">
               <Link href="/account/history">
-                History <ArrowRight />
+                Historial <ArrowRight />
               </Link>
             </Button>
           </div>

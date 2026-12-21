@@ -19,7 +19,7 @@ export function ChangePasswordForm() {
     start(async () => {
       const result = await changePassword(values);
       if (result.ok) {
-        toast.success("Password updated");
+        toast.success("Contraseña actualizada");
         form.reset();
       } else {
         toast.error(result.error);
@@ -29,17 +29,17 @@ export function ChangePasswordForm() {
   );
   return (
     <form onSubmit={onSubmit} className="grid gap-4 sm:max-w-sm" noValidate>
-      <Field label="Current password" htmlFor="current" error={formState.errors.current?.message}>
+      <Field label="Contraseña actual" htmlFor="current" error={formState.errors.current?.message}>
         <Input id="current" type="password" autoComplete="current-password" {...register("current")} />
       </Field>
-      <Field label="New password" htmlFor="new-password" error={formState.errors.password?.message} description="At least 8 characters, with a letter and a number.">
+      <Field label="Nueva contraseña" htmlFor="new-password" error={formState.errors.password?.message} description="Al menos 8 caracteres, con una letra y un número.">
         <Input id="new-password" type="password" autoComplete="new-password" {...register("password")} />
       </Field>
-      <Field label="Confirm new password" htmlFor="confirm" error={formState.errors.confirm?.message}>
+      <Field label="Confirmar nueva contraseña" htmlFor="confirm" error={formState.errors.confirm?.message}>
         <Input id="confirm" type="password" autoComplete="new-password" {...register("confirm")} />
       </Field>
       <div>
-        <Button type="submit" loading={pending}>Update password</Button>
+        <Button type="submit" loading={pending}>Actualizar contraseña</Button>
       </div>
     </form>
   );

@@ -1,7 +1,7 @@
-import { z } from "zod";
+import { z } from "./zod";
 
 const optionalText = (max: number) => z.string().trim().max(max).optional().or(z.literal(""));
-const time = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d(:00)?$/, "Use HH:MM");
+const time = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d(:00)?$/, "Usa el formato HH:MM");
 const toMinutes = (t: string) => {
   const [h, m] = t.split(":").map(Number);
   return h * 60 + m;
@@ -11,37 +11,37 @@ export const slugSchema = z
   .string()
   .trim()
   .toLowerCase()
-  .min(3, "Use at least 3 characters")
+  .min(3, "Usa al menos 3 caracteres")
   .max(60)
-  .regex(/^[a-z0-9]+(-[a-z0-9]+)*$/, "Use lowercase letters, numbers and single hyphens");
+  .regex(/^[a-z0-9]+(-[a-z0-9]+)*$/, "Usa minúsculas, números y guiones simples");
 
 export const createBusinessSchema = z.object({
-  name: z.string().trim().min(2, "Enter your business name").max(100),
+  name: z.string().trim().min(2, "Introduce el nombre del negocio").max(100),
   slug: slugSchema,
-  categoryId: z.uuid("Choose a category"),
+  categoryId: z.uuid("Elige una categoría"),
   tagline: optionalText(140),
   city: optionalText(80),
   country: optionalText(80),
-  timezone: z.string().min(1, "Choose a time zone"),
-  currency: z.string().length(3),
+  timezone: z.string().min(1, "Elige una zona horaria"),
+  currency: z.string().trim().toUpperCase().regex(/^[A-Z]{3}$/, "Elige una moneda válida"),
 });
 
 export const businessProfileSchema = z.object({
-  name: z.string().trim().min(2, "Enter your business name").max(100),
+  name: z.string().trim().min(2, "Introduce el nombre del negocio").max(100),
   slug: slugSchema,
-  categoryId: z.uuid("Choose a category"),
+  categoryId: z.uuid("Elige una categoría"),
   tagline: optionalText(140),
   description: optionalText(4000),
-  email: z.email("Enter a valid email").optional().or(z.literal("")),
+  email: z.email("Introduce un correo válido").optional().or(z.literal("")),
   phone: optionalText(40),
-  website: z.url("Enter a full URL, e.g. https://example.com").optional().or(z.literal("")),
+  website: z.url("Introduce una URL completa, por ejemplo https://ejemplo.com").optional().or(z.literal("")),
   addressLine: optionalText(200),
   city: optionalText(80),
   region: optionalText(80),
   postalCode: optionalText(20),
   country: optionalText(80),
   timezone: z.string().min(1),
-  currency: z.string().length(3),
+  currency: z.string().trim().toUpperCase().regex(/^[A-Z]{3}$/, "Elige una moneda válida"),
 });
 
 export const openingHoursSchema = z.object({
@@ -51,7 +51,7 @@ export const openingHoursSchema = z.object({
         .object({ weekday: z.number().int().min(0).max(6), open: z.boolean(), opensAt: time, closesAt: time })
         .refine((d) => !d.open || toMinutes(d.opensAt) < toMinutes(d.closesAt), {
           path: ["closesAt"],
-          message: "Closing time must be after opening time",
+          message: "La hora de cierre debe ser posterior a la de apertura",
         }),
     )
     .length(7),
@@ -59,12 +59,12 @@ export const openingHoursSchema = z.object({
 
 export const bookingSettingsSchema = z.object({
   slotIntervalMinutes: z
-    .number({ message: "Enter a number" })
-    .refine((v) => [5, 10, 15, 20, 30, 60].includes(v), "Choose a supported interval"),
-  minNoticeMinutes: z.number({ message: "Enter a number" }).int().min(0).max(10080),
-  maxAdvanceDays: z.number({ message: "Enter a number" }).int().min(1).max(365),
-  cancellationWindowHours: z.number({ message: "Enter a number" }).int().min(0).max(720),
-  rescheduleWindowHours: z.number({ message: "Enter a number" }).int().min(0).max(720),
+    .number({ message: "Introduce un número" })
+    .refine((v) => [5, 10, 15, 20, 30, 60].includes(v), "Elige un intervalo disponible"),
+  minNoticeMinutes: z.number({ message: "Introduce un número" }).int().min(0).max(10080),
+  maxAdvanceDays: z.number({ message: "Introduce un número" }).int().min(1).max(365),
+  cancellationWindowHours: z.number({ message: "Introduce un número" }).int().min(0).max(720),
+  rescheduleWindowHours: z.number({ message: "Introduce un número" }).int().min(0).max(720),
   autoConfirm: z.boolean(),
   allowAnyProfessional: z.boolean(),
   bookingPolicyText: optionalText(2000),
@@ -74,18 +74,18 @@ export const exceptionSchema = z
   .object({
     employeeId: z.uuid().optional().or(z.literal("")),
     kind: z.enum(["holiday", "time_off", "blocked"]),
-    startDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Choose a date"),
-    endDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Choose a date"),
+    startDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Elige una fecha"),
+    endDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Elige una fecha"),
     allDay: z.boolean(),
     startTime: time.optional().or(z.literal("")),
     endTime: time.optional().or(z.literal("")),
     reason: optionalText(200),
   })
-  .refine((v) => v.endDate >= v.startDate, { path: ["endDate"], message: "End date must be on or after start date" })
-  .refine((v) => v.allDay || (v.startTime && v.endTime), { path: ["endTime"], message: "Enter start and end times" })
+  .refine((v) => v.endDate >= v.startDate, { path: ["endDate"], message: "La fecha final debe ser igual o posterior a la inicial" })
+  .refine((v) => v.allDay || (v.startTime && v.endTime), { path: ["endTime"], message: "Introduce la hora de inicio y de fin" })
   .refine(
     (v) => v.allDay || v.startDate !== v.endDate || (v.startTime && v.endTime && toMinutes(v.startTime) < toMinutes(v.endTime)),
-    { path: ["endTime"], message: "End time must be after start time" },
+    { path: ["endTime"], message: "La hora de fin debe ser posterior a la de inicio" },
   );
 
 export type CreateBusinessInput = z.infer<typeof createBusinessSchema>;

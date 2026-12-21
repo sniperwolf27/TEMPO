@@ -15,11 +15,12 @@ import { PageHeader } from "@/components/ui/page-header";
 import { StatCard } from "@/components/ui/stat-card";
 import { requireAdmin } from "@/lib/auth";
 import { bucketSeries } from "@/lib/analytics";
-import { formatMoney, timeAgo } from "@/lib/format";
+import { pluralize } from "@/lib/utils";
+import { formatMoney, formatNumber, timeAgo } from "@/lib/format";
 import { getAuditLog, getPlatformAnalytics } from "@/lib/queries/admin";
 import { createClient } from "@/lib/supabase/server";
 
-export const metadata: Metadata = { title: "Platform admin" };
+export const metadata: Metadata = { title: "Administración" };
 
 export default function AdminOverviewPage() {
   return (
@@ -52,29 +53,35 @@ async function Overview() {
     "appointments",
   );
   const queue = pending.data ?? [];
+  const otherCurrencies = stats.gmv_by_currency.filter((g) => g.currency !== stats.appointments.currency).length;
 
   return (
     <div className="animate-fade-in">
-      <PageHeader eyebrow="Platform admin" title={`Welcome back, ${profile.full_name.split(" ")[0]}`} description="Health of the Tempo marketplace over the last 30 days." />
-      <section className="mb-8 grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4" aria-label="Platform totals">
-        <StatCard label="Active businesses" value={stats.businesses.active} icon={Building2} hint={`${stats.businesses.new} new this month`} />
-        <StatCard label="Users" value={stats.users.total.toLocaleString()} icon={Users} hint={`${stats.users.new} signed up this month`} />
-        <StatCard label="Appointments (30d)" value={(stats.appointments.total - stats.appointments.cancelled).toLocaleString()} icon={CalendarCheck2} hint={`${stats.appointments.cancelled} cancelled`} />
-        <StatCard label="Completed bookings value" value={formatMoney(stats.appointments.gmv_cents, "USD", { compact: true })} icon={CircleDollarSign} hint="Completed visits, all businesses" />
+      <PageHeader eyebrow="Administración" title={`Hola de nuevo, ${profile.full_name.split(" ")[0]}`} description="Estado de la plataforma Tempo en los últimos 30 días." />
+      <section className="mb-8 grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4" aria-label="Totales de la plataforma">
+        <StatCard label="Negocios activos" value={stats.businesses.active} icon={Building2} hint={`${pluralize(stats.businesses.new, "nuevo")} este mes`} />
+        <StatCard label="Usuarios" value={formatNumber(stats.users.total)} icon={Users} hint={`${pluralize(stats.users.new, "registro")} este mes`} />
+        <StatCard label="Citas (30 días)" value={formatNumber(stats.appointments.total - stats.appointments.cancelled)} icon={CalendarCheck2} hint={pluralize(stats.appointments.cancelled, "cancelada")} />
+        <StatCard
+          label={`Valor de citas completadas (${stats.appointments.currency})`}
+          value={formatMoney(stats.appointments.gmv_cents, stats.appointments.currency, { compact: true })}
+          icon={CircleDollarSign}
+          hint={otherCurrencies ? `Solo ${stats.appointments.currency} · ${otherCurrencies} ${otherCurrencies === 1 ? "moneda más" : "monedas más"} en Estadísticas` : "Visitas completadas, todos los negocios"}
+        />
       </section>
 
       <div className="mb-8 grid grid-cols-1 gap-6 lg:grid-cols-5">
         <Card className="lg:col-span-3">
           <CardHeader>
             <div>
-              <CardTitle className="flex items-center gap-2"><Hourglass className="size-4 text-warning" /> Awaiting approval</CardTitle>
-              <CardDescription>New businesses stay hidden until approved.</CardDescription>
+              <CardTitle className="flex items-center gap-2"><Hourglass className="size-4 text-warning" /> Pendientes de aprobación</CardTitle>
+              <CardDescription>Los negocios nuevos permanecen ocultos hasta que se aprueban.</CardDescription>
             </div>
-            <Link href="/admin/businesses?status=pending" className={buttonVariants({ variant: "ghost", size: "sm" })}>Review all</Link>
+            <Link href="/admin/businesses?status=pending" className={buttonVariants({ variant: "ghost", size: "sm" })}>Revisar todos</Link>
           </CardHeader>
           <CardContent className="px-0 sm:px-0">
             {queue.length === 0 ? (
-              <EmptyState compact icon={Building2} title="Queue is clear" description="No businesses are waiting for review." />
+              <EmptyState compact icon={Building2} title="No hay pendientes" description="Ningún negocio está esperando revisión." />
             ) : (
               <ul className="divide-y divide-border-subtle">
                 {queue.map((b) => {
@@ -85,7 +92,7 @@ async function Overview() {
                       <div className="min-w-0 flex-1">
                         <Link href={`/admin/businesses?id=${b.id}`} className="block truncate text-callout font-medium hover:underline">{b.name}</Link>
                         <div className="truncate text-footnote text-muted-foreground">
-                          {(b.category as unknown as { name: string } | null)?.name ?? "Uncategorized"} · {owner?.full_name || owner?.email} · {timeAgo(b.created_at)}
+                          {(b.category as unknown as { name: string } | null)?.name ?? "Sin categoría"} · {owner?.full_name || owner?.email} · {timeAgo(b.created_at)}
                         </div>
                       </div>
                       <ApproveButton businessId={b.id} />
@@ -99,10 +106,10 @@ async function Overview() {
         <Card className="lg:col-span-2">
           <CardHeader>
             <div>
-              <CardTitle>Recent activity</CardTitle>
-              <CardDescription>Sign-ups, approvals and admin changes</CardDescription>
+              <CardTitle>Actividad reciente</CardTitle>
+              <CardDescription>Registros, aprobaciones y cambios de administración</CardDescription>
             </div>
-            <Link href="/admin/activity" className={buttonVariants({ variant: "ghost", size: "sm" })}>See all</Link>
+            <Link href="/admin/activity" className={buttonVariants({ variant: "ghost", size: "sm" })}>Ver todo</Link>
           </CardHeader>
           <CardContent className="max-h-[420px] overflow-y-auto px-0 sm:px-0">
             <ActivityFeed entries={activity} />
@@ -111,8 +118,8 @@ async function Overview() {
       </div>
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-        <ColumnChartCard title="Appointments" description={`Booked per ${series.grain} across the platform`} data={series.data} unit="appointments" />
-        <ColumnChartCard title="Sign-ups" description={`New accounts per ${signups.grain}`} data={signups.data} unit="sign-ups" />
+        <ColumnChartCard title="Citas" description={`Reservadas por ${series.per} en toda la plataforma`} data={series.data} unit="citas" />
+        <ColumnChartCard title="Registros" description={`Cuentas nuevas por ${signups.per}`} data={signups.data} unit="registros" />
       </div>
     </div>
   );

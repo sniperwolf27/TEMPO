@@ -4,7 +4,7 @@ import { signOut } from "@/actions/auth";
 import { Button } from "@/components/ui/button";
 import { Logo } from "@/components/logo";
 
-export const metadata: Metadata = { title: "Account deactivated" };
+export const metadata: Metadata = { title: "Cuenta desactivada" };
 
 export default function SuspendedPage() {
   return (
@@ -13,12 +13,12 @@ export default function SuspendedPage() {
       <div className="mb-4 flex size-14 items-center justify-center rounded-2xl bg-destructive-tint text-destructive">
         <ShieldAlert className="size-7" />
       </div>
-      <h1 className="text-title-2">Your account is deactivated</h1>
+      <h1 className="text-title-2">Tu cuenta está desactivada</h1>
       <p className="mt-2 max-w-sm text-callout text-secondary-foreground">
-        A platform administrator has deactivated this account. If you believe this is a mistake, please contact support.
+        Un administrador de la plataforma desactivó esta cuenta. Si crees que es un error, contacta con soporte.
       </p>
       <form action={signOut} className="mt-6">
-        <Button type="submit" variant="secondary">Sign out</Button>
+        <Button type="submit" variant="secondary">Cerrar sesión</Button>
       </form>
     </div>
   );

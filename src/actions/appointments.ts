@@ -1,7 +1,7 @@
 "use server";
 
 import { refresh } from "next/cache";
-import { z } from "zod";
+import { z } from "@/lib/validation/zod";
 import { assertMember, getCurrentProfile } from "@/lib/auth";
 import { dbFail, fail, type ActionResult } from "@/lib/errors";
 import { createClient } from "@/lib/supabase/server";
@@ -26,10 +26,10 @@ export type BookedAppointment = {
 /** Customer booking. Availability is re-validated inside the database. */
 export async function bookAppointment(input: z.input<typeof bookSchema>): Promise<ActionResult<BookedAppointment>> {
   const parsed = bookSchema.safeParse(input);
-  if (!parsed.success) return fail("Some booking details are invalid. Please start again.");
+  if (!parsed.success) return fail("Algunos datos de la reserva no son válidos. Empieza de nuevo.");
   const profile = await getCurrentProfile();
-  if (!profile) return fail("Please sign in to confirm your booking.", undefined, "auth_required");
-  if (!profile.is_active) return fail("Your account is not active.");
+  if (!profile) return fail("Inicia sesión para confirmar tu reserva.", undefined, "auth_required");
+  if (!profile.is_active) return fail("Tu cuenta no está activa.");
 
   const supabase = await createClient();
   const { data: id, error } = await supabase.rpc("book_appointment", {
@@ -63,8 +63,8 @@ const idSchema = z.uuid();
 
 /** Cancel as the customer (policy window enforced in SQL) or as business staff. */
 export async function cancelAppointment(appointmentId: string, reason?: string): Promise<ActionResult> {
-  if (!idSchema.safeParse(appointmentId).success) return fail("Invalid appointment.");
-  if (!(await getCurrentProfile())) return fail("Please sign in.");
+  if (!idSchema.safeParse(appointmentId).success) return fail("Cita no válida.");
+  if (!(await getCurrentProfile())) return fail("Inicia sesión para continuar.");
   const supabase = await createClient();
   const { error } = await supabase.rpc("cancel_appointment", {
     p_appointment_id: appointmentId,
@@ -72,7 +72,7 @@ export async function cancelAppointment(appointmentId: string, reason?: string):
   });
   if (error) return dbFail(error);
   refresh();
-  return { ok: true, message: "Appointment cancelled." };
+  return { ok: true, message: "Cita cancelada." };
 }
 
 export async function rescheduleAppointment(
@@ -83,8 +83,8 @@ export async function rescheduleAppointment(
   const parsed = z
     .object({ id: z.uuid(), startsAt: z.iso.datetime({ offset: true }), employeeId: z.uuid().nullish() })
     .safeParse({ id: appointmentId, startsAt, employeeId });
-  if (!parsed.success) return fail("Invalid reschedule request.");
-  if (!(await getCurrentProfile())) return fail("Please sign in.");
+  if (!parsed.success) return fail("Solicitud de cambio no válida.");
+  if (!(await getCurrentProfile())) return fail("Inicia sesión para continuar.");
   const supabase = await createClient();
   const { error } = await supabase.rpc("reschedule_appointment", {
     p_appointment_id: parsed.data.id,
@@ -93,7 +93,7 @@ export async function rescheduleAppointment(
   });
   if (error) return dbFail(error);
   refresh();
-  return { ok: true, message: "Appointment rescheduled." };
+  return { ok: true, message: "Cita reprogramada." };
 }
 
 /** Business staff status workflow (pending → confirmed → completed / no-show …). */
@@ -103,7 +103,7 @@ export async function setAppointmentStatus(
   note?: string,
 ): Promise<ActionResult> {
   if (!idSchema.safeParse(appointmentId).success || !APPOINTMENT_STATUSES.includes(status)) {
-    return fail("Invalid request.");
+    return fail("Solicitud no válida.");
   }
   const supabase = await createClient();
   const { error } = await supabase.rpc("set_appointment_status", {
@@ -113,7 +113,7 @@ export async function setAppointmentStatus(
   });
   if (error) return dbFail(error);
   refresh();
-  return { ok: true, message: "Status updated." };
+  return { ok: true, message: "Estado actualizado." };
 }
 
 const manualSchema = z.object({
@@ -128,8 +128,8 @@ const manualSchema = z.object({
 /** Business staff create a booking for a customer (phone, walk-in). */
 export async function createBusinessAppointment(input: z.input<typeof manualSchema>): Promise<ActionResult<{ id: string }>> {
   const parsed = manualSchema.safeParse(input);
-  if (!parsed.success) return fail("Please complete all booking details.");
-  if (!(await assertMember(parsed.data.businessId))) return fail("You don't have access to this business.");
+  if (!parsed.success) return fail("Completa todos los datos de la reserva.");
+  if (!(await assertMember(parsed.data.businessId))) return fail("No tienes acceso a este negocio.");
   const supabase = await createClient();
   const { data, error } = await supabase.rpc("create_business_appointment", {
     p_business_id: parsed.data.businessId,
@@ -141,5 +141,5 @@ export async function createBusinessAppointment(input: z.input<typeof manualSche
   });
   if (error) return dbFail(error);
   refresh();
-  return { ok: true, data: { id: data }, message: "Appointment created." };
+  return { ok: true, data: { id: data }, message: "Cita creada." };
 }

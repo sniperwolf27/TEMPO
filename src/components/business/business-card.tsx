@@ -35,7 +35,7 @@ export function BusinessCard({ business }: { business: BusinessCardData }) {
             )}
             {business.category && <span>{business.category.name}</span>}
             {business.min_price_cents !== null && (
-              <span>From {formatPrice(business.min_price_cents, business.currency)}</span>
+              <span>Desde {formatPrice(business.min_price_cents, business.currency)}</span>
             )}
           </div>
         </div>

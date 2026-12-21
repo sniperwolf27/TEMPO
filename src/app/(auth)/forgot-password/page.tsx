@@ -3,16 +3,16 @@ import Link from "next/link";
 import { AuthCard } from "@/components/auth/auth-card";
 import { ForgotPasswordForm } from "@/components/auth/forgot-password-form";
 
-export const metadata: Metadata = { title: "Reset password" };
+export const metadata: Metadata = { title: "Restablecer contraseña" };
 
 export default function ForgotPasswordPage() {
   return (
     <AuthCard
-      title="Forgot your password?"
-      subtitle="Enter your email and we'll send you a link to choose a new one."
+      title="¿Olvidaste tu contraseña?"
+      subtitle="Escribe tu correo y te enviaremos un enlace para elegir una nueva."
       footer={
         <Link href="/login" className="font-medium text-primary hover:underline">
-          Back to sign in
+          Volver a iniciar sesión
         </Link>
       }
     >

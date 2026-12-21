@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useRef, useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { addDays, addMonths, eachDayOfInterval, format, parseISO } from "date-fns";
+import { addDays, addMonths, eachDayOfInterval, parseISO } from "date-fns";
 import { ChevronLeft, ChevronRight, GripVertical } from "lucide-react";
 import { toast } from "sonner";
 import { rescheduleAppointment } from "@/actions/appointments";
@@ -12,7 +12,7 @@ import { Button } from "@/components/ui/button";
 import { NativeSelect } from "@/components/ui/input";
 import { Segmented } from "@/components/ui/segmented";
 import { APPOINTMENT_STATUS } from "@/lib/constants";
-import { formatInZone, localDateTime, startOfLocalDay } from "@/lib/format";
+import { capitalize, format, formatInZone, localDateTime, startOfLocalDay } from "@/lib/format";
 import type { ScheduleException, StaffAppointment, StaffEmployee, StaffService } from "@/lib/queries/business";
 import { cn } from "@/lib/utils";
 import { AppointmentSheet } from "../appointment-sheet";
@@ -144,12 +144,12 @@ export function CalendarView({
     const bh = hours.find((h) => h.weekday === weekday);
     if (employeeId) {
       const s = teamById.get(employeeId)?.schedules.find((x) => x.weekday === weekday);
-      if (!s) segs.push({ start: gridStart, end: gridEnd, label: "Not working" });
+      if (!s) segs.push({ start: gridStart, end: gridEnd, label: "No trabaja" });
       else {
         window(toMin(s.start_time), toMin(s.end_time));
-        if (s.break_start && s.break_end) segs.push({ start: toMin(s.break_start), end: toMin(s.break_end), label: "Break" });
+        if (s.break_start && s.break_end) segs.push({ start: toMin(s.break_start), end: toMin(s.break_end), label: "Descanso" });
       }
-    } else if (!bh) segs.push({ start: gridStart, end: gridEnd, label: "Closed" });
+    } else if (!bh) segs.push({ start: gridStart, end: gridEnd, label: "Cerrado" });
     else window(toMin(bh.opens_at), toMin(bh.closes_at));
 
     const dayStart = startOfLocalDay(day, tz).getTime();
@@ -162,7 +162,7 @@ export function CalendarView({
       segs.push({
         start: s === dayStart ? 0 : minuteOfDay(s),
         end: e === dayEnd ? 1440 : minuteOfDay(e),
-        label: ex.reason || (ex.kind === "holiday" ? "Holiday" : ex.kind === "time_off" ? "Time off" : "Blocked"),
+        label: ex.reason || (ex.kind === "holiday" ? "Festivo" : ex.kind === "time_off" ? "Ausencia" : "Bloqueado"),
       });
     }
     return segs
@@ -234,12 +234,12 @@ export function CalendarView({
     const newStart = localDateTime(col.day, hhmm(startMin), tz);
     const duration = new Date(a.ends_at).getTime() - new Date(a.starts_at).getTime();
     if (newStart.getTime() < now) {
-      toast.error("Appointments can’t be moved into the past.");
+      toast.error("Las citas no se pueden mover al pasado.");
       return;
     }
     const employee = teamById.get(employeeId);
     if (employee && !employee.service_ids.includes(a.service_id)) {
-      toast.error(`${employee.full_name} doesn’t offer ${a.service_name}.`);
+      toast.error(`${employee.full_name} no ofrece ${a.service_name}.`);
       return;
     }
     const previous = items;
@@ -258,8 +258,8 @@ export function CalendarView({
     );
     rescheduleAppointment(a.id, newStart.toISOString(), employeeId).then((result) => {
       if (result.ok) {
-        toast.success("Appointment moved", {
-          description: `${a.customer?.full_name} · ${formatInZone(newStart, tz, "EEE, MMM d 'at' h:mm a")}${employee && employeeId !== a.employee_id ? ` with ${employee.full_name}` : ""}`,
+        toast.success("Cita movida", {
+          description: `${a.customer?.full_name} · ${formatInZone(newStart, tz, "EEE d MMM 'a las' h:mm a")}${employee && employeeId !== a.employee_id ? ` con ${employee.full_name}` : ""}`,
         });
       } else {
         setItems(previous);
@@ -279,10 +279,10 @@ export function CalendarView({
 
   const title =
     view === "day"
-      ? format(parseISO(date), "EEE, MMMM d, yyyy")
+      ? capitalize(format(parseISO(date), "EEEE d 'de' MMMM 'de' yyyy"))
       : view === "week"
-        ? `${format(parseISO(fromDay), "MMM d")} – ${format(addDays(parseISO(toDayExclusive), -1), "MMM d, yyyy")}`
-        : format(parseISO(date), "MMMM yyyy");
+        ? `${format(parseISO(fromDay), "d MMM")} – ${format(addDays(parseISO(toDayExclusive), -1), "d MMM yyyy")}`
+        : capitalize(format(parseISO(date), "MMMM 'de' yyyy"));
 
   const selected = items.find((a) => a.id === selectedId) ?? null;
   const totalHeight = (gridEnd - gridStart) * PX;
@@ -293,37 +293,37 @@ export function CalendarView({
       <div className="mb-5 flex flex-col gap-3 xl:flex-row xl:items-center xl:justify-between">
         <div className="flex items-center gap-3">
           <h1 className="text-title-2 tabular">{title}</h1>
-          {navigating && <span className="size-2 animate-pulse rounded-full bg-primary" aria-label="Loading" />}
+          {navigating && <span className="size-2 animate-pulse rounded-full bg-primary" aria-label="Cargando" />}
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <div className="flex items-center gap-1">
-            <Button variant="secondary" size="icon" aria-label="Previous" onClick={() => shift(-1)}>
+            <Button variant="secondary" size="icon" aria-label="Anterior" onClick={() => shift(-1)}>
               <ChevronLeft />
             </Button>
             <Button variant="secondary" onClick={() => go({ date: today })} disabled={days.includes(today) && view !== "month" ? date === today : false}>
-              Today
+              Hoy
             </Button>
-            <Button variant="secondary" size="icon" aria-label="Next" onClick={() => shift(1)}>
+            <Button variant="secondary" size="icon" aria-label="Siguiente" onClick={() => shift(1)}>
               <ChevronRight />
             </Button>
           </div>
           <Segmented
-            ariaLabel="Calendar view"
+            ariaLabel="Vista del calendario"
             value={view}
             onChange={(v) => go({ view: v })}
             options={[
-              { value: "day", label: "Day" },
-              { value: "week", label: "Week" },
-              { value: "month", label: "Month" },
+              { value: "day", label: "Día" },
+              { value: "week", label: "Semana" },
+              { value: "month", label: "Mes" },
             ]}
           />
-          <NativeSelect aria-label="Team member" className="w-auto min-w-40" value={employeeFilter ?? ""} onChange={(e) => go({ employee: e.target.value || null })}>
-            <option value="">Everyone</option>
+          <NativeSelect aria-label="Miembro del equipo" className="w-auto min-w-40" value={employeeFilter ?? ""} onChange={(e) => go({ employee: e.target.value || null })}>
+            <option value="">Todo el equipo</option>
             {team.map((t) => (
               <option key={t.id} value={t.id}>{t.full_name}</option>
             ))}
           </NativeSelect>
-          <Button onClick={() => setNewAt({ date: date < today ? today : date, employeeId: employeeFilter ?? undefined })}>New appointment</Button>
+          <Button onClick={() => setNewAt({ date: date < today ? today : date, employeeId: employeeFilter ?? undefined })}>Nueva cita</Button>
         </div>
       </div>
 
@@ -343,7 +343,7 @@ export function CalendarView({
         />
       ) : columns.length === 0 ? (
         <div className="rounded-2xl border border-border-subtle bg-surface p-10 text-center text-callout text-muted-foreground shadow-card">
-          Add team members to start scheduling. <Link href="/dashboard/employees" className="text-primary hover:underline">Manage team</Link>
+          Añade miembros al equipo para empezar a agendar. <Link href="/dashboard/employees" className="text-primary hover:underline">Gestionar equipo</Link>
         </div>
       ) : (
         <div className="overflow-hidden rounded-2xl border border-border-subtle bg-surface shadow-card">
@@ -463,7 +463,7 @@ export function CalendarView({
       )}
 
       <p className="mt-3 hidden text-footnote text-muted-foreground sm:block">
-        Drag an upcoming appointment to move it (across team members in day view). Click an empty time to book. Times in {tz.replace(/_/g, " ")}.
+        Arrastra una cita próxima para moverla (también entre miembros del equipo en la vista de día). Haz clic en un hueco libre para reservar. Horarios en {tz.replace(/_/g, " ")}.
       </p>
 
       <AppointmentSheet
@@ -559,7 +559,7 @@ function AppointmentBlock({
     >
       <div className={cn("flex items-center gap-1 font-semibold text-foreground", compact && "truncate")}>
         <span className="truncate">{a.customer?.full_name}</span>
-        {a.status === "no_show" && <span className="shrink-0 text-destructive">· no-show</span>}
+        {a.status === "no_show" && <span className="shrink-0 text-destructive">· no asistió</span>}
         {movable && <GripVertical className="ml-auto size-3 shrink-0 opacity-0 transition-opacity group-hover:opacity-60" aria-hidden />}
       </div>
       {!compact && (
@@ -609,11 +609,11 @@ function layoutLanes(items: StaffAppointment[], minuteOfDay: (iso: string) => nu
 function Legend() {
   return (
     <div className="mb-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-footnote text-muted-foreground">
-      <span className="inline-flex items-center gap-1.5"><span className="h-3 w-4 rounded-sm border border-dashed border-secondary-foreground" /> Pending</span>
-      <span className="inline-flex items-center gap-1.5"><span className="h-3 w-4 rounded-sm bg-primary/30" /> Confirmed</span>
-      <span className="inline-flex items-center gap-1.5"><span className="h-3 w-4 rounded-sm bg-primary/30 opacity-60" /> Completed / no-show</span>
+      <span className="inline-flex items-center gap-1.5"><span className="h-3 w-4 rounded-sm border border-dashed border-secondary-foreground" /> Pendiente</span>
+      <span className="inline-flex items-center gap-1.5"><span className="h-3 w-4 rounded-sm bg-primary/30" /> Confirmada</span>
+      <span className="inline-flex items-center gap-1.5"><span className="h-3 w-4 rounded-sm bg-primary/30 opacity-60" /> Completada / no asistió</span>
       <span className="inline-flex items-center gap-1.5">
-        <span className="h-3 w-4 rounded-sm bg-fill" style={{ backgroundImage: "repeating-linear-gradient(135deg, transparent 0 3px, var(--border) 3px 4px)" }} /> Unavailable
+        <span className="h-3 w-4 rounded-sm bg-fill" style={{ backgroundImage: "repeating-linear-gradient(135deg, transparent 0 3px, var(--border) 3px 4px)" }} /> No disponible
       </span>
     </div>
   );
@@ -648,7 +648,7 @@ function MonthGrid({
   return (
     <div className="overflow-hidden rounded-2xl border border-border-subtle bg-surface shadow-card">
       <div className="grid grid-cols-7 border-b border-border-subtle bg-surface-sunken text-center text-footnote font-medium text-muted-foreground">
-        {["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"].map((d) => (
+        {["Lun", "Mar", "Mié", "Jue", "Vie", "Sáb", "Dom"].map((d) => (
           <div key={d} className="py-2">{d}</div>
         ))}
       </div>
@@ -695,7 +695,7 @@ function MonthGrid({
               </ul>
               {list.length > 3 && (
                 <Link href={dayHref(d)} className="mt-0.5 block px-1 text-caption font-medium text-primary hover:underline">
-                  +{list.length - 3} more
+                  +{list.length - 3} más
                 </Link>
               )}
             </div>

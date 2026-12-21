@@ -13,12 +13,12 @@ export function DashboardMobileMenu({ area, label, sidebarTop }: { area: Area; l
   return (
     <Sheet open={open} onOpenChange={setOpen}>
       <SheetTrigger asChild>
-        <Button variant="ghost" size="icon" className="-ml-2 lg:hidden" aria-label="Open navigation">
+        <Button variant="ghost" size="icon" className="-ml-2 lg:hidden" aria-label="Abrir navegación">
           <Menu />
         </Button>
       </SheetTrigger>
       <SheetContent side="left" className="overflow-y-auto p-4">
-        <SheetTitle className="sr-only">{label} navigation</SheetTitle>
+        <SheetTitle className="sr-only">Navegación: {label}</SheetTitle>
         <div className="px-2 pb-5"><Logo /></div>
         {sidebarTop && <div className="mb-4">{sidebarTop}</div>}
         <SidebarNav area={area} onNavigate={() => setOpen(false)} />

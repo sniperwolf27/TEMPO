@@ -13,14 +13,14 @@ export default async function HomePage() {
     <>
       <section className="mx-auto max-w-7xl px-4 pt-16 pb-14 text-center sm:px-6 sm:pt-24 lg:px-8">
         <p className="mx-auto inline-flex items-center gap-1.5 rounded-full bg-surface px-3 py-1 text-footnote font-medium text-secondary-foreground shadow-card ring-1 ring-border-subtle">
-          <Sparkles className="size-3.5 text-primary" /> Book in under a minute
+          <Sparkles className="size-3.5 text-primary" /> Reserva en menos de un minuto
         </p>
         <h1 className="mx-auto mt-6 max-w-3xl text-[2.5rem] leading-[1.05] font-semibold tracking-[-0.03em] text-balance sm:text-[3.5rem]">
-          Every appointment,
-          <br className="hidden sm:block" /> beautifully simple.
+          Cada cita,
+          <br className="hidden sm:block" /> maravillosamente simple.
         </h1>
         <p className="mx-auto mt-5 max-w-xl text-[1.0625rem] text-secondary-foreground text-balance sm:text-[1.1875rem]">
-          Discover barbers, salons, clinics, studios and coaches near you — and book the exact time that works for you.
+          Descubre barberías, salones, clínicas, estudios y entrenadores cerca de ti, y reserva justo a la hora que te conviene.
         </p>
         <SearchBar className="mx-auto mt-9 max-w-2xl" />
         <div className="mt-6 flex flex-wrap justify-center gap-2">
@@ -40,7 +40,7 @@ export default async function HomePage() {
       <section className="mx-auto max-w-7xl px-4 pb-20 sm:px-6 lg:px-8" aria-labelledby="browse-categories">
         <div className="mb-6 flex items-end justify-between">
           <h2 id="browse-categories" className="text-title-2">
-            Browse by category
+            Explora por categoría
           </h2>
         </div>
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
@@ -55,7 +55,7 @@ export default async function HomePage() {
               </div>
               <div className="mt-4 text-headline">{c.name}</div>
               <div className="mt-0.5 text-footnote text-muted-foreground">
-                {c.business_count} {c.business_count === 1 ? "business" : "businesses"}
+                {c.business_count} {c.business_count === 1 ? "negocio" : "negocios"}
               </div>
             </Link>
           ))}
@@ -66,13 +66,13 @@ export default async function HomePage() {
         <div className="mb-6 flex items-end justify-between gap-4">
           <div>
             <h2 id="featured" className="text-title-2">
-              Popular on Tempo
+              Populares en Tempo
             </h2>
-            <p className="mt-1 text-callout text-secondary-foreground">Businesses taking online bookings on Tempo.</p>
+            <p className="mt-1 text-callout text-secondary-foreground">Negocios que aceptan reservas en línea en Tempo.</p>
           </div>
           <Button asChild variant="ghost" size="sm" className="shrink-0">
             <Link href="/businesses">
-              See all <ArrowRight />
+              Ver todos <ArrowRight />
             </Link>
           </Button>
         </div>
@@ -86,9 +86,9 @@ export default async function HomePage() {
       <section className="border-y border-border-subtle bg-surface">
         <div className="mx-auto grid grid-cols-1 max-w-7xl gap-10 px-4 py-16 sm:px-6 md:grid-cols-3 lg:px-8">
           {[
-            { icon: CalendarCheck2, title: "Real-time availability", text: "See only the times that are actually open — calculated from each professional's schedule." },
-            { icon: Clock3, title: "Reschedule in a tap", text: "Plans change. Move or cancel your booking yourself, within each business's policy." },
-            { icon: ShieldCheck, title: "Private by design", text: "Your details are shared only with the businesses you book with." },
+            { icon: CalendarCheck2, title: "Disponibilidad en tiempo real", text: "Solo ves los horarios que de verdad están libres, calculados con la agenda de cada profesional." },
+            { icon: Clock3, title: "Cambia tu cita en un toque", text: "Los planes cambian. Mueve o cancela tu reserva tú mismo, según la política de cada negocio." },
+            { icon: ShieldCheck, title: "Privacidad desde el diseño", text: "Tus datos solo se comparten con los negocios en los que reservas." },
           ].map((f) => (
             <div key={f.title}>
               <f.icon className="size-7 text-primary" strokeWidth={1.75} />
@@ -102,14 +102,14 @@ export default async function HomePage() {
       <section className="mx-auto max-w-7xl px-4 py-20 sm:px-6 lg:px-8">
         <div className="flex flex-col items-start justify-between gap-6 rounded-3xl bg-foreground px-8 py-12 text-background sm:flex-row sm:items-center sm:px-12">
           <div>
-            <h2 className="text-title-1">Run a business on appointments?</h2>
+            <h2 className="text-title-1">¿Tu negocio funciona con citas?</h2>
             <p className="mt-2 max-w-lg text-body opacity-70">
-              Services, staff schedules, online booking and analytics — set up in minutes.
+              Servicios, horarios del equipo, reservas en línea y estadísticas, listos en minutos.
             </p>
           </div>
           <Button asChild size="lg" className="bg-background text-foreground hover:bg-background/90">
             <Link href="/for-business">
-              Learn more <ArrowRight />
+              Más información <ArrowRight />
             </Link>
           </Button>
         </div>

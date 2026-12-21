@@ -10,7 +10,7 @@ import { Segmented } from "@/components/ui/segmented";
 import { requireUser } from "@/lib/auth";
 import { getMyAppointments } from "@/lib/queries/account";
 
-export const metadata: Metadata = { title: "Appointment history" };
+export const metadata: Metadata = { title: "Historial de citas" };
 
 const FILTERS = ["all", "completed", "cancelled", "no_show"] as const;
 
@@ -34,28 +34,28 @@ async function HistoryPageContent({
   return (
     <>
       <PageHeader
-        title="History"
-        description="Your past and cancelled appointments."
+        title="Historial"
+        description="Tus citas pasadas y canceladas."
       />
       <Segmented
         className="mb-6"
         value={filter}
-        ariaLabel="Filter history"
+        ariaLabel="Filtrar historial"
         options={[
-          { value: "all", label: "All", href: "/account/history" },
+          { value: "all", label: "Todas", href: "/account/history" },
           {
             value: "completed",
-            label: "Completed",
+            label: "Completadas",
             href: "/account/history?status=completed",
           },
           {
             value: "cancelled",
-            label: "Cancelled",
+            label: "Canceladas",
             href: "/account/history?status=cancelled",
           },
           {
             value: "no_show",
-            label: "Missed",
+            label: "No asistí",
             href: "/account/history?status=no_show",
           },
         ]}
@@ -64,8 +64,8 @@ async function HistoryPageContent({
         <div className="rounded-2xl border border-border-subtle bg-surface shadow-card">
           <EmptyState
             icon={History}
-            title="Nothing here yet"
-            description="Past appointments will appear here after your visits."
+            title="Aún no hay nada aquí"
+            description="Tus citas anteriores aparecerán aquí después de cada visita."
           />
         </div>
       ) : (

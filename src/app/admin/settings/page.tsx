@@ -7,12 +7,12 @@ import { PageHeader } from "@/components/ui/page-header";
 import { requireAdmin } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 
-export const metadata: Metadata = { title: "System settings · Admin" };
+export const metadata: Metadata = { title: "Configuración · Admin" };
 
 export default function AdminSettingsPage() {
   return (
     <div className="mx-auto max-w-3xl animate-fade-in">
-      <PageHeader title="System settings" description="Platform-wide configuration." />
+      <PageHeader title="Configuración" description="Ajustes de toda la plataforma." />
       <Suspense fallback={<PageSkeleton variant="form" />}>
         <Settings />
       </Suspense>
@@ -25,9 +25,9 @@ async function Settings() {
   const supabase = await createClient();
   const { data } = await supabase.from("platform_settings").select("*").single();
   const integrations: { name: string; ok: boolean | null; detail: string }[] = [
-    { name: "Supabase Auth & Database", ok: true, detail: "Connected" },
-    { name: "Auth admin (secret key)", ok: !!(process.env.SUPABASE_SECRET_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY), detail: "Needed to block sign-in for deactivated users at the auth layer." },
-    { name: "Transactional email (SMTP)", ok: null, detail: "Configure SMTP in Supabase Auth settings to send confirmation and reset emails from your domain. In-app notifications work without it." },
+    { name: "Supabase Auth y base de datos", ok: true, detail: "Conectado" },
+    { name: "Administración de Auth (clave secreta)", ok: !!(process.env.SUPABASE_SECRET_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY), detail: "Necesaria para bloquear el inicio de sesión de usuarios desactivados en Supabase Auth." },
+    { name: "Correo transaccional (SMTP)", ok: null, detail: "Configura SMTP en los ajustes de Supabase Auth para enviar los correos de confirmación y recuperación desde tu dominio. Las notificaciones dentro de la app funcionan sin él." },
   ];
   return (
     <div className="grid gap-6">
@@ -35,8 +35,8 @@ async function Settings() {
       <Card>
         <CardHeader>
           <div>
-            <CardTitle>Integrations</CardTitle>
-            <CardDescription>Configured through environment variables and the Supabase dashboard (see README).</CardDescription>
+            <CardTitle>Integraciones</CardTitle>
+            <CardDescription>Se configuran con variables de entorno y desde el panel de Supabase (consulta el README).</CardDescription>
           </div>
         </CardHeader>
         <CardContent>
@@ -45,7 +45,7 @@ async function Settings() {
               <li key={i.name} className="flex items-start gap-3 py-3">
                 <span className={`mt-1.5 size-2 shrink-0 rounded-full ${i.ok ? "bg-success-solid" : i.ok === null ? "bg-border" : "bg-warning-solid"}`} aria-hidden />
                 <div>
-                  <div className="text-callout font-medium">{i.name} <span className="text-footnote font-normal text-muted-foreground">· {i.ok ? "Configured" : i.ok === null ? "Managed in the Supabase dashboard" : "Not configured"}</span></div>
+                  <div className="text-callout font-medium">{i.name} <span className="text-footnote font-normal text-muted-foreground">· {i.ok ? "Configurado" : i.ok === null ? "Se gestiona en el panel de Supabase" : "Sin configurar"}</span></div>
                   <p className="text-footnote text-muted-foreground">{i.detail}</p>
                 </div>
               </li>

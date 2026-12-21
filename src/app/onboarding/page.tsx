@@ -7,7 +7,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { getMemberships, requireUser } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 
-export const metadata: Metadata = { title: "Set up your business" };
+export const metadata: Metadata = { title: "Configura tu negocio" };
 
 export default function OnboardingPage() {
   return (
@@ -15,14 +15,14 @@ export default function OnboardingPage() {
       <header className="flex h-16 items-center justify-between px-5 sm:px-8">
         <Logo />
         <Link href="/account" className="text-subhead text-secondary-foreground hover:text-foreground">
-          Skip for now
+          Omitir por ahora
         </Link>
       </header>
       <main className="mx-auto max-w-xl px-4 pt-6 pb-20">
         <div className="mb-8 text-center">
-          <p className="text-subhead font-medium text-primary">Step 1 of 1</p>
-          <h1 className="mt-1 text-title-1">Tell us about your business</h1>
-          <p className="mt-2 text-body text-secondary-foreground">You can add services, team members and opening hours next.</p>
+          <p className="text-subhead font-medium text-primary">Paso 1 de 1</p>
+          <h1 className="mt-1 text-title-1">Cuéntanos sobre tu negocio</h1>
+          <p className="mt-2 text-body text-secondary-foreground">Después podrás añadir servicios, miembros del equipo y el horario.</p>
         </div>
         <div className="rounded-3xl border border-border-subtle bg-surface p-6 shadow-card sm:p-8">
           <Suspense fallback={<Skeleton className="h-[520px]" />}>
@@ -39,14 +39,14 @@ async function OnboardingForm() {
   const supabase = await createClient();
   const [{ data: categories }, { data: settings }, memberships] = await Promise.all([
     supabase.from("business_categories").select("id, name").eq("is_active", true).order("sort_order"),
-    supabase.from("platform_settings").select("allow_business_signup, require_business_approval, default_timezone").single(),
+    supabase.from("platform_settings").select("allow_business_signup, require_business_approval, default_timezone, default_currency").single(),
     getMemberships(),
   ]);
   if (settings && !settings.allow_business_signup && profile.role !== "admin") {
     return (
       <div className="text-center">
-        <h2 className="text-headline">Registrations are paused</h2>
-        <p className="mt-1 text-callout text-secondary-foreground">New business sign-ups are temporarily closed. Please check back soon.</p>
+        <h2 className="text-headline">El registro está pausado</h2>
+        <p className="mt-1 text-callout text-secondary-foreground">El registro de nuevos negocios está cerrado temporalmente. Vuelve a intentarlo pronto.</p>
       </div>
     );
   }
@@ -54,12 +54,13 @@ async function OnboardingForm() {
     <>
       {memberships.length > 0 && (
         <p className="mb-5 text-center text-subhead text-secondary-foreground">
-          Adding another location? <Link href="/dashboard" className="text-primary hover:underline">Back to dashboard</Link>
+          ¿Añades otra sede? <Link href="/dashboard" className="text-primary hover:underline">Volver al panel</Link>
         </p>
       )}
       <CreateBusinessForm
         categories={categories ?? []}
         defaultTimezone={profile.timezone !== "UTC" ? profile.timezone : (settings?.default_timezone ?? "America/New_York")}
+        defaultCurrency={settings?.default_currency ?? "USD"}
         requiresApproval={settings?.require_business_approval ?? true}
       />
     </>

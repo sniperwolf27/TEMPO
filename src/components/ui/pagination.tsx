@@ -28,9 +28,9 @@ export function Pagination({
   const from = (page - 1) * pageSize + 1;
   const to = Math.min(total, page * pageSize);
   return (
-    <nav aria-label="Pagination" className="mt-5 flex items-center justify-between gap-3">
+    <nav aria-label="Paginación" className="mt-5 flex items-center justify-between gap-3">
       <p className="text-subhead text-muted-foreground tabular">
-        {from}–{to} of {total.toLocaleString()}
+        {from}–{to} de {total.toLocaleString("es-MX")}
       </p>
       <div className="flex gap-2">
         <Link
@@ -39,7 +39,7 @@ export function Pagination({
           className={cn(buttonVariants({ variant: "secondary", size: "sm" }), page <= 1 && "pointer-events-none opacity-40")}
           scroll={false}
         >
-          <ChevronLeft /> Previous
+          <ChevronLeft /> Anterior
         </Link>
         <Link
           href={href(page + 1)}
@@ -47,7 +47,7 @@ export function Pagination({
           className={cn(buttonVariants({ variant: "secondary", size: "sm" }), page >= pages && "pointer-events-none opacity-40")}
           scroll={false}
         >
-          Next <ChevronRight />
+          Siguiente <ChevronRight />
         </Link>
       </div>
     </nav>

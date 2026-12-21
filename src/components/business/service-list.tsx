@@ -7,7 +7,7 @@ import { formatDuration, formatPrice } from "@/lib/format";
 export function ServiceList({ services, slug, currency }: { services: PublicService[]; slug: string; currency: string }) {
   const groups = new Map<string, PublicService[]>();
   for (const s of services) {
-    const key = s.category || "Services";
+    const key = s.category || "Servicios";
     groups.set(key, [...(groups.get(key) ?? []), s]);
   }
   return (
@@ -31,8 +31,8 @@ export function ServiceList({ services, slug, currency }: { services: PublicServ
                   </div>
                 </div>
                 <Button asChild size="sm" variant="tinted">
-                  <Link href={`/b/${slug}/book?service=${s.id}`} aria-label={`Book ${s.name}`}>
-                    Book
+                  <Link href={`/b/${slug}/book?service=${s.id}`} aria-label={`Reservar ${s.name}`}>
+                    Reservar
                   </Link>
                 </Button>
               </li>

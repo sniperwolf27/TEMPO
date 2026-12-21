@@ -1,7 +1,7 @@
 import "server-only";
-import { addDays, differenceInCalendarDays, format, parseISO } from "date-fns";
+import { addDays, differenceInCalendarDays, parseISO } from "date-fns";
 import { createClient } from "@/lib/supabase/server";
-import { startOfLocalDay, todayInZone } from "@/lib/format";
+import { format, startOfLocalDay, todayInZone } from "@/lib/format";
 import type { AppointmentStatus } from "@/lib/constants";
 import type { Tables } from "@/lib/supabase/database.types";
 
@@ -9,10 +9,10 @@ import type { Tables } from "@/lib/supabase/database.types";
 // Date ranges (always computed in the business time zone)
 // -----------------------------------------------------------------------------
 export const RANGE_PRESETS = [
-  { value: "7d", label: "7 days", days: 7 },
-  { value: "30d", label: "30 days", days: 30 },
-  { value: "90d", label: "90 days", days: 90 },
-  { value: "365d", label: "12 months", days: 365 },
+  { value: "7d", label: "7 días", days: 7 },
+  { value: "30d", label: "30 días", days: 30 },
+  { value: "90d", label: "90 días", days: 90 },
+  { value: "365d", label: "12 meses", days: 365 },
 ] as const;
 export type RangePreset = (typeof RANGE_PRESETS)[number]["value"] | "custom";
 

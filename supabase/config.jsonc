@@ -282,13 +282,15 @@
       //   "sender_name": "Admin"
       // },
 
-      // Uncomment to customize email template
-      // "template": {
-      //   "invite": {
-      //     "subject": "You have been invited",
-      //     "content_path": "./supabase/templates/invite.html"
-      //   }
-      // },
+      // Spanish email templates. In production, paste the same HTML into
+      // Authentication → Emails → Templates in the Supabase dashboard.
+      "template": {
+        "confirmation": { "subject": "Confirma tu correo en Tempo", "content_path": "./supabase/templates/confirmation.html" },
+        "recovery": { "subject": "Restablece tu contraseña de Tempo", "content_path": "./supabase/templates/recovery.html" },
+        "email_change": { "subject": "Confirma tu nuevo correo", "content_path": "./supabase/templates/email_change.html" },
+        "magic_link": { "subject": "Tu enlace para iniciar sesión en Tempo", "content_path": "./supabase/templates/magic_link.html" },
+        "invite": { "subject": "Te invitaron a Tempo", "content_path": "./supabase/templates/invite.html" }
+      },
 
       // Uncomment to customize notification email template
       // "notification": {

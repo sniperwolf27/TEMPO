@@ -31,12 +31,12 @@ import { TimeOffForm } from "./time-off-form";
 const hm = (t: string | null | undefined) => (t ? t.slice(0, 5) : "");
 
 function scheduleSummary(e: StaffEmployee) {
-  if (e.schedules.length === 0) return "No working hours set";
+  if (e.schedules.length === 0) return "Sin horario laboral";
   const days = WEEKDAY_ORDER.filter((d) => e.schedules.some((s) => s.weekday === d));
   const first = e.schedules.find((s) => s.weekday === days[0])!;
   const same = e.schedules.every((s) => s.start_time === first.start_time && s.end_time === first.end_time);
   const dayText = days.map((d) => WEEKDAYS_SHORT[d]).join(", ");
-  return same ? `${dayText} · ${formatTimeOfDay(first.start_time)}–${formatTimeOfDay(first.end_time)}` : `${dayText} · varied hours`;
+  return same ? `${dayText} · ${formatTimeOfDay(first.start_time)}–${formatTimeOfDay(first.end_time)}` : `${dayText} · horario variable`;
 }
 
 export function TeamManager({
@@ -64,17 +64,17 @@ export function TeamManager({
   return (
     <>
       <PageHeader
-        title="Team"
-        description="The people customers book with, their services and working hours."
-        actions={canManage && <Button onClick={() => setEditing("new")}><Plus /> Add team member</Button>}
+        title="Equipo"
+        description="Las personas con las que reservan tus clientes, sus servicios y su horario."
+        actions={canManage && <Button onClick={() => setEditing("new")}><Plus /> Añadir miembro</Button>}
       />
       {team.length === 0 ? (
         <div className="rounded-2xl border border-border-subtle bg-surface shadow-card">
           <EmptyState
             icon={UsersRound}
-            title="No team members yet"
-            description="Add yourself or your staff, set working hours and choose which services each person offers."
-            action={canManage && <Button onClick={() => setEditing("new")}><Plus /> Add team member</Button>}
+            title="Aún no hay miembros en el equipo"
+            description="Añádete a ti o a tu personal, define el horario y elige qué servicios ofrece cada persona."
+            action={canManage && <Button onClick={() => setEditing("new")}><Plus /> Añadir miembro</Button>}
           />
         </div>
       ) : (
@@ -88,36 +88,36 @@ export function TeamManager({
                   <div className="min-w-0 flex-1">
                     <div className="flex items-center gap-2">
                       <h3 className="truncate text-headline">{e.full_name}</h3>
-                      {!e.is_active && <Badge tone="neutral">Inactive</Badge>}
+                      {!e.is_active && <Badge tone="neutral">Inactivo</Badge>}
                     </div>
-                    <p className="truncate text-subhead text-muted-foreground">{e.title || "Team member"}</p>
+                    <p className="truncate text-subhead text-muted-foreground">{e.title || "Miembro del equipo"}</p>
                   </div>
                   {canManage && (
                     <DropdownMenu>
                       <DropdownMenuTrigger asChild>
-                        <Button variant="ghost" size="icon-sm" aria-label={`Actions for ${e.full_name}`}><MoreHorizontal /></Button>
+                        <Button variant="ghost" size="icon-sm" aria-label={`Acciones para ${e.full_name}`}><MoreHorizontal /></Button>
                       </DropdownMenuTrigger>
                       <DropdownMenuContent align="end">
-                        <DropdownMenuItem onSelect={() => setEditing(e)}><Pencil /> Edit</DropdownMenuItem>
-                        <DropdownMenuItem onSelect={() => setTimeOff(e)}><CalendarOff /> Time off</DropdownMenuItem>
+                        <DropdownMenuItem onSelect={() => setEditing(e)}><Pencil /> Editar</DropdownMenuItem>
+                        <DropdownMenuItem onSelect={() => setTimeOff(e)}><CalendarOff /> Ausencias</DropdownMenuItem>
                         <DropdownMenuSeparator />
-                        <DropdownMenuItem destructive onSelect={() => setRemoving(e)}><Trash2 /> Remove</DropdownMenuItem>
+                        <DropdownMenuItem destructive onSelect={() => setRemoving(e)}><Trash2 /> Eliminar</DropdownMenuItem>
                       </DropdownMenuContent>
                     </DropdownMenu>
                   )}
                 </div>
                 <dl className="mt-4 grid gap-2 text-subhead">
                   <div>
-                    <dt className="text-footnote text-muted-foreground">Hours</dt>
+                    <dt className="text-footnote text-muted-foreground">Horario</dt>
                     <dd className={cn(e.schedules.length === 0 && "text-warning")}>{scheduleSummary(e)}</dd>
                   </div>
                   <div>
-                    <dt className="text-footnote text-muted-foreground">Services</dt>
+                    <dt className="text-footnote text-muted-foreground">Servicios</dt>
                     <dd className={cn(e.service_ids.length === 0 && "text-warning")}>
                       {e.service_ids.length === 0
-                        ? "No services assigned"
+                        ? "Sin servicios asignados"
                         : e.service_ids.length === services.length
-                          ? `All ${services.length} services`
+                          ? `Los ${services.length} servicios`
                           : `${e.service_ids.length} of ${services.length} services`}
                     </dd>
                   </div>
@@ -126,9 +126,9 @@ export function TeamManager({
                   <div className="mt-3 flex flex-wrap gap-1.5">
                     {off.slice(0, 2).map((x) => (
                       <Badge key={x.id} tone="warning">
-                        <CalendarOff className="size-3" /> {formatInZone(x.starts_at, timezone, "MMM d")}
+                        <CalendarOff className="size-3" /> {formatInZone(x.starts_at, timezone, "d MMM")}
                         {formatInZone(x.starts_at, timezone, "yyyy-MM-dd") !== formatInZone(new Date(new Date(x.ends_at).getTime() - 1), timezone, "yyyy-MM-dd") &&
-                          `–${formatInZone(new Date(new Date(x.ends_at).getTime() - 1), timezone, "MMM d")}`}
+                          `–${formatInZone(new Date(new Date(x.ends_at).getTime() - 1), timezone, "d MMM")}`}
                       </Badge>
                     ))}
                     {off.length > 2 && <Badge tone="neutral">+{off.length - 2}</Badge>}
@@ -154,8 +154,8 @@ export function TeamManager({
         <Dialog open onOpenChange={(o) => !o && setTimeOff(null)}>
           <DialogContent>
             <DialogHeader>
-              <DialogTitle>Time off · {timeOff.full_name}</DialogTitle>
-              <DialogDescription>Customers can’t book {timeOff.full_name.split(" ")[0]} during these periods. Existing appointments aren’t changed.</DialogDescription>
+              <DialogTitle>Ausencias · {timeOff.full_name}</DialogTitle>
+              <DialogDescription>Los clientes no pueden reservar con {timeOff.full_name.split(" ")[0]} en estos periodos. Las citas existentes no cambian.</DialogDescription>
             </DialogHeader>
             <ExceptionList businessId={businessId} timezone={timezone} items={exceptionsFor(timeOff.id)} />
             <div className="mt-5 border-t border-border-subtle pt-5">
@@ -167,14 +167,14 @@ export function TeamManager({
       <ConfirmDialog
         open={!!removing}
         onOpenChange={(o) => !o && setRemoving(null)}
-        title={`Remove ${removing?.full_name}?`}
-        description="Team members with upcoming appointments can’t be removed — reassign or cancel those first. People with past appointments are deactivated to keep your history."
-        confirmLabel="Remove"
+        title={`¿Eliminar a ${removing?.full_name}?`}
+        description="No se pueden eliminar miembros con citas próximas: reasígnalas o cancélalas primero. Quienes tienen citas anteriores se desactivan para conservar tu historial."
+        confirmLabel="Eliminar"
         destructive
         onConfirm={async () => {
           if (!removing) return;
           const result = await deleteEmployee(businessId, removing.id);
-          if (result.ok) toast.success(result.message ?? "Removed");
+          if (result.ok) toast.success(result.message ?? "Eliminado");
           else {
             toast.error(result.error);
             return false;
@@ -188,15 +188,15 @@ export function TeamManager({
 export function ExceptionList({ businessId, timezone, items }: { businessId: string; timezone: string; items: ScheduleException[] }) {
   const [pending, start] = useTransition();
   const [busy, setBusy] = useState<string | null>(null);
-  if (items.length === 0) return <p className="text-subhead text-muted-foreground">Nothing scheduled.</p>;
+  if (items.length === 0) return <p className="text-subhead text-muted-foreground">No hay nada programado.</p>;
   const range = (x: ScheduleException) => {
     const end = new Date(new Date(x.ends_at).getTime() - 1);
     const allDay = formatInZone(x.starts_at, timezone, "HH:mm") === "00:00" && formatInZone(x.ends_at, timezone, "HH:mm") === "00:00";
     const sameDay = formatInZone(x.starts_at, timezone, "yyyy-MM-dd") === formatInZone(end, timezone, "yyyy-MM-dd");
-    if (allDay) return sameDay ? formatInZone(x.starts_at, timezone, "EEE, MMM d") : `${formatInZone(x.starts_at, timezone, "MMM d")} – ${formatInZone(end, timezone, "MMM d")}`;
+    if (allDay) return sameDay ? formatInZone(x.starts_at, timezone, "EEE d MMM") : `${formatInZone(x.starts_at, timezone, "d MMM")} – ${formatInZone(end, timezone, "d MMM")}`;
     return sameDay
-      ? `${formatInZone(x.starts_at, timezone, "EEE, MMM d · h:mm a")} – ${formatInZone(x.ends_at, timezone, "h:mm a")}`
-      : `${formatInZone(x.starts_at, timezone, "MMM d, h:mm a")} – ${formatInZone(x.ends_at, timezone, "MMM d, h:mm a")}`;
+      ? `${formatInZone(x.starts_at, timezone, "EEE d MMM · h:mm a")} – ${formatInZone(x.ends_at, timezone, "h:mm a")}`
+      : `${formatInZone(x.starts_at, timezone, "d MMM, h:mm a")} – ${formatInZone(x.ends_at, timezone, "d MMM, h:mm a")}`;
   };
   return (
     <ul className="divide-y divide-border-subtle rounded-xl border border-border-subtle">
@@ -205,7 +205,7 @@ export function ExceptionList({ businessId, timezone, items }: { businessId: str
           <div className="min-w-0 flex-1">
             <div className="text-callout font-medium">{range(x)}</div>
             <div className="truncate text-footnote text-muted-foreground">
-              {x.reason || (x.kind === "holiday" ? "Closed" : x.kind === "time_off" ? "Time off" : "Blocked")}
+              {x.reason || (x.kind === "holiday" ? "Cerrado" : x.kind === "time_off" ? "Ausencia" : "Bloqueado")}
             </div>
           </div>
           <Button
@@ -216,12 +216,12 @@ export function ExceptionList({ businessId, timezone, items }: { businessId: str
               setBusy(x.id);
               start(async () => {
                 const r = await deleteScheduleException(businessId, x.id);
-                if (r.ok) toast.success("Removed");
+                if (r.ok) toast.success("Eliminado");
                 else toast.error(r.error);
               });
             }}
           >
-            Remove
+            Quitar
           </Button>
         </li>
       ))}
@@ -295,18 +295,18 @@ function EmployeeDialog({
     <Dialog open onOpenChange={(o) => !o && onClose()}>
       <DialogContent className="sm:max-w-2xl">
         <DialogHeader>
-          <DialogTitle>{employee ? `Edit ${employee.full_name}` : "New team member"}</DialogTitle>
-          <DialogDescription>Customers see the name, title, photo and bio when choosing who to book with.</DialogDescription>
+          <DialogTitle>{employee ? `Editar a ${employee.full_name}` : "Nuevo miembro del equipo"}</DialogTitle>
+          <DialogDescription>Los clientes ven el nombre, el cargo, la foto y la bio al elegir con quién reservar.</DialogDescription>
         </DialogHeader>
         <Segmented
           className="mb-5 w-full"
-          ariaLabel="Section"
+          ariaLabel="Sección"
           value={tab}
           onChange={setTab}
           options={[
-            { value: "profile", label: "Profile" },
-            { value: "services", label: `Services (${values.serviceIds.length})` },
-            { value: "hours", label: "Working hours" },
+            { value: "profile", label: "Perfil" },
+            { value: "services", label: `Servicios (${values.serviceIds.length})` },
+            { value: "hours", label: "Horario" },
           ]}
         />
         <form onSubmit={onSubmit} noValidate>
@@ -319,22 +319,22 @@ function EmployeeDialog({
                 value={values.avatarUrl}
                 onChange={(url) => setValue("avatarUrl", url ?? "", { shouldDirty: true })}
                 shape="circle"
-                label="Photo"
+                label="Foto"
               />
               <div className="grid flex-1 gap-4">
-                <Field label="Full name" htmlFor="emp-name" error={formState.errors.fullName?.message}>
+                <Field label="Nombre completo" htmlFor="emp-name" error={formState.errors.fullName?.message}>
                   <Input id="emp-name" {...register("fullName")} autoFocus />
                 </Field>
-                <Field label="Title / specialization" htmlFor="emp-title" optional>
-                  <Input id="emp-title" placeholder="e.g. Senior Stylist" {...register("title")} />
+                <Field label="Cargo / especialidad" htmlFor="emp-title" optional>
+                  <Input id="emp-title" placeholder="p. ej. Estilista sénior" {...register("title")} />
                 </Field>
               </div>
             </div>
-            <Field label="Bio" htmlFor="emp-bio" optional>
+            <Field label="Biografía" htmlFor="emp-bio" optional>
               <Textarea id="emp-bio" rows={3} {...register("bio")} />
             </Field>
             <fieldset>
-              <legend className="mb-2 text-subhead font-medium">Calendar color</legend>
+              <legend className="mb-2 text-subhead font-medium">Color en el calendario</legend>
               <div className="flex flex-wrap gap-2">
                 {EMPLOYEE_COLORS.map((c) => (
                   <button
@@ -354,8 +354,8 @@ function EmployeeDialog({
             </fieldset>
             <label className="flex items-center justify-between gap-4 rounded-xl bg-fill/40 px-4 py-3">
               <span>
-                <span className="block text-callout font-medium">Accepting bookings</span>
-                <span className="block text-footnote text-muted-foreground">Inactive members are hidden from customers.</span>
+                <span className="block text-callout font-medium">Acepta reservas</span>
+                <span className="block text-footnote text-muted-foreground">Los miembros inactivos no se muestran a los clientes.</span>
               </span>
               <Switch checked={values.isActive} onCheckedChange={(v) => setValue("isActive", v, { shouldDirty: true })} />
             </label>
@@ -363,12 +363,12 @@ function EmployeeDialog({
 
           <div className={cn("grid gap-2", tab !== "services" && "hidden")}>
             {services.length === 0 ? (
-              <p className="text-callout text-muted-foreground">Create services first, then assign them here.</p>
+              <p className="text-callout text-muted-foreground">Primero crea servicios y luego asígnalos aquí.</p>
             ) : (
               <>
                 <div className="mb-1 flex justify-end gap-2">
-                  <Button type="button" variant="ghost" size="sm" onClick={() => setValue("serviceIds", services.map((s) => s.id))}>Select all</Button>
-                  <Button type="button" variant="ghost" size="sm" onClick={() => setValue("serviceIds", [])}>Clear</Button>
+                  <Button type="button" variant="ghost" size="sm" onClick={() => setValue("serviceIds", services.map((s) => s.id))}>Seleccionar todos</Button>
+                  <Button type="button" variant="ghost" size="sm" onClick={() => setValue("serviceIds", [])}>Quitar todos</Button>
                 </div>
                 <div className="grid grid-cols-1 max-h-[50vh] gap-2 overflow-y-auto sm:grid-cols-2">
                   {services.map((s) => {
@@ -384,7 +384,7 @@ function EmployeeDialog({
                           }
                         />
                         <span className="min-w-0 flex-1 truncate text-subhead">{s.name}</span>
-                        {!s.is_active && <Badge tone="neutral">Hidden</Badge>}
+                        {!s.is_active && <Badge tone="neutral">Oculto</Badge>}
                       </label>
                     );
                   })}
@@ -402,31 +402,31 @@ function EmployeeDialog({
                 <div key={weekday} className="rounded-xl border border-border-subtle px-3 py-2.5">
                   <div className="flex flex-wrap items-center gap-3">
                     <label className="flex w-32 items-center gap-2.5 text-callout font-medium">
-                      <Switch checked={day.working} onCheckedChange={(v) => setValue(`schedule.${i}.working`, v)} aria-label={`Works on ${WEEKDAYS[weekday]}`} />
+                      <Switch checked={day.working} onCheckedChange={(v) => setValue(`schedule.${i}.working`, v)} aria-label={`Trabaja el ${WEEKDAYS[weekday].toLowerCase()}`} />
                       {WEEKDAYS_SHORT[weekday]}
                     </label>
                     {day.working ? (
                       <>
                         <div className="flex items-center gap-1.5">
-                          <Input type="time" step={900} aria-label={`${WEEKDAYS[weekday]} start`} className="h-9 w-[8.75rem]" {...register(`schedule.${i}.startTime`)} />
+                          <Input type="time" step={900} aria-label={`${WEEKDAYS[weekday]}: inicio`} className="h-9 w-[8.75rem]" {...register(`schedule.${i}.startTime`)} />
                           <span className="text-muted-foreground">–</span>
-                          <Input type="time" step={900} aria-label={`${WEEKDAYS[weekday]} end`} className="h-9 w-[8.75rem]" {...register(`schedule.${i}.endTime`)} />
+                          <Input type="time" step={900} aria-label={`${WEEKDAYS[weekday]}: fin`} className="h-9 w-[8.75rem]" {...register(`schedule.${i}.endTime`)} />
                         </div>
                         <label className="ml-auto flex items-center gap-2 text-subhead text-secondary-foreground">
-                          Break
-                          <Switch checked={day.hasBreak} onCheckedChange={(v) => setValue(`schedule.${i}.hasBreak`, v)} aria-label={`${WEEKDAYS[weekday]} break`} />
+                          Descanso
+                          <Switch checked={day.hasBreak} onCheckedChange={(v) => setValue(`schedule.${i}.hasBreak`, v)} aria-label={`${WEEKDAYS[weekday]}: descanso`} />
                         </label>
                       </>
                     ) : (
-                      <span className="text-subhead text-muted-foreground">Day off</span>
+                      <span className="text-subhead text-muted-foreground">Día libre</span>
                     )}
                   </div>
                   {day.working && day.hasBreak && (
                     <div className="mt-2 flex items-center gap-1.5 pl-[8.5rem] max-sm:pl-0">
-                      <span className="w-12 text-footnote text-muted-foreground">Break</span>
-                      <Input type="time" step={900} aria-label={`${WEEKDAYS[weekday]} break start`} className="h-9 w-[8.75rem]" {...register(`schedule.${i}.breakStart`)} />
+                      <span className="w-16 text-footnote text-muted-foreground">Descanso</span>
+                      <Input type="time" step={900} aria-label={`${WEEKDAYS[weekday]}: inicio del descanso`} className="h-9 w-[8.75rem]" {...register(`schedule.${i}.breakStart`)} />
                       <span className="text-muted-foreground">–</span>
-                      <Input type="time" step={900} aria-label={`${WEEKDAYS[weekday]} break end`} className="h-9 w-[8.75rem]" {...register(`schedule.${i}.breakEnd`)} />
+                      <Input type="time" step={900} aria-label={`${WEEKDAYS[weekday]}: fin del descanso`} className="h-9 w-[8.75rem]" {...register(`schedule.${i}.breakEnd`)} />
                     </div>
                   )}
                   {(err?.endTime?.message || err?.breakEnd?.message) && (
@@ -435,12 +435,12 @@ function EmployeeDialog({
                 </div>
               );
             })}
-            <p className="text-footnote text-muted-foreground">Availability is also limited by your business opening hours and closures.</p>
+            <p className="text-footnote text-muted-foreground">La disponibilidad también depende del horario y los cierres del negocio.</p>
           </div>
 
           <DialogFooter>
-            <Button type="button" variant="secondary" onClick={onClose}>Cancel</Button>
-            <Button type="submit" loading={pending}>{employee ? "Save changes" : "Add team member"}</Button>
+            <Button type="button" variant="secondary" onClick={onClose}>Cancelar</Button>
+            <Button type="submit" loading={pending}>{employee ? "Guardar cambios" : "Añadir miembro"}</Button>
           </DialogFooter>
         </form>
       </DialogContent>

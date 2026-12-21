@@ -5,11 +5,11 @@ import { HeaderAccount, HeaderAccountSkeleton } from "./header-account";
 import { MobileNav } from "./mobile-nav";
 
 const NAV = [
-  { href: "/businesses", label: "Discover" },
-  { href: "/businesses?category=barbershop", label: "Barbers" },
+  { href: "/businesses", label: "Explorar" },
+  { href: "/businesses?category=barbershop", label: "Barberías" },
   { href: "/businesses?category=nails-spa", label: "Spas" },
-  { href: "/businesses?category=medical", label: "Health" },
-  { href: "/for-business", label: "For businesses" },
+  { href: "/businesses?category=medical", label: "Salud" },
+  { href: "/for-business", label: "Para negocios" },
 ];
 
 export function SiteHeader() {
@@ -18,7 +18,7 @@ export function SiteHeader() {
       <div className="mx-auto flex h-14 max-w-7xl items-center gap-6 px-4 sm:px-6 lg:px-8">
         <MobileNav items={NAV} />
         <Logo />
-        <nav aria-label="Main" className="hidden flex-1 items-center gap-1 md:flex">
+        <nav aria-label="Principal" className="hidden flex-1 items-center gap-1 md:flex">
           {NAV.map((item) => (
             <Link
               key={item.href}

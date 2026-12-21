@@ -1,6 +1,6 @@
 "use client";
 
-import { addDays, format, parseISO } from "date-fns";
+import { addDays, parseISO } from "date-fns";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { TimeSlots } from "@/components/booking/time-slots";
 import { Button } from "@/components/ui/button";
@@ -8,7 +8,7 @@ import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useKeyedRequest } from "@/hooks/use-keyed-request";
 import { fetchSlots, type Slot } from "@/lib/availability";
-import { formatInZone } from "@/lib/format";
+import { capitalize, format, formatInZone } from "@/lib/format";
 
 /**
  * Staff availability picker: live slots from the scheduling engine in staff
@@ -49,7 +49,7 @@ export function StaffSlotPicker({
       if (match) onChange(match);
     },
   );
-  const error = request.error ? (request.error instanceof Error ? request.error.message : "We couldn't load times.") : null;
+  const error = request.error ? (request.error instanceof Error ? request.error.message : "No pudimos cargar los horarios.") : null;
   const slots = request.error ? [] : request.loading ? null : (request.data ?? null);
 
   const shift = (delta: number) => {
@@ -63,12 +63,12 @@ export function StaffSlotPicker({
   return (
     <div className="grid content-start gap-4">
       <div className="flex items-center gap-2">
-        <Button type="button" variant="secondary" size="icon" aria-label="Previous day" onClick={() => shift(-1)} disabled={date <= minDate}>
+        <Button type="button" variant="secondary" size="icon" aria-label="Día anterior" onClick={() => shift(-1)} disabled={date <= minDate}>
           <ChevronLeft />
         </Button>
         <Input
           type="date"
-          aria-label="Date"
+          aria-label="Fecha"
           value={date}
           min={minDate}
           onChange={(e) => {
@@ -79,13 +79,13 @@ export function StaffSlotPicker({
           }}
           className="flex-1"
         />
-        <Button type="button" variant="secondary" size="icon" aria-label="Next day" onClick={() => shift(1)}>
+        <Button type="button" variant="secondary" size="icon" aria-label="Día siguiente" onClick={() => shift(1)}>
           <ChevronRight />
         </Button>
       </div>
-      <div className="text-subhead font-medium text-secondary-foreground">{format(parseISO(date), "EEEE, MMMM d")}</div>
+      <div className="text-subhead font-medium text-secondary-foreground">{capitalize(format(parseISO(date), "EEEE d 'de' MMMM"))}</div>
       {!serviceId ? (
-        <p className="text-callout text-muted-foreground">Choose a service to see open times.</p>
+        <p className="text-callout text-muted-foreground">Elige un servicio para ver los horarios libres.</p>
       ) : slots === null ? (
         <div className="grid grid-cols-3 gap-2 sm:grid-cols-4">
           {Array.from({ length: 8 }).map((_, i) => (
@@ -96,7 +96,7 @@ export function StaffSlotPicker({
         <p className="text-callout text-destructive">{error}</p>
       ) : slots.length === 0 ? (
         <p className="rounded-xl bg-fill/50 px-4 py-3 text-callout text-muted-foreground">
-          No open times on this day. The team may be off, fully booked, or the business closed.
+          No hay horarios libres este día. Puede que el equipo libre, esté completo o el negocio cerrado.
         </p>
       ) : (
         <div className="max-h-[38vh] overflow-y-auto pr-1">

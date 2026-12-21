@@ -10,7 +10,7 @@ export function HoursList({ hours }: { hours: { weekday: number; opens_at: strin
           <div key={d} className="flex justify-between gap-4">
             <dt className="text-secondary-foreground">{WEEKDAYS[d]}</dt>
             <dd className={h ? "tabular" : "text-muted-foreground"}>
-              {h ? `${formatTimeOfDay(h.opens_at)} – ${formatTimeOfDay(h.closes_at)}` : "Closed"}
+              {h ? `${formatTimeOfDay(h.opens_at)} – ${formatTimeOfDay(h.closes_at)}` : "Cerrado"}
             </dd>
           </div>
         );

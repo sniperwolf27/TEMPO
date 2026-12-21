@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
-import { format, parseISO } from "date-fns";
+import { parseISO } from "date-fns";
 import { BarList } from "@/components/charts/bar-list";
 import { ColumnChartCard } from "@/components/charts/chart-card";
 import { CustomRange } from "@/components/dashboard/custom-range";
@@ -13,10 +13,11 @@ import { StatCard } from "@/components/ui/stat-card";
 import { requireBusiness } from "@/lib/auth";
 import { bucketSeries } from "@/lib/analytics";
 import { WEEKDAY_ORDER, WEEKDAYS, WEEKDAYS_SHORT } from "@/lib/constants";
-import { formatDuration, formatMoney, formatPercent, todayInZone } from "@/lib/format";
+import { pluralize } from "@/lib/utils";
+import { format, formatDuration, formatMoney, formatPercent, todayInZone } from "@/lib/format";
 import { change, getBusinessAnalytics, resolveRange } from "@/lib/queries/business";
 
-export const metadata: Metadata = { title: "Analytics" };
+export const metadata: Metadata = { title: "Estadísticas" };
 
 export default function AnalyticsPage(props: PageProps<"/dashboard/analytics">) {
   return (
@@ -51,48 +52,48 @@ async function Analytics({ searchParams }: PageProps<"/dashboard/analytics">) {
   return (
     <div className="animate-fade-in">
       <PageHeader
-        title="Analytics"
-        description={`${format(parseISO(range.fromDay), "MMM d, yyyy")} – ${format(parseISO(range.toDay), "MMM d, yyyy")} · vs. previous ${range.days} days`}
+        title="Estadísticas"
+        description={`${format(parseISO(range.fromDay), "d MMM yyyy")} – ${format(parseISO(range.toDay), "d MMM yyyy")} · frente a los ${range.days} días anteriores`}
       />
       <div className="mb-6 flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
         <RangePicker range={range} basePath="/dashboard/analytics" />
         <CustomRange basePath="/dashboard/analytics" from={range.fromDay} to={range.toDay} max={todayInZone(tz)} />
       </div>
 
-      <section aria-label="Key metrics" className="mb-6 grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
-        <StatCard label="Revenue" value={money(t.revenue_cents)} delta={change(t.revenue_cents, p.revenue_cents)} hint={`${money(t.projected_cents)} still scheduled`} />
-        <StatCard label="Appointments" value={booked} delta={change(booked, prevBooked)} hint={formatDuration(t.booked_minutes) + " booked"} />
-        <StatCard label="Average visit value" value={money(Math.round(avgValue))} delta={change(avgValue, prevAvg)} hint="Per completed visit" />
-        <StatCard label="New customers" value={a.new_customers} delta={change(a.new_customers, prev.new_customers)} hint={`${t.customers} customers in total`} />
+      <section aria-label="Métricas clave" className="mb-6 grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
+        <StatCard label="Ingresos" value={money(t.revenue_cents)} delta={change(t.revenue_cents, p.revenue_cents)} hint={`${money(t.projected_cents)} aún agendados`} />
+        <StatCard label="Citas" value={booked} delta={change(booked, prevBooked)} hint={formatDuration(t.booked_minutes) + " reservados"} />
+        <StatCard label="Valor medio por visita" value={money(Math.round(avgValue))} delta={change(avgValue, prevAvg)} hint="Por visita completada" />
+        <StatCard label="Clientes nuevos" value={a.new_customers} delta={change(a.new_customers, prev.new_customers)} hint={`${pluralize(t.customers, "cliente")} en total`} />
       </section>
-      <section aria-label="Rates" className="mb-8 grid grid-cols-1 gap-3 sm:grid-cols-3">
-        <StatCard label="Completion rate" value={formatPercent(ratio(t.completed, settled))} hint={`${t.completed} of ${settled} past visits`} />
-        <StatCard label="No-show rate" value={formatPercent(ratio(t.no_show, settled))} hint={`${t.no_show} no-shows`} />
-        <StatCard label="Cancellation rate" value={formatPercent(ratio(t.cancelled, t.appointments))} hint={`${t.cancelled} of ${t.appointments} bookings`} />
+      <section aria-label="Tasas" className="mb-8 grid grid-cols-1 gap-3 sm:grid-cols-3">
+        <StatCard label="Tasa de asistencia" value={formatPercent(ratio(t.completed, settled))} hint={`${t.completed} de ${settled} visitas pasadas`} />
+        <StatCard label="Tasa de ausencias" value={formatPercent(ratio(t.no_show, settled))} hint={pluralize(t.no_show, "ausencia")} />
+        <StatCard label="Tasa de cancelación" value={formatPercent(ratio(t.cancelled, t.appointments))} hint={`${t.cancelled} de ${t.appointments} reservas`} />
       </section>
 
       <div className="mb-6 grid grid-cols-1 gap-6 lg:grid-cols-2">
-        <ColumnChartCard title="Appointments" description={`Per ${apptSeries.grain}, excluding cancellations`} data={apptSeries.data} unit="appointments" />
-        <ColumnChartCard title="Revenue" description={`Completed visits per ${revSeries.grain}`} data={revSeries.data} unit="revenue" money={{ currency: business.currency }} />
+        <ColumnChartCard title="Citas" description={`Por ${apptSeries.per}, sin cancelaciones`} data={apptSeries.data} unit="citas" />
+        <ColumnChartCard title="Ingresos" description={`Visitas completadas por ${revSeries.per}`} data={revSeries.data} unit="ingresos" money={{ currency: business.currency }} />
         <ColumnChartCard
-          title="Busiest days"
-          description="Appointments by day of week"
+          title="Días con más actividad"
+          description="Citas por día de la semana"
           data={WEEKDAY_ORDER.map((w) => ({
             key: String(w),
             label: WEEKDAYS_SHORT[w],
             detail: WEEKDAYS[w],
             value: a.weekdays.find((x) => x.weekday === w)?.appointments ?? 0,
           }))}
-          unit="appointments"
+          unit="citas"
           height={200}
         />
         <ColumnChartCard
-          title="Busiest hours"
-          description="Appointments by start time"
+          title="Horas con más actividad"
+          description="Citas por hora de inicio"
           data={a.hours
             .filter((h) => a.hours.some((x) => x.appointments > 0) && h.hour >= Math.min(...a.hours.filter((x) => x.appointments > 0).map((x) => x.hour)) && h.hour <= Math.max(...a.hours.filter((x) => x.appointments > 0).map((x) => x.hour)))
-            .map((h) => ({ key: String(h.hour), label: format(new Date(2000, 0, 1, h.hour), "ha"), detail: format(new Date(2000, 0, 1, h.hour), "h:mm a"), value: h.appointments }))}
-          unit="appointments"
+            .map((h) => ({ key: String(h.hour), label: format(new Date(2000, 0, 1, h.hour), "H:mm"), detail: format(new Date(2000, 0, 1, h.hour), "h:mm a"), value: h.appointments }))}
+          unit="citas"
           height={200}
         />
       </div>
@@ -101,8 +102,8 @@ async function Analytics({ searchParams }: PageProps<"/dashboard/analytics">) {
         <Card>
           <CardHeader>
             <div>
-              <CardTitle>Services</CardTitle>
-              <CardDescription>Share of bookings and revenue earned</CardDescription>
+              <CardTitle>Servicios</CardTitle>
+              <CardDescription>Porcentaje de reservas e ingresos generados</CardDescription>
             </div>
           </CardHeader>
           <CardContent>
@@ -114,27 +115,27 @@ async function Analytics({ searchParams }: PageProps<"/dashboard/analytics">) {
                 display: `${s.appointments} · ${formatPercent(ratio(s.appointments, serviceTotal))}`,
                 secondary: money(s.revenue_cents),
               }))}
-              emptyLabel="No bookings in this period."
+              emptyLabel="No hay reservas en este periodo."
             />
           </CardContent>
         </Card>
         <Card>
           <CardHeader>
             <div>
-              <CardTitle>Team</CardTitle>
-              <CardDescription>Appointments, completions and revenue per person</CardDescription>
+              <CardTitle>Equipo</CardTitle>
+              <CardDescription>Citas, visitas completadas e ingresos por persona</CardDescription>
             </div>
           </CardHeader>
           <CardContent className="overflow-x-auto px-0 sm:px-0">
             <table className="w-full min-w-[480px] text-subhead">
               <thead className="text-left text-footnote text-muted-foreground">
                 <tr>
-                  <th className="px-5 pb-2 font-medium sm:px-6">Team member</th>
-                  <th className="px-2 pb-2 text-right font-medium">Booked</th>
-                  <th className="px-2 pb-2 text-right font-medium">Done</th>
-                  <th className="px-2 pb-2 text-right font-medium">No-show</th>
-                  <th className="px-2 pb-2 text-right font-medium">Hours</th>
-                  <th className="px-5 pb-2 text-right font-medium sm:px-6">Revenue</th>
+                  <th className="px-5 pb-2 font-medium sm:px-6">Miembro</th>
+                  <th className="px-2 pb-2 text-right font-medium">Reservadas</th>
+                  <th className="px-2 pb-2 text-right font-medium">Completadas</th>
+                  <th className="px-2 pb-2 text-right font-medium">Ausencias</th>
+                  <th className="px-2 pb-2 text-right font-medium">Horas</th>
+                  <th className="px-5 pb-2 text-right font-medium sm:px-6">Ingresos</th>
                 </tr>
               </thead>
               <tbody>
@@ -146,7 +147,7 @@ async function Analytics({ searchParams }: PageProps<"/dashboard/analytics">) {
                     <td className="px-2 py-2.5 text-right tabular">{e.appointments}</td>
                     <td className="px-2 py-2.5 text-right tabular">{e.completed}</td>
                     <td className="px-2 py-2.5 text-right tabular">{e.no_shows}</td>
-                    <td className="px-2 py-2.5 text-right tabular">{(e.booked_minutes / 60).toFixed(1)}</td>
+                    <td className="px-2 py-2.5 text-right tabular">{(e.booked_minutes / 60).toLocaleString("es-MX", { maximumFractionDigits: 1 })}</td>
                     <td className="px-5 py-2.5 text-right font-medium tabular sm:px-6">{money(e.revenue_cents)}</td>
                   </tr>
                 ))}

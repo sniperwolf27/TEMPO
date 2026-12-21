@@ -8,7 +8,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { NativeSelect } from "@/components/ui/input";
 import { Field } from "@/components/ui/label";
 import type { Slot } from "@/lib/availability";
-import { formatInZone, todayInZone } from "@/lib/format";
+import { capitalize, formatInZone, todayInZone } from "@/lib/format";
 import { StaffSlotPicker } from "./staff-slot-picker";
 
 export type TeamOption = { id: string; full_name: string; service_ids: string[]; is_active: boolean };
@@ -44,7 +44,7 @@ export function StaffRescheduleDialog({
       if (!slot) return;
       const result = await rescheduleAppointment(appointment.id, slot.start, employeeId);
       if (result.ok) {
-        toast.success("Appointment moved", { description: formatInZone(slot.start, timezone, "EEEE, MMMM d 'at' h:mm a") });
+        toast.success("Cita movida", { description: capitalize(formatInZone(slot.start, timezone, "EEEE d 'de' MMMM 'a las' h:mm a")) });
         onOpenChange(false);
         onDone?.();
       } else toast.error(result.error);
@@ -54,13 +54,13 @@ export function StaffRescheduleDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-xl">
         <DialogHeader>
-          <DialogTitle>Reschedule</DialogTitle>
+          <DialogTitle>Reprogramar</DialogTitle>
           <DialogDescription>
-            {appointment.service_name} · currently {formatInZone(appointment.starts_at, timezone, "EEE, MMM d 'at' h:mm a")}
+            {appointment.service_name} · ahora: {formatInZone(appointment.starts_at, timezone, "EEE d MMM 'a las' h:mm a")}
           </DialogDescription>
         </DialogHeader>
         <div className="grid gap-5">
-          <Field label="Team member" htmlFor="reschedule-employee">
+          <Field label="Miembro del equipo" htmlFor="reschedule-employee">
             <NativeSelect
               id="reschedule-employee"
               value={employeeId}
@@ -88,9 +88,9 @@ export function StaffRescheduleDialog({
           />
         </div>
         <DialogFooter>
-          <Button variant="secondary" onClick={() => onOpenChange(false)}>Cancel</Button>
+          <Button variant="secondary" onClick={() => onOpenChange(false)}>Cancelar</Button>
           <Button onClick={submit} disabled={!slot} loading={pending}>
-            {slot ? `Move to ${formatInZone(slot.start, timezone, "MMM d, h:mm a")}` : "Choose a time"}
+            {slot ? `Mover al ${formatInZone(slot.start, timezone, "d MMM, h:mm a")}` : "Elige una hora"}
           </Button>
         </DialogFooter>
       </DialogContent>

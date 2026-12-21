@@ -60,8 +60,8 @@ export function OpeningHoursForm({ businessId, hours, canManage }: { businessId:
       <form onSubmit={onSubmit} noValidate>
         <CardHeader>
           <div>
-            <CardTitle>Opening hours</CardTitle>
-            <CardDescription>Customers can only book inside these hours, and only when a team member is working.</CardDescription>
+            <CardTitle>Horario de apertura</CardTitle>
+            <CardDescription>Los clientes solo pueden reservar dentro de este horario y cuando algún miembro del equipo trabaja.</CardDescription>
           </div>
         </CardHeader>
         <CardContent>
@@ -74,17 +74,17 @@ export function OpeningHoursForm({ businessId, hours, canManage }: { businessId:
                 <div key={weekday} className="py-2.5">
                   <div className="flex flex-wrap items-center gap-3">
                     <label className="flex w-36 items-center gap-3 text-callout font-medium">
-                      <Switch checked={d.open} onCheckedChange={(v) => setValue(`days.${weekday}.open`, v, { shouldDirty: true })} aria-label={`Open on ${WEEKDAYS[weekday]}`} />
+                      <Switch checked={d.open} onCheckedChange={(v) => setValue(`days.${weekday}.open`, v, { shouldDirty: true })} aria-label={`Abierto el ${WEEKDAYS[weekday].toLowerCase()}`} />
                       {WEEKDAYS[weekday]}
                     </label>
                     {d.open ? (
                       <div className="flex items-center gap-1.5">
-                        <Input type="time" step={900} className="h-9 w-[8.75rem]" aria-label={`${WEEKDAYS[weekday]} opens`} {...register(`days.${weekday}.opensAt`)} />
+                        <Input type="time" step={900} className="h-9 w-[8.75rem]" aria-label={`${WEEKDAYS[weekday]}: apertura`} {...register(`days.${weekday}.opensAt`)} />
                         <span className="text-muted-foreground">–</span>
-                        <Input type="time" step={900} className="h-9 w-[8.75rem]" aria-label={`${WEEKDAYS[weekday]} closes`} {...register(`days.${weekday}.closesAt`)} />
+                        <Input type="time" step={900} className="h-9 w-[8.75rem]" aria-label={`${WEEKDAYS[weekday]}: cierre`} {...register(`days.${weekday}.closesAt`)} />
                       </div>
                     ) : (
-                      <span className="text-subhead text-muted-foreground">Closed</span>
+                      <span className="text-subhead text-muted-foreground">Cerrado</span>
                     )}
                   </div>
                   {err && <p role="alert" className="mt-1 text-footnote text-destructive">{err}</p>}
@@ -95,7 +95,7 @@ export function OpeningHoursForm({ businessId, hours, canManage }: { businessId:
         </CardContent>
         {canManage && (
           <CardFooter>
-            <Button type="submit" loading={pending} disabled={!formState.isDirty}>Save hours</Button>
+            <Button type="submit" loading={pending} disabled={!formState.isDirty}>Guardar horario</Button>
           </CardFooter>
         )}
       </form>
@@ -109,10 +109,10 @@ export function ClosuresCard({ businessId, timezone, today, exceptions, canManag
     <Card>
       <CardHeader>
         <div>
-          <CardTitle>Holidays & closures</CardTitle>
-          <CardDescription>Days or hours when the whole business is closed. Team time off is managed on the Team page.</CardDescription>
+          <CardTitle>Festivos y cierres</CardTitle>
+          <CardDescription>Días u horas en que todo el negocio está cerrado. Las ausencias del equipo se gestionan en la página Equipo.</CardDescription>
         </div>
-        {canManage && !adding && <Button variant="secondary" size="sm" onClick={() => setAdding(true)}>Add closure</Button>}
+        {canManage && !adding && <Button variant="secondary" size="sm" onClick={() => setAdding(true)}>Añadir cierre</Button>}
       </CardHeader>
       <CardContent className="grid gap-5">
         <ExceptionList businessId={businessId} timezone={timezone} items={exceptions} />
@@ -165,56 +165,56 @@ export function BookingPoliciesForm({ businessId, settings, canManage }: { busin
       <form onSubmit={onSubmit} noValidate>
         <CardHeader>
           <div>
-            <CardTitle>Booking policies</CardTitle>
-            <CardDescription>Rules enforced by the booking engine for customers. Your team can always book and move appointments.</CardDescription>
+            <CardTitle>Políticas de reserva</CardTitle>
+            <CardDescription>Reglas que el sistema de reservas aplica a los clientes. Tu equipo siempre puede reservar y mover citas.</CardDescription>
           </div>
         </CardHeader>
         <CardContent>
           <FormAlert message={error} />
           <fieldset disabled={!canManage} className="grid gap-5">
             <div className="grid grid-cols-1 gap-5 sm:grid-cols-3">
-              <Field label="Time slot interval" htmlFor="bs-interval" description="How often start times are offered.">
+              <Field label="Intervalo de horarios" htmlFor="bs-interval" description="Cada cuánto se ofrecen horas de inicio.">
                 <NativeSelect id="bs-interval" value={v.slotIntervalMinutes} onChange={(e) => setValue("slotIntervalMinutes", Number(e.target.value), { shouldDirty: true })}>
-                  {SLOT_INTERVALS.map((i) => <option key={i} value={i}>Every {i} min</option>)}
+                  {SLOT_INTERVALS.map((i) => <option key={i} value={i}>Cada {i} min</option>)}
                 </NativeSelect>
               </Field>
-              <Field label="Minimum notice (min)" htmlFor="bs-notice" error={formState.errors.minNoticeMinutes?.message} description="e.g. 120 = 2 hours ahead.">
+              <Field label="Antelación mínima (min)" htmlFor="bs-notice" error={formState.errors.minNoticeMinutes?.message} description="p. ej. 120 = con 2 horas de antelación.">
                 <Input id="bs-notice" type="number" min={0} step={15} {...register("minNoticeMinutes", num)} />
               </Field>
-              <Field label="Book up to (days)" htmlFor="bs-advance" error={formState.errors.maxAdvanceDays?.message} description="How far ahead customers can book.">
+              <Field label="Reservar hasta (días)" htmlFor="bs-advance" error={formState.errors.maxAdvanceDays?.message} description="Con cuánta antelación pueden reservar los clientes.">
                 <Input id="bs-advance" type="number" min={1} max={365} {...register("maxAdvanceDays", num)} />
               </Field>
-              <Field label="Cancel until (hours before)" htmlFor="bs-cancel" error={formState.errors.cancellationWindowHours?.message} description="0 = any time before start.">
+              <Field label="Cancelar hasta (horas antes)" htmlFor="bs-cancel" error={formState.errors.cancellationWindowHours?.message} description="0 = en cualquier momento antes del inicio.">
                 <Input id="bs-cancel" type="number" min={0} {...register("cancellationWindowHours", num)} />
               </Field>
-              <Field label="Reschedule until (hours before)" htmlFor="bs-resched" error={formState.errors.rescheduleWindowHours?.message}>
+              <Field label="Cambiar hasta (horas antes)" htmlFor="bs-resched" error={formState.errors.rescheduleWindowHours?.message}>
                 <Input id="bs-resched" type="number" min={0} {...register("rescheduleWindowHours", num)} />
               </Field>
             </div>
             <div className="grid gap-2">
               <label className="flex items-center justify-between gap-4 rounded-xl bg-fill/40 px-4 py-3">
                 <span>
-                  <span className="block text-callout font-medium">Confirm bookings automatically</span>
-                  <span className="block text-footnote text-muted-foreground">Off: new online bookings wait as “pending” until you confirm them.</span>
+                  <span className="block text-callout font-medium">Confirmar reservas automáticamente</span>
+                  <span className="block text-footnote text-muted-foreground">Desactivado: las nuevas reservas en línea quedan “pendientes” hasta que las confirmes.</span>
                 </span>
                 <Switch checked={v.autoConfirm} onCheckedChange={(x) => setValue("autoConfirm", x, { shouldDirty: true })} />
               </label>
               <label className="flex items-center justify-between gap-4 rounded-xl bg-fill/40 px-4 py-3">
                 <span>
-                  <span className="block text-callout font-medium">Allow “any available professional”</span>
-                  <span className="block text-footnote text-muted-foreground">Customers can skip choosing; Tempo assigns the least busy team member.</span>
+                  <span className="block text-callout font-medium">Permitir “cualquier profesional disponible”</span>
+                  <span className="block text-footnote text-muted-foreground">Los clientes pueden no elegir; Tempo asigna al miembro del equipo con menos carga.</span>
                 </span>
                 <Switch checked={v.allowAnyProfessional} onCheckedChange={(x) => setValue("allowAnyProfessional", x, { shouldDirty: true })} />
               </label>
             </div>
-            <Field label="Policy shown to customers" htmlFor="bs-policy" optional description="Shown on your booking page and before confirming.">
+            <Field label="Política visible para los clientes" htmlFor="bs-policy" optional description="Se muestra en tu página de reservas y antes de confirmar.">
               <Textarea id="bs-policy" rows={4} {...register("bookingPolicyText")} />
             </Field>
           </fieldset>
         </CardContent>
         {canManage && (
           <CardFooter>
-            <Button type="submit" loading={pending} disabled={!formState.isDirty}>Save policies</Button>
+            <Button type="submit" loading={pending} disabled={!formState.isDirty}>Guardar políticas</Button>
           </CardFooter>
         )}
       </form>

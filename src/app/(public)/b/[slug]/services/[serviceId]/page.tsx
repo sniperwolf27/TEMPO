@@ -54,14 +54,14 @@ async function ServiceView({ params }: { params: Props["params"] }) {
         {s.description && <p className="mt-6 text-body whitespace-pre-line text-secondary-foreground">{s.description}</p>}
         <Button asChild size="xl" className="mt-8 w-full sm:w-auto">
           <Link href={`/b/${b.slug}/book?service=${s.id}`}>
-            <CalendarPlus /> Book this service
+            <CalendarPlus /> Reservar este servicio
           </Link>
         </Button>
       </div>
 
-      <h2 className="mt-12 mb-4 text-title-3">Who provides this service</h2>
+      <h2 className="mt-12 mb-4 text-title-3">Quién ofrece este servicio</h2>
       {pros.length === 0 ? (
-        <p className="text-callout text-muted-foreground">No professionals are currently assigned to this service.</p>
+        <p className="text-callout text-muted-foreground">Por ahora no hay profesionales asignados a este servicio.</p>
       ) : (
         <ul className="divide-y divide-border-subtle rounded-2xl border border-border-subtle bg-surface shadow-card">
           {pros.map((e) => (
@@ -72,7 +72,7 @@ async function ServiceView({ params }: { params: Props["params"] }) {
                 <div className="text-subhead text-secondary-foreground">{e.title}</div>
               </div>
               <Button asChild size="sm" variant="tinted">
-                <Link href={`/b/${b.slug}/book?service=${s.id}&employee=${e.id}`}>Book</Link>
+                <Link href={`/b/${b.slug}/book?service=${s.id}&employee=${e.id}`}>Reservar</Link>
               </Button>
             </li>
           ))}

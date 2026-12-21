@@ -27,38 +27,38 @@ export type Area = "account" | "business" | "admin";
 
 const NAV: Record<Area, { href: string; label: string; icon: LucideIcon; exact?: boolean }[]> = {
   account: [
-    { href: "/account", label: "Overview", icon: LayoutGrid, exact: true },
-    { href: "/account/appointments", label: "My appointments", icon: CalendarDays },
-    { href: "/account/history", label: "History", icon: History },
-    { href: "/account/profile", label: "Profile", icon: User },
-    { href: "/account/settings", label: "Settings", icon: Settings },
+    { href: "/account", label: "Resumen", icon: LayoutGrid, exact: true },
+    { href: "/account/appointments", label: "Mis citas", icon: CalendarDays },
+    { href: "/account/history", label: "Historial", icon: History },
+    { href: "/account/profile", label: "Perfil", icon: User },
+    { href: "/account/settings", label: "Ajustes", icon: Settings },
   ],
   business: [
-    { href: "/dashboard", label: "Overview", icon: LayoutGrid, exact: true },
-    { href: "/dashboard/calendar", label: "Calendar", icon: CalendarRange },
-    { href: "/dashboard/appointments", label: "Appointments", icon: ClipboardList },
-    { href: "/dashboard/services", label: "Services", icon: Scissors },
-    { href: "/dashboard/employees", label: "Team", icon: UsersRound },
-    { href: "/dashboard/customers", label: "Customers", icon: Users },
-    { href: "/dashboard/analytics", label: "Analytics", icon: BarChart3 },
-    { href: "/dashboard/profile", label: "Business profile", icon: Store },
-    { href: "/dashboard/settings", label: "Settings", icon: Settings },
+    { href: "/dashboard", label: "Resumen", icon: LayoutGrid, exact: true },
+    { href: "/dashboard/calendar", label: "Calendario", icon: CalendarRange },
+    { href: "/dashboard/appointments", label: "Citas", icon: ClipboardList },
+    { href: "/dashboard/services", label: "Servicios", icon: Scissors },
+    { href: "/dashboard/employees", label: "Equipo", icon: UsersRound },
+    { href: "/dashboard/customers", label: "Clientes", icon: Users },
+    { href: "/dashboard/analytics", label: "Estadísticas", icon: BarChart3 },
+    { href: "/dashboard/profile", label: "Perfil del negocio", icon: Store },
+    { href: "/dashboard/settings", label: "Ajustes", icon: Settings },
   ],
   admin: [
-    { href: "/admin", label: "Overview", icon: LayoutGrid, exact: true },
-    { href: "/admin/businesses", label: "Businesses", icon: Building2 },
-    { href: "/admin/users", label: "Users", icon: Users },
-    { href: "/admin/categories", label: "Categories", icon: Shapes },
-    { href: "/admin/analytics", label: "Analytics", icon: BarChart3 },
-    { href: "/admin/activity", label: "Activity", icon: Activity },
-    { href: "/admin/settings", label: "System settings", icon: ListChecks },
+    { href: "/admin", label: "Resumen", icon: LayoutGrid, exact: true },
+    { href: "/admin/businesses", label: "Negocios", icon: Building2 },
+    { href: "/admin/users", label: "Usuarios", icon: Users },
+    { href: "/admin/categories", label: "Categorías", icon: Shapes },
+    { href: "/admin/analytics", label: "Estadísticas", icon: BarChart3 },
+    { href: "/admin/activity", label: "Actividad", icon: Activity },
+    { href: "/admin/settings", label: "Configuración", icon: ListChecks },
   ],
 };
 
 export function SidebarNav({ area, onNavigate }: { area: Area; onNavigate?: () => void }) {
   const pathname = usePathname();
   return (
-    <nav aria-label="Section" className="grid gap-0.5">
+    <nav aria-label="Sección" className="grid gap-0.5">
       {NAV[area].map((item) => {
         const active = item.exact ? pathname === item.href : pathname === item.href || pathname.startsWith(`${item.href}/`);
         return (
@@ -86,7 +86,7 @@ export function MobileTabBar({ area }: { area: Area }) {
   const pathname = usePathname();
   const items = NAV[area].slice(0, area === "account" ? 5 : 4);
   return (
-    <nav aria-label="Quick navigation" className="glass fixed inset-x-0 bottom-0 z-30 border-t border-border-subtle pb-[env(safe-area-inset-bottom)] lg:hidden">
+    <nav aria-label="Navegación rápida" className="glass fixed inset-x-0 bottom-0 z-30 border-t border-border-subtle pb-[env(safe-area-inset-bottom)] lg:hidden">
       <ul className="flex">
         {items.map((item) => {
           const active = item.exact ? pathname === item.href : pathname.startsWith(item.href);
@@ -98,7 +98,7 @@ export function MobileTabBar({ area }: { area: Area }) {
                 className={cn("flex flex-col items-center gap-0.5 py-2 text-[10px] font-medium", active ? "text-primary" : "text-muted-foreground")}
               >
                 <item.icon className="size-[22px]" strokeWidth={active ? 2.2 : 1.8} aria-hidden />
-                {item.label.replace("My appointments", "Bookings").replace("Business profile", "Profile")}
+                {item.label.replace("Mis citas", "Citas").replace("Perfil del negocio", "Perfil").replace("Estadísticas", "Datos")}
               </Link>
             </li>
           );

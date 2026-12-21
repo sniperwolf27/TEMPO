@@ -2,7 +2,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 
 export function PageSkeleton({ variant = "list" }: { variant?: "list" | "dashboard" | "form" }) {
   return (
-    <div aria-busy aria-label="Loading" className="animate-fade-in">
+    <div aria-busy aria-label="Cargando" className="animate-fade-in">
       <Skeleton className="mb-2 h-8 w-56" />
       <Skeleton className="mb-8 h-4 w-80 max-w-full" />
       {variant === "dashboard" && (

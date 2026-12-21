@@ -13,14 +13,14 @@ export function MobileNav({ items }: { items: { href: string; label: string }[] 
   return (
     <Sheet open={open} onOpenChange={setOpen}>
       <SheetTrigger asChild>
-        <Button variant="ghost" size="icon" className="-ml-2 md:hidden" aria-label="Open menu">
+        <Button variant="ghost" size="icon" className="-ml-2 md:hidden" aria-label="Abrir menú">
           <Menu />
         </Button>
       </SheetTrigger>
       <SheetContent side="left" className="p-5">
-        <SheetTitle className="sr-only">Menu</SheetTitle>
+        <SheetTitle className="sr-only">Menú</SheetTitle>
         <Logo />
-        <nav aria-label="Mobile" className="mt-8 grid gap-1">
+        <nav aria-label="Navegación móvil" className="mt-8 grid gap-1">
           {items.map((item) => (
             <Link
               key={item.href}

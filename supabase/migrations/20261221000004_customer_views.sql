@@ -40,7 +40,7 @@ set search_path = ''
 as $$
 begin
   if not (public.is_business_member(p_business_id) or public.is_admin()) then
-    raise exception 'Not authorized for this business' using errcode = '42501';
+    raise exception 'No tienes autorización para este negocio' using errcode = '42501';
   end if;
   return query
   select c.id, c.full_name, c.email, c.phone, c.notes, c.user_id, c.created_at,

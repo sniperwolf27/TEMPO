@@ -23,7 +23,7 @@ function Field({ label, htmlFor, description, error, className, children, option
       {label && (
         <Label htmlFor={htmlFor} className="flex items-baseline justify-between gap-2">
           <span>{label}</span>
-          {optional && <span className="text-footnote font-normal text-muted-foreground">Optional</span>}
+          {optional && <span className="text-footnote font-normal text-muted-foreground">Opcional</span>}
         </Label>
       )}
       {children}

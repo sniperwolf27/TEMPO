@@ -16,7 +16,7 @@ export function slugify(value: string) {
     .normalize("NFKD")
     .replace(/[\u0300-\u036f]/g, "")
     .toLowerCase()
-    .replace(/&/g, " and ")
+    .replace(/&/g, " y ")
     .replace(/[^a-z0-9]+/g, "-")
     .replace(/^-+|-+$/g, "")
     .slice(0, 60);
@@ -29,8 +29,8 @@ export function hueFor(value: string) {
   return Math.abs(hash) % 360;
 }
 
-export function pluralize(count: number, singular: string, plural = `${singular}s`) {
-  return `${count.toLocaleString("en-US")} ${count === 1 ? singular : plural}`;
+export function pluralize(count: number, singular: string, plural = /[aeiouáéó]$/.test(singular) ? `${singular}s` : `${singular}es`) {
+  return `${count.toLocaleString("es-MX")} ${count === 1 ? singular : plural}`;
 }
 
 export function safeRedirectPath(value: unknown, fallback = "/") {

@@ -24,7 +24,8 @@ export type AdminUser = {
   businesses: { name: string; role: string }[];
 };
 
-const ROLE_LABEL = { customer: "Customer", business_owner: "Business owner", admin: "Admin" } as const;
+const MEMBER_ROLE: Record<string, string> = { owner: "dueño", manager: "encargado", staff: "personal" };
+const ROLE_LABEL = { customer: "Cliente", business_owner: "Dueño de negocio", admin: "Administrador" } as const;
 const ROLE_TONE = { customer: "neutral", business_owner: "primary", admin: "info" } as const;
 
 export function UsersTable({ rows, currentUserId, focusId }: { rows: AdminUser[]; currentUserId: string; focusId: string | null }) {
@@ -47,11 +48,11 @@ export function UsersTable({ rows, currentUserId, focusId }: { rows: AdminUser[]
         <table className="w-full text-callout">
           <thead className="hidden bg-surface-sunken text-left text-footnote text-muted-foreground md:table-header-group">
             <tr>
-              <th className="px-5 py-3 font-medium">User</th>
-              <th className="px-3 py-3 font-medium">Role</th>
-              <th className="hidden px-3 py-3 font-medium lg:table-cell">Businesses</th>
-              <th className="hidden px-3 py-3 font-medium md:table-cell">Joined</th>
-              <th className="px-5 py-3 font-medium">Status</th>
+              <th className="px-5 py-3 font-medium">Usuario</th>
+              <th className="px-3 py-3 font-medium">Rol</th>
+              <th className="hidden px-3 py-3 font-medium lg:table-cell">Negocios</th>
+              <th className="hidden px-3 py-3 font-medium md:table-cell">Alta</th>
+              <th className="px-5 py-3 font-medium">Estado</th>
             </tr>
           </thead>
           <tbody>
@@ -67,15 +68,15 @@ export function UsersTable({ rows, currentUserId, focusId }: { rows: AdminUser[]
                   <div className="flex items-center gap-3">
                     <Avatar name={u.full_name || u.email} src={u.avatar_url} size="sm" />
                     <div className="min-w-0">
-                      <div className="truncate font-medium">{u.full_name || "—"}{u.id === currentUserId && <span className="ml-1.5 text-footnote text-muted-foreground">(you)</span>}</div>
+                      <div className="truncate font-medium">{u.full_name || "—"}{u.id === currentUserId && <span className="ml-1.5 text-footnote text-muted-foreground">(tú)</span>}</div>
                       <div className="max-w-[240px] truncate text-footnote text-muted-foreground">{u.email}</div>
                     </div>
                   </div>
                 </td>
                 <td className="px-3 py-3"><Badge tone={ROLE_TONE[u.role]}>{ROLE_LABEL[u.role]}</Badge></td>
                 <td className="hidden max-w-[240px] truncate px-3 py-3 text-subhead lg:table-cell">{u.businesses.map((b) => b.name).join(", ") || <span className="text-muted-foreground">—</span>}</td>
-                <td className="hidden px-3 py-3 whitespace-nowrap md:table-cell">{new Date(u.created_at).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })}</td>
-                <td className="px-5 py-3">{u.is_active ? <Badge tone="success" dot>Active</Badge> : <Badge tone="destructive" dot>Deactivated</Badge>}</td>
+                <td className="hidden px-3 py-3 whitespace-nowrap md:table-cell">{new Date(u.created_at).toLocaleDateString("es-MX", { month: "short", day: "numeric", year: "numeric" })}</td>
+                <td className="px-5 py-3">{u.is_active ? <Badge tone="success" dot>Activo</Badge> : <Badge tone="destructive" dot>Desactivado</Badge>}</td>
               </tr>
             ))}
           </tbody>
@@ -114,31 +115,31 @@ function UserDialog({ user, isSelf, onClose }: { user: AdminUser; isSelf: boolea
         <div className="grid gap-5">
           {user.businesses.length > 0 && (
             <div className="text-subhead">
-              <div className="mb-1 font-medium">Businesses</div>
+              <div className="mb-1 font-medium">Negocios</div>
               <ul className="grid gap-1 text-secondary-foreground">
-                {user.businesses.map((b) => <li key={b.name}>{b.name} <span className="text-muted-foreground capitalize">· {b.role}</span></li>)}
+                {user.businesses.map((b) => <li key={b.name}>{b.name} <span className="text-muted-foreground">· {MEMBER_ROLE[b.role] ?? b.role}</span></li>)}
               </ul>
             </div>
           )}
-          <Field label="Platform role" htmlFor="user-role" description={isSelf ? "You can’t change your own role." : "Admins can manage every business and user."}>
+          <Field label="Rol en la plataforma" htmlFor="user-role" description={isSelf ? "No puedes cambiar tu propio rol." : "Los administradores pueden gestionar todos los negocios y usuarios."}>
             <NativeSelect id="user-role" value={role} disabled={isSelf} onChange={(e) => setRole(e.target.value as AdminUser["role"])}>
-              <option value="customer">Customer</option>
-              <option value="business_owner">Business owner</option>
-              <option value="admin">Admin</option>
+              <option value="customer">Cliente</option>
+              <option value="business_owner">Dueño de negocio</option>
+              <option value="admin">Administrador</option>
             </NativeSelect>
           </Field>
           <label className="flex items-center justify-between gap-4 rounded-xl bg-fill/40 px-4 py-3">
             <span>
-              <span className="block text-callout font-medium">Account active</span>
-              <span className="block text-footnote text-muted-foreground">Deactivated users are signed out and can’t use Tempo.</span>
+              <span className="block text-callout font-medium">Cuenta activa</span>
+              <span className="block text-footnote text-muted-foreground">Los usuarios desactivados pierden la sesión y no pueden usar Tempo.</span>
             </span>
             <Switch checked={active} disabled={isSelf} onCheckedChange={setActive} />
           </label>
         </div>
         <DialogFooter>
-          <Button variant="secondary" onClick={onClose}>Cancel</Button>
+          <Button variant="secondary" onClick={onClose}>Cancelar</Button>
           <Button onClick={save} loading={pending} disabled={!dirty} variant={!active && user.is_active ? "destructive" : "primary"}>
-            {!active && user.is_active ? "Deactivate user" : "Save changes"}
+            {!active && user.is_active ? "Desactivar usuario" : "Guardar cambios"}
           </Button>
         </DialogFooter>
       </DialogContent>

@@ -12,39 +12,39 @@ export function SiteFooter() {
             <span className="font-semibold">Tempo</span>
           </div>
           <p className="mt-3 max-w-xs text-subhead text-secondary-foreground">
-            Appointments for every kind of business — from barbershops to dental clinics.
+            Citas para todo tipo de negocio: de barberías a clínicas dentales.
           </p>
           <ThemeToggle className="mt-5" />
         </div>
         <FooterCol
-          title="Discover"
+          title="Explorar"
           links={[
-            ["/businesses", "All businesses"],
-            ["/businesses?category=beauty-salon", "Beauty salons"],
-            ["/businesses?category=dental", "Dentists"],
-            ["/businesses?category=fitness", "Personal trainers"],
+            ["/businesses", "Todos los negocios"],
+            ["/businesses?category=beauty-salon", "Salones de belleza"],
+            ["/businesses?category=dental", "Dentistas"],
+            ["/businesses?category=fitness", "Entrenadores personales"],
           ]}
         />
         <FooterCol
-          title="For businesses"
+          title="Para negocios"
           links={[
-            ["/for-business", "Why Tempo"],
-            ["/register?type=business", "List your business"],
-            ["/dashboard", "Business dashboard"],
+            ["/for-business", "Por qué Tempo"],
+            ["/register?type=business", "Registra tu negocio"],
+            ["/dashboard", "Panel del negocio"],
           ]}
         />
         <FooterCol
-          title="Account"
+          title="Cuenta"
           links={[
-            ["/login", "Sign in"],
-            ["/register", "Create account"],
-            ["/account/appointments", "My appointments"],
+            ["/login", "Iniciar sesión"],
+            ["/register", "Crear cuenta"],
+            ["/account/appointments", "Mis citas"],
           ]}
         />
       </div>
       <div className="border-t border-border-subtle">
         <div className="mx-auto max-w-7xl px-4 py-5 text-footnote text-muted-foreground sm:px-6 lg:px-8">
-          Tempo is a demonstration booking platform.
+          Tempo es una plataforma de reservas de demostración.
         </div>
       </div>
     </footer>

@@ -54,24 +54,24 @@ export function RegisterForm() {
         <div className="mx-auto mb-4 flex size-12 items-center justify-center rounded-2xl bg-primary-tint text-primary">
           <MailCheck className="size-6" />
         </div>
-        <h2 className="text-headline">Check your inbox</h2>
+        <h2 className="text-headline">Revisa tu bandeja de entrada</h2>
         <p className="mt-1 text-callout text-secondary-foreground">
-          We sent a confirmation link to <span className="font-medium text-foreground">{confirmEmail}</span>.
+          Enviamos un enlace de confirmación a <span className="font-medium text-foreground">{confirmEmail}</span>.
         </p>
       </div>
     );
   }
 
   const types = [
-    { value: "customer", label: "Book appointments", icon: CalendarCheck },
-    { value: "business", label: "Run a business", icon: Building2 },
+    { value: "customer", label: "Reservar citas", icon: CalendarCheck },
+    { value: "business", label: "Gestionar un negocio", icon: Building2 },
   ] as const;
 
   return (
     <form onSubmit={onSubmit} className="grid gap-4" noValidate>
       <FormAlert message={error} />
       <fieldset>
-        <legend className="mb-1.5 text-subhead font-medium">I want to</legend>
+        <legend className="mb-1.5 text-subhead font-medium">Quiero</legend>
         <div className="grid grid-cols-2 gap-2">
           {types.map((t) => (
             <label
@@ -96,25 +96,25 @@ export function RegisterForm() {
           ))}
         </div>
       </fieldset>
-      <Field label="Full name" htmlFor="fullName" error={formState.errors.fullName?.message}>
+      <Field label="Nombre completo" htmlFor="fullName" error={formState.errors.fullName?.message}>
         <Input id="fullName" autoComplete="name" aria-invalid={!!formState.errors.fullName} {...register("fullName")} />
       </Field>
-      <Field label="Email" htmlFor="email" error={formState.errors.email?.message}>
+      <Field label="Correo electrónico" htmlFor="email" error={formState.errors.email?.message}>
         <Input id="email" type="email" autoComplete="email" aria-invalid={!!formState.errors.email} {...register("email")} />
       </Field>
       <Field
-        label="Password"
+        label="Contraseña"
         htmlFor="password"
         error={formState.errors.password?.message}
-        description="At least 8 characters, with a letter and a number."
+        description="Al menos 8 caracteres, con una letra y un número."
       >
         <Input id="password" type="password" autoComplete="new-password" aria-invalid={!!formState.errors.password} {...register("password")} />
       </Field>
       <Button type="submit" size="lg" className="mt-2 w-full" loading={pending}>
-        {accountType === "business" ? "Continue to business setup" : "Create account"}
+        {accountType === "business" ? "Continuar con la configuración del negocio" : "Crear cuenta"}
       </Button>
       <p className="text-center text-footnote text-muted-foreground">
-        By continuing you agree to Tempo&apos;s terms and privacy policy.
+        Al continuar aceptas los términos y la política de privacidad de Tempo.
       </p>
     </form>
   );

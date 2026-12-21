@@ -1,4 +1,5 @@
-import { format, parseISO, startOfMonth, startOfWeek } from "date-fns";
+import { parseISO, startOfMonth, startOfWeek } from "date-fns";
+import { format } from "@/lib/format";
 
 type Daily = { day: string; appointments: number; completed: number; cancelled: number; revenue_cents: number };
 type Metric = "appointments" | "revenue";
@@ -23,16 +24,18 @@ export function bucketSeries(daily: Daily[], metric: Metric) {
   }
   return {
     grain,
+    /** Spanish noun for the bucket size, for "por día/semana/mes". */
+    per: grain === "day" ? "día" : grain === "week" ? "semana" : "mes",
     data: [...buckets.entries()].map(([key, b]) => ({
       key,
       value: Math.round(b.value * 100) / 100,
-      label: grain === "month" ? format(b.start, "MMM") : format(b.start, "MMM d"),
+      label: grain === "month" ? format(b.start, "MMM") : format(b.start, "d MMM"),
       detail:
         grain === "day"
-          ? format(b.start, "EEE, MMM d")
+          ? format(b.start, "EEE d MMM")
           : grain === "week"
-            ? `Week of ${format(b.start, "MMM d")}`
-            : format(b.start, "MMMM yyyy"),
+            ? `Semana del ${format(b.start, "d MMM")}`
+            : format(b.start, "MMMM 'de' yyyy"),
     })),
   };
 }

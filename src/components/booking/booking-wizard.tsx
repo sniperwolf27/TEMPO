@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import { addDays, format, parseISO } from "date-fns";
+import { addDays, parseISO } from "date-fns";
 import {
   ArrowLeft,
   CalendarCheck2,
@@ -29,7 +29,7 @@ import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useKeyedRequest } from "@/hooks/use-keyed-request";
 import { fetchAvailableDays, fetchSlots, type Slot } from "@/lib/availability";
-import { formatDuration, formatInZone, formatPrice, tzAbbreviation } from "@/lib/format";
+import { capitalize, format, formatDuration, formatInZone, formatPrice, tzAbbreviation } from "@/lib/format";
 import { buildIcs, downloadIcs } from "@/lib/ics";
 import { cn } from "@/lib/utils";
 
@@ -58,11 +58,11 @@ export type WizardBusiness = {
 
 type Step = "service" | "professional" | "date" | "time" | "review" | "done";
 const STEPS: { id: Exclude<Step, "done">; label: string }[] = [
-  { id: "service", label: "Service" },
-  { id: "professional", label: "Professional" },
-  { id: "date", label: "Date" },
-  { id: "time", label: "Time" },
-  { id: "review", label: "Review" },
+  { id: "service", label: "Servicio" },
+  { id: "professional", label: "Profesional" },
+  { id: "date", label: "Fecha" },
+  { id: "time", label: "Hora" },
+  { id: "review", label: "Confirmar" },
 ];
 const ANY = "any";
 
@@ -153,7 +153,7 @@ export function BookingWizard({
   );
   const days = daysRequest.data ?? null;
   const daysLoading = daysRequest.loading;
-  const daysError = daysRequest.error ? "We couldn't load availability." : null;
+  const daysError = daysRequest.error ? "No pudimos cargar la disponibilidad." : null;
 
   // ----- availability: slots for the chosen day
   const slotsKey = serviceId && employeeId && date && step === "time" ? [serviceId, employeeId, date, reloadKey].join("|") : null;
@@ -171,7 +171,7 @@ export function BookingWizard({
     },
   );
   const slots = slotsRequest.loading ? null : (slotsRequest.data ?? null);
-  const slotsError = slotsRequest.error ? "We couldn't load times for this day." : null;
+  const slotsError = slotsRequest.error ? "No pudimos cargar los horarios de este día." : null;
 
   // ----- navigation helpers
   const chooseService = (id: string) => {
@@ -254,7 +254,7 @@ export function BookingWizard({
     <div className="grid grid-cols-1 gap-6 lg:grid-cols-[1fr_320px] lg:gap-8">
       <div className="min-w-0">
         {/* Progress */}
-        <nav aria-label="Booking progress" className="mb-6">
+        <nav aria-label="Progreso de la reserva" className="mb-6">
           <ol className="flex items-center gap-1.5">
             {STEPS.map((s, i) => (
               <li key={s.id} className="flex flex-1 flex-col gap-1.5">
@@ -281,16 +281,16 @@ export function BookingWizard({
         <div className="rounded-3xl border border-border-subtle bg-surface p-5 shadow-card sm:p-7">
           <div className="mb-5 flex items-center gap-2">
             {stepIndex > 0 && (
-              <Button variant="ghost" size="icon-sm" onClick={back} aria-label="Back" className="-ml-1.5">
+              <Button variant="ghost" size="icon-sm" onClick={back} aria-label="Atrás" className="-ml-1.5">
                 <ArrowLeft />
               </Button>
             )}
             <h2 className="text-title-3">
-              {step === "service" && "Choose a service"}
-              {step === "professional" && "Choose a professional"}
-              {step === "date" && "Pick a date"}
-              {step === "time" && (date ? format(parseISO(date), "EEEE, MMMM d") : "Pick a time")}
-              {step === "review" && "Review and confirm"}
+              {step === "service" && "Elige un servicio"}
+              {step === "professional" && "Elige un profesional"}
+              {step === "date" && "Elige una fecha"}
+              {step === "time" && (date ? capitalize(format(parseISO(date), "EEEE d 'de' MMMM")) : "Elige una hora")}
+              {step === "review" && "Revisa y confirma"}
             </h2>
           </div>
 
@@ -318,7 +318,7 @@ export function BookingWizard({
                       </ChoiceButton>
                     </li>
                   ))}
-                  {visibleServices.length === 0 && <EmptyState compact title="No services available" description="This business has no bookable services right now." />}
+                  {visibleServices.length === 0 && <EmptyState compact title="No hay servicios disponibles" description="Este negocio no tiene servicios reservables en este momento." />}
                 </ul>
               )}
 
@@ -331,8 +331,8 @@ export function BookingWizard({
                           <Users className="size-5" />
                         </span>
                         <div className="flex-1">
-                          <div className="text-headline">Any available professional</div>
-                          <div className="text-subhead text-secondary-foreground">See the most open times</div>
+                          <div className="text-headline">Cualquier profesional disponible</div>
+                          <div className="text-subhead text-secondary-foreground">Ver más horarios libres</div>
                         </div>
                       </ChoiceButton>
                     </li>
@@ -349,7 +349,7 @@ export function BookingWizard({
                     </li>
                   ))}
                   {qualified.length === 0 && (
-                    <EmptyState compact title="No one offers this service yet" description="Please choose another service or check back later." />
+                    <EmptyState compact title="Nadie ofrece este servicio todavía" description="Elige otro servicio o vuelve a consultar más tarde." />
                   )}
                 </ul>
               )}
@@ -370,11 +370,11 @@ export function BookingWizard({
                   {daysError && <InlineError message={daysError} onRetry={() => setReloadKey((k) => k + 1)} />}
                   {!daysLoading && days && Object.values(days).every((n) => n === 0) && !daysError && (
                     <p className="mt-4 rounded-xl bg-fill/60 px-4 py-3 text-subhead text-secondary-foreground">
-                      No open times this month. Try the next month{business.allowAnyProfessional && employeeId !== ANY ? " or choose “Any available professional”" : ""}.
+                      No hay horarios libres este mes. Prueba con el mes siguiente{business.allowAnyProfessional && employeeId !== ANY ? " o elige “Cualquier profesional disponible”" : ""}.
                     </p>
                   )}
                   <p className="mt-5 text-footnote text-muted-foreground">
-                    Times are shown in the business&apos;s time zone ({tz.replace(/_/g, " ")}, {tzAbbreviation(tz)}).
+                    Los horarios se muestran en la zona horaria del negocio ({tz.replace(/_/g, " ")}, {tzAbbreviation(tz)}).
                   </p>
                 </div>
               )}
@@ -393,9 +393,9 @@ export function BookingWizard({
                     <EmptyState
                       compact
                       icon={CalendarCheck2}
-                      title="Fully booked"
-                      description="All times on this day were just taken. Please pick another date."
-                      action={<Button variant="secondary" onClick={() => setStep("date")}>Choose another date</Button>}
+                      title="Sin disponibilidad"
+                      description="Todos los horarios de este día acaban de ocuparse. Elige otra fecha."
+                      action={<Button variant="secondary" onClick={() => setStep("date")}>Elegir otra fecha</Button>}
                     />
                   ) : (
                     <TimeSlots slots={slots} timezone={tz} selected={slot?.start ?? null} onSelect={chooseSlot} />
@@ -407,20 +407,20 @@ export function BookingWizard({
               {step === "review" && service && slot && (
                 <div className="grid gap-5">
                   <dl className="divide-y divide-border-subtle rounded-2xl bg-surface-sunken ring-1 ring-border-subtle">
-                    <ReviewRow label="Service" value={service.name} detail={formatDuration(service.duration_minutes)} onEdit={() => setStep("service")} />
+                    <ReviewRow label="Servicio" value={service.name} detail={formatDuration(service.duration_minutes)} onEdit={() => setStep("service")} />
                     <ReviewRow
-                      label="Professional"
-                      value={employee?.full_name ?? "First available"}
-                      detail={employee?.title || (employeeId === ANY ? "Assigned when you confirm" : undefined)}
+                      label="Profesional"
+                      value={employee?.full_name ?? "El primero disponible"}
+                      detail={employee?.title || (employeeId === ANY ? "Se asigna al confirmar" : undefined)}
                       onEdit={() => setStep("professional")}
                     />
                     <ReviewRow
-                      label="Date & time"
-                      value={formatInZone(slot.start, tz, "EEEE, MMMM d")}
+                      label="Fecha y hora"
+                      value={capitalize(formatInZone(slot.start, tz, "EEEE d 'de' MMMM"))}
                       detail={`${formatInZone(slot.start, tz, "h:mm a")} – ${formatInZone(slot.end, tz, "h:mm a")} ${tzAbbreviation(tz, new Date(slot.start))}`}
                       onEdit={() => setStep("time")}
                     />
-                    <ReviewRow label="Price" value={formatPrice(service.price_cents, business.currency)} detail="Pay at the business" />
+                    <ReviewRow label="Precio" value={formatPrice(service.price_cents, business.currency)} detail="Pagas en el negocio" />
                   </dl>
                   <div className="grid gap-1.5">
                     <Label htmlFor="notes">Notes for {business.name}</Label>
@@ -428,28 +428,28 @@ export function BookingWizard({
                       id="notes"
                       value={notes}
                       onChange={(e) => setNotes(e.target.value.slice(0, 1000))}
-                      placeholder="Anything they should know before your visit (optional)"
+                      placeholder="Algo que deban saber antes de tu visita (opcional)"
                       className="min-h-20"
                     />
                   </div>
                   <p className="text-footnote text-muted-foreground">
-                    Free cancellation up to {business.cancellationWindowHours} hours before.{" "}
+                    Cancelación gratuita hasta {business.cancellationWindowHours} horas antes.{" "}
                     {business.policyText}
                   </p>
                   {user ? (
                     <Button size="xl" onClick={confirm} loading={submitting} className="w-full">
-                      {submitting ? "Booking…" : "Confirm booking"}
+                      {submitting ? "Reservando…" : "Confirmar reserva"}
                     </Button>
                   ) : (
                     <div className="grid gap-2 rounded-2xl bg-primary-tint p-4">
-                      <p className="text-callout font-medium">Sign in to confirm your booking</p>
-                      <p className="text-subhead text-secondary-foreground">Your selection will be saved.</p>
+                      <p className="text-callout font-medium">Inicia sesión para confirmar tu reserva</p>
+                      <p className="text-subhead text-secondary-foreground">Guardaremos tu selección.</p>
                       <div className="mt-2 flex flex-col gap-2 sm:flex-row">
                         <Button asChild size="lg" className="flex-1">
-                          <Link href={`/login?next=${encodeURIComponent(currentHref)}`}>Sign in</Link>
+                          <Link href={`/login?next=${encodeURIComponent(currentHref)}`}>Iniciar sesión</Link>
                         </Button>
                         <Button asChild size="lg" variant="outline" className="flex-1">
-                          <Link href={`/register?next=${encodeURIComponent(currentHref)}`}>Create account</Link>
+                          <Link href={`/register?next=${encodeURIComponent(currentHref)}`}>Crear cuenta</Link>
                         </Button>
                       </div>
                     </div>
@@ -465,7 +465,7 @@ export function BookingWizard({
       {/* Summary */}
       <aside className="hidden lg:block">
         <div className="sticky top-20 rounded-3xl border border-border-subtle bg-surface p-6 shadow-card">
-          <div className="text-footnote font-semibold tracking-wide text-muted-foreground uppercase">Your booking</div>
+          <div className="text-footnote font-semibold tracking-wide text-muted-foreground uppercase">Tu reserva</div>
           <div className="mt-2 text-title-3">{business.name}</div>
           {business.address && (
             <div className="mt-1 flex gap-1.5 text-subhead text-secondary-foreground">
@@ -473,10 +473,10 @@ export function BookingWizard({
             </div>
           )}
           <div className="mt-5 grid gap-3 border-t border-border-subtle pt-5 text-callout">
-            <SummaryLine label="Service" value={service?.name} />
-            <SummaryLine label="With" value={employee?.full_name ?? (employeeId === ANY ? "First available" : undefined)} />
-            <SummaryLine label="Date" value={date ? format(parseISO(date), "EEE, MMM d") : undefined} />
-            <SummaryLine label="Time" value={slot ? formatInZone(slot.start, tz, "h:mm a") : undefined} />
+            <SummaryLine label="Servicio" value={service?.name} />
+            <SummaryLine label="Con" value={employee?.full_name ?? (employeeId === ANY ? "El primero disponible" : undefined)} />
+            <SummaryLine label="Fecha" value={date ? format(parseISO(date), "EEE d MMM") : undefined} />
+            <SummaryLine label="Hora" value={slot ? formatInZone(slot.start, tz, "h:mm a") : undefined} />
           </div>
           {service && (
             <div className="mt-5 flex items-baseline justify-between border-t border-border-subtle pt-5">
@@ -517,7 +517,7 @@ function ReviewRow({ label, value, detail, onEdit }: { label: string; value: str
       </dd>
       {onEdit && (
         <button type="button" onClick={onEdit} className="cursor-pointer text-subhead font-medium text-primary hover:underline">
-          Change
+          Cambiar
         </button>
       )}
     </div>
@@ -538,7 +538,7 @@ function InlineError({ message, onRetry }: { message: string; onRetry: () => voi
     <div role="alert" className="mt-4 flex items-center justify-between gap-3 rounded-xl bg-destructive-tint px-4 py-3 text-callout text-destructive">
       {message}
       <Button size="sm" variant="ghost" onClick={onRetry}>
-        <RefreshCw /> Retry
+        <RefreshCw /> Reintentar
       </Button>
     </div>
   );
@@ -564,24 +564,24 @@ function Confirmation({ business, service, booked }: { business: WizardBusiness;
       >
         {pending ? <Loader2 className="size-8 animate-[spin_3s_linear_infinite]" /> : <Check className="size-8" strokeWidth={3} />}
       </motion.div>
-      <h2 className="mt-5 text-title-2">{pending ? "Request sent" : "You're booked!"}</h2>
+      <h2 className="mt-5 text-title-2">{pending ? "Solicitud enviada" : "¡Cita reservada!"}</h2>
       <p className="mt-1.5 text-callout text-secondary-foreground">
         {pending
-          ? `${business.name} will confirm your appointment shortly. We'll notify you.`
-          : `We've saved your appointment at ${business.name}.`}
+          ? `${business.name} confirmará tu cita en breve. Te avisaremos.`
+          : `Guardamos tu cita en ${business.name}.`}
       </p>
       <div className="mt-6 rounded-2xl bg-surface-sunken p-5 text-left ring-1 ring-border-subtle">
         <div className="flex items-center justify-between gap-2">
           <div className="text-headline">{service.name}</div>
-          <Badge tone={pending ? "warning" : "primary"}>{pending ? "Pending" : "Confirmed"}</Badge>
+          <Badge tone={pending ? "warning" : "primary"}>{pending ? "Pendiente" : "Confirmada"}</Badge>
         </div>
-        <div className="mt-2 text-callout">{formatInZone(booked.startsAt, tz, "EEEE, MMMM d · h:mm a")} {tzAbbreviation(tz, new Date(booked.startsAt))}</div>
-        {booked.employeeName && <div className="text-subhead text-secondary-foreground">with {booked.employeeName}</div>}
+        <div className="mt-2 text-callout">{capitalize(formatInZone(booked.startsAt, tz, "EEEE d 'de' MMMM · h:mm a"))} {tzAbbreviation(tz, new Date(booked.startsAt))}</div>
+        {booked.employeeName && <div className="text-subhead text-secondary-foreground">con {booked.employeeName}</div>}
         {business.address && <div className="mt-2 text-subhead text-secondary-foreground">{business.address}</div>}
       </div>
       <div className="mt-6 flex flex-col gap-2 sm:flex-row">
         <Button asChild size="lg" className="flex-1">
-          <Link href="/account/appointments">View my appointments</Link>
+          <Link href="/account/appointments">Ver mis citas</Link>
         </Button>
         <Button
           size="lg"
@@ -589,19 +589,19 @@ function Confirmation({ business, service, booked }: { business: WizardBusiness;
           className="flex-1"
           onClick={() =>
             downloadIcs(
-              `${business.slug}-appointment.ics`,
+              `${business.slug}-cita.ics`,
               buildIcs({
                 uid: booked.id,
                 title: `${service.name} — ${business.name}`,
                 start: booked.startsAt,
                 end: booked.endsAt,
                 location: business.address,
-                description: booked.employeeName ? `With ${booked.employeeName}` : undefined,
+                description: booked.employeeName ? `Con ${booked.employeeName}` : undefined,
               }),
             )
           }
         >
-          <CalendarPlus /> Add to calendar
+          <CalendarPlus /> Añadir al calendario
         </Button>
       </div>
     </motion.div>

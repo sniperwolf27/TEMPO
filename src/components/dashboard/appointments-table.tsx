@@ -57,14 +57,14 @@ export function AppointmentsTable({
             <table className="w-full text-callout">
               <thead className="bg-surface-sunken text-left text-footnote text-muted-foreground">
                 <tr>
-                  <th className="px-5 py-3 font-medium">When</th>
-                  <th className="px-3 py-3 font-medium">Customer</th>
-                  <th className="px-3 py-3 font-medium">Service</th>
+                  <th className="px-5 py-3 font-medium">Cuándo</th>
+                  <th className="px-3 py-3 font-medium">Cliente</th>
+                  <th className="px-3 py-3 font-medium">Servicio</th>
                   <th className="hidden px-3 py-3 font-medium lg:table-cell">
-                    Team member
+                    Profesional
                   </th>
-                  <th className="px-3 py-3 text-right font-medium">Price</th>
-                  <th className="px-5 py-3 font-medium">Status</th>
+                  <th className="px-3 py-3 text-right font-medium">Precio</th>
+                  <th className="px-5 py-3 font-medium">Estado</th>
                 </tr>
               </thead>
               <tbody>
@@ -84,7 +84,7 @@ export function AppointmentsTable({
                   >
                     <td className="px-5 py-3 whitespace-nowrap">
                       <div className="font-medium">
-                        {formatInZone(a.starts_at, timezone, "EEE, MMM d")}
+                        {formatInZone(a.starts_at, timezone, "EEE d MMM")}
                       </div>
                       <div className="text-footnote text-muted-foreground tabular">
                         {formatInZone(a.starts_at, timezone, "h:mm")}–
@@ -148,7 +148,7 @@ export function AppointmentsTable({
                       {formatInZone(
                         a.starts_at,
                         timezone,
-                        "EEE, MMM d · h:mm a",
+                        "EEE d MMM · h:mm a",
                       )}{" "}
                       · {a.service_name}
                     </div>

@@ -4,6 +4,7 @@ import { useState } from "react";
 import { BarChart3, Table2 } from "lucide-react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Segmented } from "@/components/ui/segmented";
+import { formatMoney, formatNumber } from "@/lib/format";
 import { ColumnChart, type ColumnDatum } from "./column-chart";
 
 /** Card with a chart ⇄ table toggle so every chart has an accessible data view. */
@@ -27,8 +28,8 @@ export function ColumnChartCard({
   const [view, setView] = useState<"chart" | "table">("chart");
   const format = (v: number) =>
     money
-      ? new Intl.NumberFormat("en-US", { style: "currency", currency: money.currency, notation: v >= 10000 ? "compact" : "standard", maximumFractionDigits: v >= 10000 ? 1 : 0 }).format(v)
-      : v.toLocaleString("en-US");
+      ? formatMoney(Math.round(v * 100), money.currency, { compact: v >= 10000 })
+      : formatNumber(v);
   const empty = data.every((d) => d.value === 0);
   return (
     <Card>
@@ -40,28 +41,28 @@ export function ColumnChartCard({
         </div>
         <Segmented
           size="sm"
-          ariaLabel={`${title} view`}
+          ariaLabel={`Vista de ${title.toLowerCase()}`}
           value={view}
           onChange={setView}
           options={[
-            { value: "chart", label: <><BarChart3 className="size-3.5" /><span className="sr-only">Chart</span></> },
-            { value: "table", label: <><Table2 className="size-3.5" /><span className="sr-only">Table</span></> },
+            { value: "chart", label: <><BarChart3 className="size-3.5" /><span className="sr-only">Gráfico</span></> },
+            { value: "table", label: <><Table2 className="size-3.5" /><span className="sr-only">Tabla</span></> },
           ]}
         />
       </CardHeader>
       <CardContent>
         {empty ? (
           <div className="flex items-center justify-center text-callout text-muted-foreground" style={{ height: height ?? 240 }}>
-            No {unit} in this period yet.
+            Aún no hay {unit} en este periodo.
           </div>
         ) : view === "chart" ? (
-          <ColumnChart data={data} format={format} height={height} ariaLabel={`${title}: ${data.length} periods`} />
+          <ColumnChart data={data} format={format} height={height} ariaLabel={`${title}: ${data.length} periodos`} />
         ) : (
           <div className="max-h-[260px] overflow-y-auto rounded-xl border border-border-subtle">
             <table className="w-full text-subhead">
               <thead className="sticky top-0 bg-surface-sunken text-left text-footnote text-muted-foreground">
                 <tr>
-                  <th className="px-3 py-2 font-medium">Period</th>
+                  <th className="px-3 py-2 font-medium">Periodo</th>
                   <th className="px-3 py-2 text-right font-medium capitalize">{unit}</th>
                 </tr>
               </thead>

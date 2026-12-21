@@ -35,7 +35,7 @@ export function MyAppointmentCard({ appointment: a, nowMs }: { appointment: MyAp
     start(async () => {
       const result = await cancelAppointment(a.id, reason);
       if (result.ok) {
-        toast.success("Appointment cancelled");
+        toast.success("Cita cancelada");
         setCancelOpen(false);
       } else toast.error(result.error);
     });
@@ -59,7 +59,7 @@ export function MyAppointmentCard({ appointment: a, nowMs }: { appointment: MyAp
               <Link href={`/b/${a.business.slug}`} className="hover:text-primary">{a.business.name}</Link>
             </>
           ) : (
-            <span className="text-muted-foreground">Business no longer available</span>
+            <span className="text-muted-foreground">El negocio ya no está disponible</span>
           )}
           {a.employee && <span className="text-muted-foreground">· {a.employee.full_name}</span>}
         </div>
@@ -71,11 +71,11 @@ export function MyAppointmentCard({ appointment: a, nowMs }: { appointment: MyAp
           <span>{formatPrice(a.price_cents, a.currency)}</span>
         </div>
         {a.status === "cancelled" && a.cancellation_reason && (
-          <p className="mt-1.5 text-footnote text-muted-foreground">Reason: {a.cancellation_reason}</p>
+          <p className="mt-1.5 text-footnote text-muted-foreground">Motivo: {a.cancellation_reason}</p>
         )}
         {upcoming && !canCancel && (
           <p className="mt-1.5 text-footnote text-warning">
-            Within {cancelWindow}h of the appointment — contact the business to make changes.
+            Faltan menos de {cancelWindow} h para la cita: contacta con el negocio para hacer cambios.
           </p>
         )}
       </div>
@@ -83,11 +83,11 @@ export function MyAppointmentCard({ appointment: a, nowMs }: { appointment: MyAp
         {upcoming ? (
           <>
             <Button size="sm" variant="secondary" disabled={!canReschedule} onClick={() => setRescheduleOpen(true)}>
-              <CalendarClock /> Reschedule
+              <CalendarClock /> Cambiar
             </Button>
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
-                <Button size="icon-sm" variant="ghost" aria-label="More actions">
+                <Button size="icon-sm" variant="ghost" aria-label="Más acciones">
                   <MoreHorizontal />
                 </Button>
               </DropdownMenuTrigger>
@@ -95,15 +95,15 @@ export function MyAppointmentCard({ appointment: a, nowMs }: { appointment: MyAp
                 <DropdownMenuItem
                   onSelect={() =>
                     downloadIcs(
-                      "appointment.ics",
+                      "cita.ics",
                       buildIcs({ uid: a.id, title: `${a.service_name} — ${a.business?.name ?? ""}`, start: a.starts_at, end: a.ends_at, location: address }),
                     )
                   }
                 >
-                  <CalendarPlus /> Add to calendar
+                  <CalendarPlus /> Añadir al calendario
                 </DropdownMenuItem>
                 <DropdownMenuItem destructive disabled={!canCancel} onSelect={() => setCancelOpen(true)}>
-                  <XCircle /> Cancel appointment
+                  <XCircle /> Cancelar cita
                 </DropdownMenuItem>
               </DropdownMenuContent>
             </DropdownMenu>
@@ -112,7 +112,7 @@ export function MyAppointmentCard({ appointment: a, nowMs }: { appointment: MyAp
           a.business && (
             <Button asChild size="sm" variant="tinted">
               <Link href={`/b/${a.business.slug}/book?service=${a.service_id}&employee=${a.employee_id}`}>
-                <RotateCcw /> Book again
+                <RotateCcw /> Reservar de nuevo
               </Link>
             </Button>
           )
@@ -122,16 +122,16 @@ export function MyAppointmentCard({ appointment: a, nowMs }: { appointment: MyAp
       <Dialog open={cancelOpen} onOpenChange={setCancelOpen}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Cancel this appointment?</DialogTitle>
+            <DialogTitle>¿Cancelar esta cita?</DialogTitle>
             <DialogDescription>
-              {a.service_name} at {a.business?.name} on {formatInZone(a.starts_at, tz, "EEEE, MMMM d 'at' h:mm a")}.
+              {a.service_name} en {a.business?.name} el {formatInZone(a.starts_at, tz, "EEEE d 'de' MMMM 'a las' h:mm a")}.
             </DialogDescription>
           </DialogHeader>
-          <label htmlFor={`reason-${a.id}`} className="text-subhead font-medium">Reason (optional)</label>
-          <Textarea id={`reason-${a.id}`} className="mt-1.5" value={reason} onChange={(e) => setReason(e.target.value)} placeholder="Let the business know why" />
+          <label htmlFor={`reason-${a.id}`} className="text-subhead font-medium">Motivo (opcional)</label>
+          <Textarea id={`reason-${a.id}`} className="mt-1.5" value={reason} onChange={(e) => setReason(e.target.value)} placeholder="Cuéntale al negocio por qué" />
           <DialogFooter>
-            <Button variant="secondary" onClick={() => setCancelOpen(false)}>Keep appointment</Button>
-            <Button variant="destructive" onClick={doCancel} loading={pending}>Cancel appointment</Button>
+            <Button variant="secondary" onClick={() => setCancelOpen(false)}>Mantener cita</Button>
+            <Button variant="destructive" onClick={doCancel} loading={pending}>Cancelar cita</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>

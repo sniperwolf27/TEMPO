@@ -5,7 +5,7 @@ import { PageSkeleton } from "@/components/layout/page-skeleton";
 import { requireBusiness } from "@/lib/auth";
 import { getBusinessCustomers } from "@/lib/queries/business";
 
-export const metadata: Metadata = { title: "Customers" };
+export const metadata: Metadata = { title: "Clientes" };
 
 export default function CustomersPage(props: PageProps<"/dashboard/customers">) {
   return (

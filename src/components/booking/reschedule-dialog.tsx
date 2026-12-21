@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { addDays, format, parseISO } from "date-fns";
+import { addDays, parseISO } from "date-fns";
 import { toast } from "sonner";
 import { rescheduleAppointment } from "@/actions/appointments";
 import { MonthCalendar } from "@/components/booking/month-calendar";
@@ -11,7 +11,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Skeleton } from "@/components/ui/skeleton";
 import { useKeyedRequest } from "@/hooks/use-keyed-request";
 import { fetchAvailableDays, fetchSlots, type Slot } from "@/lib/availability";
-import { formatInZone, todayInZone } from "@/lib/format";
+import { capitalize, format, formatInZone, todayInZone } from "@/lib/format";
 
 /** Customer-facing reschedule: same service and professional, new time. */
 export function RescheduleDialog({
@@ -58,7 +58,7 @@ export function RescheduleDialog({
       if (!slot) return;
       const result = await rescheduleAppointment(appointment.id, slot.start);
       if (result.ok) {
-        toast.success("Appointment rescheduled", { description: formatInZone(slot.start, tz, "EEEE, MMMM d 'at' h:mm a") });
+        toast.success("Cita reprogramada", { description: capitalize(formatInZone(slot.start, tz, "EEEE d 'de' MMMM 'a las' h:mm a")) });
         onOpenChange(false);
       } else {
         toast.error(result.error);
@@ -69,9 +69,9 @@ export function RescheduleDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-xl">
         <DialogHeader>
-          <DialogTitle>Reschedule</DialogTitle>
+          <DialogTitle>Cambiar cita</DialogTitle>
           <DialogDescription>
-            {appointment.serviceName} with {appointment.employeeName}
+            {appointment.serviceName} con {appointment.employeeName}
           </DialogDescription>
         </DialogHeader>
         {!date ? (
@@ -89,9 +89,9 @@ export function RescheduleDialog({
         ) : (
           <div>
             <div className="mb-4 flex items-center justify-between">
-              <div className="text-headline">{format(parseISO(date), "EEEE, MMMM d")}</div>
+              <div className="text-headline">{capitalize(format(parseISO(date), "EEEE d 'de' MMMM"))}</div>
               <Button variant="ghost" size="sm" onClick={() => setDate(null)}>
-                Change date
+                Cambiar fecha
               </Button>
             </div>
             {slots === null ? (
@@ -99,7 +99,7 @@ export function RescheduleDialog({
                 {Array.from({ length: 8 }).map((_, i) => <Skeleton key={i} className="h-11 rounded-xl" />)}
               </div>
             ) : slots.length === 0 ? (
-              <p className="text-callout text-muted-foreground">No times left on this day.</p>
+              <p className="text-callout text-muted-foreground">No quedan horarios este día.</p>
             ) : (
               <div className="max-h-[45vh] overflow-y-auto pr-1">
                 <TimeSlots slots={slots} timezone={tz} selected={slot?.start ?? null} onSelect={setSlot} />
@@ -109,10 +109,10 @@ export function RescheduleDialog({
         )}
         <DialogFooter>
           <Button variant="secondary" onClick={() => onOpenChange(false)}>
-            Keep current time
+            Mantener la hora actual
           </Button>
           <Button onClick={submit} disabled={!slot} loading={pending}>
-            {slot ? `Move to ${formatInZone(slot.start, tz, "MMM d, h:mm a")}` : "Choose a time"}
+            {slot ? `Mover al ${formatInZone(slot.start, tz, "d MMM, h:mm a")}` : "Elige una hora"}
           </Button>
         </DialogFooter>
       </DialogContent>

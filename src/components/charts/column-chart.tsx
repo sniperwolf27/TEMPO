@@ -10,7 +10,7 @@ export type ColumnDatum = { key: string; label: string; detail: string; value: n
  */
 export function ColumnChart({
   data,
-  format = (v) => v.toLocaleString(),
+  format = (v) => v.toLocaleString("es-MX"),
   height = 240,
   ariaLabel,
   color = "var(--primary)",

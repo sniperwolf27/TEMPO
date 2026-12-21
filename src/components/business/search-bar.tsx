@@ -19,7 +19,7 @@ export function SearchBar({
     <form action="/businesses" role="search" className={cn("relative w-full", className)}>
       {category && <input type="hidden" name="category" value={category} />}
       <label htmlFor="q" className="sr-only">
-        Search businesses
+        Buscar negocios
       </label>
       <Search
         aria-hidden
@@ -31,7 +31,7 @@ export function SearchBar({
         type="search"
         defaultValue={defaultValue}
         autoFocus={autoFocus}
-        placeholder="Search barbers, dentists, trainers, cities…"
+        placeholder="Busca barberías, dentistas, entrenadores, ciudades…"
         className={cn(
           "w-full rounded-full border border-border bg-surface text-foreground shadow-card transition-[border-color,box-shadow] placeholder:text-muted-foreground focus-visible:border-primary focus-visible:ring-4 focus-visible:ring-ring/60 focus-visible:outline-none",
           size === "lg" ? "h-14 pr-32 pl-13 text-body" : "h-11 pr-24 pl-11 text-callout",
@@ -44,7 +44,7 @@ export function SearchBar({
           size === "lg" ? "h-11 px-6 text-callout" : "h-8 px-4 text-subhead",
         )}
       >
-        Search
+        Buscar
       </button>
     </form>
   );

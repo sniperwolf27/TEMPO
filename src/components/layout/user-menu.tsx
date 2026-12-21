@@ -26,7 +26,7 @@ export function UserMenu({ user }: { user: MenuUser }) {
     <DropdownMenu>
       <DropdownMenuTrigger
         className="cursor-pointer rounded-full focus-visible:ring-4 focus-visible:ring-ring focus-visible:outline-none"
-        aria-label="Account menu"
+        aria-label="Menú de la cuenta"
       >
         <Avatar name={user.fullName} src={user.avatarUrl} size="sm" />
       </DropdownMenuTrigger>
@@ -41,27 +41,27 @@ export function UserMenu({ user }: { user: MenuUser }) {
         <DropdownMenuSeparator />
         {user.role === "admin" && (
           <DropdownMenuItem asChild>
-            <Link href="/admin"><Shield /> Platform admin</Link>
+            <Link href="/admin"><Shield /> Administración</Link>
           </DropdownMenuItem>
         )}
         {(user.hasBusiness || user.role === "business_owner") && (
           <DropdownMenuItem asChild>
-            <Link href="/dashboard"><LayoutDashboard /> Business dashboard</Link>
+            <Link href="/dashboard"><LayoutDashboard /> Panel del negocio</Link>
           </DropdownMenuItem>
         )}
         <DropdownMenuItem asChild>
-          <Link href="/account/appointments"><CalendarDays /> My appointments</Link>
+          <Link href="/account/appointments"><CalendarDays /> Mis citas</Link>
         </DropdownMenuItem>
         <DropdownMenuItem asChild>
-          <Link href="/account/profile"><User /> Profile</Link>
+          <Link href="/account/profile"><User /> Perfil</Link>
         </DropdownMenuItem>
         <DropdownMenuItem asChild>
-          <Link href="/account/settings"><Settings /> Settings</Link>
+          <Link href="/account/settings"><Settings /> Ajustes</Link>
         </DropdownMenuItem>
         <DropdownMenuSeparator />
         <form action={signOut}>
           <DropdownMenuItem asChild destructive>
-            <button type="submit" className="w-full"><LogOut /> Sign out</button>
+            <button type="submit" className="w-full"><LogOut /> Cerrar sesión</button>
           </DropdownMenuItem>
         </form>
       </DropdownMenuContent>

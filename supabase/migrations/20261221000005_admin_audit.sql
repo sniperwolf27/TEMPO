@@ -20,6 +20,18 @@ create policy "audit_log: admins read" on public.audit_log
 revoke insert, update, delete on public.audit_log from authenticated, anon;
 
 -- Businesses: creation and status changes (approve / suspend / deactivate).
+-- Spanish labels for enum values used in audit summaries.
+create or replace function public.estado_negocio_es(p public.business_status)
+returns text language sql immutable set search_path = '' as $$
+  select case p when 'active' then 'activo' when 'pending' then 'en revisión'
+                when 'suspended' then 'suspendido' else 'desactivado' end;
+$$;
+
+create or replace function public.rol_es(p public.platform_role)
+returns text language sql immutable set search_path = '' as $$
+  select case p when 'admin' then 'administrador' when 'business_owner' then 'dueño de negocio' else 'cliente' end;
+$$;
+
 create or replace function public.audit_business_change()
 returns trigger
 language plpgsql security definer
@@ -31,7 +43,7 @@ declare
 begin
   if tg_op = 'INSERT' then
     insert into public.audit_log (actor_id, action, target_type, target_id, summary, details, created_at)
-    values ((select auth.uid()), 'business.created', 'business', new.id, format('%s was created', new.name),
+    values ((select auth.uid()), 'business.created', 'business', new.id, format('Se creó %s', new.name),
             jsonb_build_object('status', new.status), new.created_at);
     return new;
   end if;
@@ -39,17 +51,17 @@ begin
   if new.status is distinct from old.status then
     insert into public.audit_log (actor_id, action, target_type, target_id, summary, details)
     values ((select auth.uid()), 'business.status_changed', 'business', new.id,
-            format('%s: %s → %s', new.name, old.status, new.status),
+            format('%s: %s → %s', new.name, public.estado_negocio_es(old.status), public.estado_negocio_es(new.status)),
             jsonb_build_object('from', old.status, 'to', new.status, 'reason', new.status_reason));
 
     v_title := case new.status
-      when 'active'      then case when old.status = 'pending' then 'Your business is approved' else 'Your business is active again' end
-      when 'suspended'   then 'Your business has been suspended'
-      when 'deactivated' then 'Your business has been deactivated'
-      else 'Your business is under review' end;
+      when 'active'      then case when old.status = 'pending' then 'Tu negocio fue aprobado' else 'Tu negocio está activo de nuevo' end
+      when 'suspended'   then 'Tu negocio fue suspendido'
+      when 'deactivated' then 'Tu negocio fue desactivado'
+      else 'Tu negocio está en revisión' end;
     v_body := case new.status
-      when 'active' then format('%s is live and accepting bookings.', new.name)
-      else coalesce(nullif(new.status_reason, ''), format('%s is not visible to customers.', new.name)) end;
+      when 'active' then format('%s ya está publicado y acepta reservas.', new.name)
+      else coalesce(nullif(new.status_reason, ''), format('%s no está visible para los clientes.', new.name)) end;
     perform public.notify_business_members(new.id, 'business_status', v_title, v_body, '/dashboard');
   end if;
   return new;
@@ -68,20 +80,20 @@ as $$
 begin
   if tg_op = 'INSERT' then
     insert into public.audit_log (actor_id, action, target_type, target_id, summary, details, created_at)
-    values (new.id, 'user.signed_up', 'user', new.id, format('%s signed up', coalesce(nullif(new.full_name, ''), new.email)),
+    values (new.id, 'user.signed_up', 'user', new.id, format('%s se registró', coalesce(nullif(new.full_name, ''), new.email)),
             jsonb_build_object('role', new.role), new.created_at);
     return new;
   end if;
   if new.role is distinct from old.role then
     insert into public.audit_log (actor_id, action, target_type, target_id, summary, details)
     values ((select auth.uid()), 'user.role_changed', 'user', new.id,
-            format('%s: %s → %s', coalesce(nullif(new.full_name, ''), new.email), old.role, new.role),
+            format('%s: %s → %s', coalesce(nullif(new.full_name, ''), new.email), public.rol_es(old.role), public.rol_es(new.role)),
             jsonb_build_object('from', old.role, 'to', new.role));
   end if;
   if new.is_active is distinct from old.is_active then
     insert into public.audit_log (actor_id, action, target_type, target_id, summary)
     values ((select auth.uid()), case when new.is_active then 'user.reactivated' else 'user.deactivated' end, 'user', new.id,
-            format('%s was %s', coalesce(nullif(new.full_name, ''), new.email), case when new.is_active then 'reactivated' else 'deactivated' end));
+            format('%s fue %s', coalesce(nullif(new.full_name, ''), new.email), case when new.is_active then 'reactivado' else 'desactivado' end));
   end if;
   return new;
 end;
@@ -101,7 +113,7 @@ declare
 begin
   insert into public.audit_log (actor_id, action, target_type, target_id, summary)
   values ((select auth.uid()), 'category.' || lower(tg_op), 'category', v_row.id,
-          format('Category “%s” %s', v_row.name, case tg_op when 'INSERT' then 'created' when 'UPDATE' then 'updated' else 'deleted' end));
+          format('Categoría “%s” %s', v_row.name, case tg_op when 'INSERT' then 'creada' when 'UPDATE' then 'actualizada' else 'eliminada' end));
   return v_row;
 end;
 $$;
@@ -113,7 +125,7 @@ set search_path = ''
 as $$
 begin
   insert into public.audit_log (actor_id, action, target_type, summary, details)
-  values ((select auth.uid()), 'settings.updated', 'platform', 'Platform settings updated',
+  values ((select auth.uid()), 'settings.updated', 'platform', 'Configuración de la plataforma actualizada',
           jsonb_build_object('allow_business_signup', new.allow_business_signup,
                              'require_business_approval', new.require_business_approval));
   return new;

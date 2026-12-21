@@ -41,7 +41,7 @@ export function NotificationsButton({ items }: { items: NotificationItem[] }) {
   return (
     <Popover>
       <PopoverTrigger asChild>
-        <Button variant="ghost" size="icon" aria-label={unread ? `Notifications, ${unread} unread` : "Notifications"} className="relative">
+        <Button variant="ghost" size="icon" aria-label={unread ? `Notificaciones, ${unread} sin leer` : "Notificaciones"} className="relative">
           <Bell />
           {unread > 0 && (
             <span className="absolute top-1 right-1 flex min-w-4 items-center justify-center rounded-full bg-destructive-solid px-1 text-[10px] leading-4 font-semibold text-white tabular">
@@ -52,15 +52,15 @@ export function NotificationsButton({ items }: { items: NotificationItem[] }) {
       </PopoverTrigger>
       <PopoverContent align="end" className="w-[min(92vw,380px)] p-0">
         <div className="flex items-center justify-between border-b border-border-subtle px-4 py-3">
-          <h2 className="text-headline">Notifications</h2>
+          <h2 className="text-headline">Notificaciones</h2>
           {unread > 0 && (
             <Button variant="ghost" size="sm" onClick={markAll}>
-              <CheckCheck /> Mark all read
+              <CheckCheck /> Marcar todo como leído
             </Button>
           )}
         </div>
         {optimistic.length === 0 ? (
-          <EmptyState compact icon={Bell} title="You're all caught up" description="Booking updates will appear here." />
+          <EmptyState compact icon={Bell} title="Estás al día" description="Aquí verás las novedades de tus reservas." />
         ) : (
           <ul className="max-h-[60vh] overflow-y-auto p-1.5">
             {optimistic.map((n) => {

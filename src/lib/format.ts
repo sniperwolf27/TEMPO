@@ -1,25 +1,60 @@
 import { TZDate } from "@date-fns/tz";
-import { addDays, format, formatDistanceToNowStrict } from "date-fns";
+import { addDays, format as dfFormat, formatDistanceToNowStrict, setDefaultOptions } from "date-fns";
+import { es } from "date-fns/locale";
+import { currencyInfo, NUMBER_LOCALE } from "@/lib/constants";
+
+// Every date-fns call in the app formats in Spanish.
+setDefaultOptions({ locale: es, weekStartsOn: 1 });
+
+/** date-fns `format` with the Spanish locale. Use this for anything shown to people. */
+export function format(date: Date | number, pattern: string) {
+  return dfFormat(date, pattern, { locale: es });
+}
+
+/** Upper-cases the first letter ("lunes 21" → "Lunes 21") for headings. */
+export function capitalize(text: string) {
+  return text.charAt(0).toLocaleUpperCase("es") + text.slice(1);
+}
 
 export function formatMoney(cents: number, currency = "USD", opts: { compact?: boolean } = {}) {
   const value = cents / 100;
-  return new Intl.NumberFormat("en-US", {
-    style: "currency",
-    currency,
+  const { locale } = currencyInfo(currency);
+  const fmt = (o: Intl.NumberFormatOptions) => {
+    try {
+      return new Intl.NumberFormat(locale, { style: "currency", currency, ...o }).format(value);
+    } catch {
+      return `${currency} ${value.toLocaleString(NUMBER_LOCALE)}`;
+    }
+  };
+  return fmt({
     notation: opts.compact && Math.abs(value) >= 10000 ? "compact" : "standard",
     maximumFractionDigits: value % 1 === 0 || opts.compact ? 0 : 2,
-  }).format(value);
+    minimumFractionDigits: value % 1 === 0 || opts.compact ? 0 : undefined,
+  });
+}
+
+/** Decimal places a currency uses (0 for CLP, PYG; 2 for most others). */
+export function currencyDecimals(currency: string) {
+  try {
+    return new Intl.NumberFormat("es", { style: "currency", currency }).resolvedOptions().maximumFractionDigits ?? 2;
+  } catch {
+    return 2;
+  }
 }
 
 export function formatPrice(cents: number, currency = "USD") {
-  return cents === 0 ? "Free" : formatMoney(cents, currency);
+  return cents === 0 ? "Gratis" : formatMoney(cents, currency);
+}
+
+export function formatNumber(value: number) {
+  return value.toLocaleString(NUMBER_LOCALE);
 }
 
 export function formatDuration(minutes: number) {
   if (minutes < 60) return `${minutes} min`;
   const h = Math.floor(minutes / 60);
   const m = minutes % 60;
-  return m ? `${h} hr ${m} min` : `${h} hr`;
+  return m ? `${h} h ${m} min` : `${h} h`;
 }
 
 /** Wraps an instant in a time-zone-aware date so date-fns formats it in `tz`. */
@@ -35,28 +70,28 @@ export function formatTime(date: string | Date, tz: string) {
   return formatInZone(date, tz, "h:mm a");
 }
 
-export function formatDate(date: string | Date, tz: string, pattern = "EEE, MMM d") {
+export function formatDate(date: string | Date, tz: string, pattern = "EEE d MMM") {
   return formatInZone(date, tz, pattern);
 }
 
 export function formatDateTime(date: string | Date, tz: string) {
-  return formatInZone(date, tz, "EEE, MMM d · h:mm a");
+  return formatInZone(date, tz, "EEE d MMM · h:mm a");
 }
 
 export function formatRelativeDay(date: string | Date, tz: string) {
   const day = formatInZone(date, tz, "yyyy-MM-dd");
   const today = TZDate.tz(tz);
-  if (day === format(today, "yyyy-MM-dd")) return "Today";
-  if (day === format(addDays(today, 1), "yyyy-MM-dd")) return "Tomorrow";
-  if (day === format(addDays(today, -1), "yyyy-MM-dd")) return "Yesterday";
-  return formatInZone(date, tz, "EEE, MMM d");
+  if (day === format(today, "yyyy-MM-dd")) return "Hoy";
+  if (day === format(addDays(today, 1), "yyyy-MM-dd")) return "Mañana";
+  if (day === format(addDays(today, -1), "yyyy-MM-dd")) return "Ayer";
+  return formatInZone(date, tz, "EEE d MMM");
 }
 
 export function timeAgo(date: string | Date) {
-  return formatDistanceToNowStrict(new Date(date), { addSuffix: true });
+  return formatDistanceToNowStrict(new Date(date), { addSuffix: true, locale: es });
 }
 
-/** Short time-zone label such as "EST" for display next to times. */
+/** Short time-zone label such as "EST" for display next to times (English abbreviations read better than "GMT-5"). */
 export function tzAbbreviation(tz: string, at: Date = new Date()) {
   try {
     const parts = new Intl.DateTimeFormat("en-US", { timeZone: tz, timeZoneName: "short" }).formatToParts(at);

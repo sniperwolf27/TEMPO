@@ -1,4 +1,4 @@
-import { z } from "zod";
+import { z } from "./zod";
 
 export const businessStatusSchema = z.object({
   businessId: z.uuid(),
@@ -13,12 +13,12 @@ export const userUpdateSchema = z.object({
 });
 
 export const platformSettingsSchema = z.object({
-  platformName: z.string().trim().min(2, "Enter a name").max(60),
-  supportEmail: z.email("Enter a valid email"),
+  platformName: z.string().trim().min(2, "Introduce un nombre").max(60),
+  supportEmail: z.email("Introduce un correo válido"),
   allowBusinessSignup: z.boolean(),
   requireBusinessApproval: z.boolean(),
   defaultTimezone: z.string().min(1),
-  defaultCurrency: z.string().length(3),
+  defaultCurrency: z.string().trim().toUpperCase().regex(/^[A-Z]{3}$/, "Elige una moneda válida"),
 });
 
 export type PlatformSettingsInput = z.infer<typeof platformSettingsSchema>;

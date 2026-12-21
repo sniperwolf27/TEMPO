@@ -54,7 +54,7 @@ async function BusinessView({ params }: { params: PageProps<"/b/[slug]">["params
         </div>
         <Button asChild size="lg" className="hidden sm:inline-flex">
           <Link href={`/b/${b.slug}/book`}>
-            <CalendarPlus /> Book appointment
+            <CalendarPlus /> Reservar cita
           </Link>
         </Button>
       </div>
@@ -72,17 +72,17 @@ async function BusinessView({ params }: { params: PageProps<"/b/[slug]">["params
       <div className="mt-10 grid grid-cols-1 gap-10 lg:grid-cols-[1fr_340px]">
         <div className="grid min-w-0 gap-12">
           <section aria-labelledby="services">
-            <h2 id="services" className="mb-4 text-title-2">Services</h2>
+            <h2 id="services" className="mb-4 text-title-2">Servicios</h2>
             {b.services.length ? (
               <ServiceList services={b.services} slug={b.slug} currency={b.currency} />
             ) : (
-              <p className="text-callout text-muted-foreground">This business hasn&apos;t published any services yet.</p>
+              <p className="text-callout text-muted-foreground">Este negocio aún no ha publicado servicios.</p>
             )}
           </section>
 
           {b.employees.length > 0 && (
             <section aria-labelledby="team">
-              <h2 id="team" className="mb-4 text-title-2">Team</h2>
+              <h2 id="team" className="mb-4 text-title-2">Equipo</h2>
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 {b.employees.map((e) => (
                   <div key={e.id} className="flex gap-3.5 rounded-2xl border border-border-subtle bg-surface p-4 shadow-card">
@@ -95,7 +95,7 @@ async function BusinessView({ params }: { params: PageProps<"/b/[slug]">["params
                         href={`/b/${b.slug}/book?employee=${e.id}`}
                         className="mt-2 inline-block text-subhead font-medium text-primary hover:underline"
                       >
-                        Book with {e.full_name.split(" ")[0] === "Dr." ? e.full_name : e.full_name.split(" ")[0]}
+                        Reservar con {/^(Dr|Dra)\.$/.test(e.full_name.split(" ")[0]) ? e.full_name : e.full_name.split(" ")[0]}
                       </Link>
                     </div>
                   </div>
@@ -106,7 +106,7 @@ async function BusinessView({ params }: { params: PageProps<"/b/[slug]">["params
 
           {b.description && (
             <section aria-labelledby="about">
-              <h2 id="about" className="mb-3 text-title-2">About</h2>
+              <h2 id="about" className="mb-3 text-title-2">Acerca de</h2>
               <p className="max-w-prose text-body whitespace-pre-line text-secondary-foreground">{b.description}</p>
             </section>
           )}
@@ -115,7 +115,7 @@ async function BusinessView({ params }: { params: PageProps<"/b/[slug]">["params
         <aside className="grid content-start gap-4">
           <Card>
             <CardHeader>
-              <CardTitle>Opening hours</CardTitle>
+              <CardTitle>Horario</CardTitle>
               <span className="text-footnote text-muted-foreground">{tzAbbreviation(b.timezone)}</span>
             </CardHeader>
             <CardContent>
@@ -124,7 +124,7 @@ async function BusinessView({ params }: { params: PageProps<"/b/[slug]">["params
           </Card>
           <Card>
             <CardHeader>
-              <CardTitle>Location & contact</CardTitle>
+              <CardTitle>Ubicación y contacto</CardTitle>
             </CardHeader>
             <CardContent className="grid gap-3 text-callout">
               {address && (
@@ -157,13 +157,13 @@ async function BusinessView({ params }: { params: PageProps<"/b/[slug]">["params
           {policy && (
             <Card>
               <CardHeader>
-                <CardTitle>Booking policy</CardTitle>
+                <CardTitle>Política de reservas</CardTitle>
               </CardHeader>
               <CardContent className="grid gap-2 text-subhead text-secondary-foreground">
                 {policy.booking_policy_text && <p>{policy.booking_policy_text}</p>}
                 <p>
-                  Free cancellation up to {policy.cancellation_window_hours} hours before your appointment. Reschedule up to{" "}
-                  {policy.reschedule_window_hours} hours before.
+                  Cancelación gratuita hasta {policy.cancellation_window_hours} horas antes de tu cita. Puedes cambiarla hasta{" "}
+                  {policy.reschedule_window_hours} horas antes.
                 </p>
               </CardContent>
             </Card>
@@ -174,7 +174,7 @@ async function BusinessView({ params }: { params: PageProps<"/b/[slug]">["params
       <div className="glass fixed inset-x-0 bottom-0 z-30 border-t border-border-subtle p-3 sm:hidden">
         <Button asChild size="lg" className="w-full">
           <Link href={`/b/${b.slug}/book`}>
-            <CalendarPlus /> Book appointment
+            <CalendarPlus /> Reservar cita
           </Link>
         </Button>
       </div>

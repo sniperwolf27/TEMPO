@@ -3,7 +3,7 @@ import { PageSkeleton } from "@/components/layout/page-skeleton";
 import { Suspense } from "react";
 import type { Metadata } from "next";
 import Link from "next/link";
-import { addDays, format, parseISO } from "date-fns";
+import { addDays, parseISO } from "date-fns";
 import {
   AlertTriangle,
   CalendarCheck2,
@@ -35,13 +35,7 @@ import { StatCard } from "@/components/ui/stat-card";
 import { StatusBadge } from "@/components/ui/status-badge";
 import { requireBusiness } from "@/lib/auth";
 import { bucketSeries } from "@/lib/analytics";
-import {
-  formatDuration,
-  formatInZone,
-  formatMoney,
-  startOfLocalDay,
-  todayInZone,
-} from "@/lib/format";
+import { capitalize, format, formatDuration, formatInZone, formatMoney, startOfLocalDay, todayInZone } from "@/lib/format";
 import {
   change,
   getAppointmentsBetween,
@@ -53,7 +47,7 @@ import {
 import { createClient } from "@/lib/supabase/server";
 import { cn, pluralize } from "@/lib/utils";
 
-export const metadata: Metadata = { title: "Dashboard" };
+export const metadata: Metadata = { title: "Panel" };
 
 export default function DashboardOverview(props: PageProps<"/dashboard">) {
   return (
@@ -108,7 +102,7 @@ async function DashboardOverviewContent({
   const p = previous.totals;
   const hour = Number(formatInZone(new Date(nowMs), tz, "H"));
   const greeting =
-    hour < 12 ? "Good morning" : hour < 18 ? "Good afternoon" : "Good evening";
+    hour < 12 ? "Buenos días" : hour < 19 ? "Buenas tardes" : "Buenas noches";
   const activeToday = todays.filter((a) => a.status !== "cancelled");
   const remainingToday = activeToday.filter(
     (a) =>
@@ -130,24 +124,24 @@ async function DashboardOverviewContent({
   const setup = [
     {
       done: services.length > 0,
-      label: "Add your first service",
+      label: "Añade tu primer servicio",
       href: "/dashboard/services",
     },
     {
       done: team.length > 0,
-      label: "Add a team member",
+      label: "Añade un miembro del equipo",
       href: "/dashboard/employees",
     },
     {
       done: team.some(
         (e) => e.service_ids.length > 0 && e.schedules.length > 0,
       ),
-      label: "Assign services and working hours",
+      label: "Asigna servicios y horario laboral",
       href: "/dashboard/employees",
     },
     {
       done: !!(business.logo_url && business.description),
-      label: "Add a logo and description",
+      label: "Añade un logo y una descripción",
       href: "/dashboard/profile",
     },
   ];
@@ -156,12 +150,12 @@ async function DashboardOverviewContent({
   return (
     <div className="animate-fade-in">
       <PageHeader
-        eyebrow={formatInZone(new Date(nowMs), tz, "EEEE, MMMM d")}
+        eyebrow={capitalize(formatInZone(new Date(nowMs), tz, "EEEE d 'de' MMMM"))}
         title={`${greeting}, ${profile.full_name.split(" ")[0]}`}
         description={
           activeToday.length === 0
-            ? "No appointments on the books today."
-            : `${pluralize(activeToday.length, "appointment")} today · ${remainingToday.length} still to come`
+            ? "No hay citas agendadas para hoy."
+            : `${pluralize(activeToday.length, "cita")} hoy · ${remainingToday.length} por atender`
         }
         actions={
           <NewAppointmentDialog
@@ -191,12 +185,12 @@ async function DashboardOverviewContent({
                   <PartyPopper className="size-5 text-primary" />
                 ) : null}
                 {sp.welcome
-                  ? "Welcome to Tempo! Let’s get you bookable."
-                  : "Finish setting up"}
+                  ? "¡Bienvenido a Tempo! Vamos a dejarlo listo para recibir reservas."
+                  : "Termina la configuración"}
               </CardTitle>
               <CardDescription>
-                Customers can book once you have a service and a team member
-                with working hours.
+                Los clientes podrán reservar cuando tengas un servicio y un
+                miembro del equipo con horario laboral.
               </CardDescription>
             </div>
           </CardHeader>
@@ -230,30 +224,30 @@ async function DashboardOverviewContent({
       )}
 
       <section
-        aria-label="Today"
+        aria-label="Hoy"
         className="mb-8 grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4"
       >
         <StatCard
-          label="Today"
+          label="Hoy"
           value={activeToday.length}
           icon={CalendarCheck2}
-          hint={`${remainingToday.length} remaining`}
+          hint={`${remainingToday.length} por atender`}
         />
         <StatCard
-          label="Today’s bookings value"
+          label="Valor de las citas de hoy"
           value={formatMoney(todaysRevenue, business.currency)}
           icon={CircleDollarSign}
-          hint="Excludes cancellations"
+          hint="Sin contar cancelaciones"
         />
         <Link
           href="/dashboard/appointments?status=pending&when=upcoming"
           className="rounded-2xl focus-visible:ring-4 focus-visible:ring-ring focus-visible:outline-none"
         >
           <StatCard
-            label="Awaiting confirmation"
+            label="Por confirmar"
             value={pending}
             icon={Hourglass}
-            hint={pending ? "Tap to review" : "All caught up"}
+            hint={pending ? "Toca para revisar" : "Todo al día"}
             className={cn(
               "h-full transition-shadow hover:shadow-popover",
               pending > 0 && "ring-1 ring-warning-solid/40",
@@ -261,10 +255,10 @@ async function DashboardOverviewContent({
           />
         </Link>
         <StatCard
-          label="Next 7 days"
+          label="Próximos 7 días"
           value={upcoming.length >= 8 ? "8+" : upcoming.length}
           icon={CalendarClock}
-          hint="Upcoming appointments"
+          hint="Citas próximas"
         />
       </section>
 
@@ -272,16 +266,16 @@ async function DashboardOverviewContent({
         <Card className="lg:col-span-3">
           <CardHeader>
             <div>
-              <CardTitle>Today’s schedule</CardTitle>
+              <CardTitle>Agenda de hoy</CardTitle>
               <CardDescription>
-                {formatInZone(new Date(nowMs), tz, "EEEE, MMMM d")}
+                {capitalize(formatInZone(new Date(nowMs), tz, "EEEE d 'de' MMMM"))}
               </CardDescription>
             </div>
             <Link
               href={`/dashboard/calendar?view=day&date=${today}`}
               className={buttonVariants({ variant: "ghost", size: "sm" })}
             >
-              Open calendar
+              Abrir calendario
             </Link>
           </CardHeader>
           <CardContent className="px-0 sm:px-0">
@@ -289,8 +283,8 @@ async function DashboardOverviewContent({
               <EmptyState
                 compact
                 icon={CalendarCheck2}
-                title="A quiet day"
-                description="Nothing booked for today. New bookings show up here instantly."
+                title="Un día tranquilo"
+                description="No hay nada reservado para hoy. Las nuevas reservas aparecen aquí al instante."
               />
             ) : (
               <ul className="divide-y divide-border-subtle">
@@ -350,14 +344,14 @@ async function DashboardOverviewContent({
         <Card className="lg:col-span-2">
           <CardHeader>
             <div>
-              <CardTitle>Coming up</CardTitle>
-              <CardDescription>Next 7 days</CardDescription>
+              <CardTitle>Próximas</CardTitle>
+              <CardDescription>Próximos 7 días</CardDescription>
             </div>
             <Link
               href="/dashboard/appointments?when=upcoming"
               className={buttonVariants({ variant: "ghost", size: "sm" })}
             >
-              See all
+              Ver todas
             </Link>
           </CardHeader>
           <CardContent className="px-0 sm:px-0">
@@ -365,8 +359,8 @@ async function DashboardOverviewContent({
               <EmptyState
                 compact
                 icon={Clock3}
-                title="Nothing upcoming"
-                description="Share your booking page to fill your calendar."
+                title="Nada próximo"
+                description="Comparte tu página de reservas para llenar tu agenda."
               />
             ) : (
               <ul className="divide-y divide-border-subtle">
@@ -407,65 +401,65 @@ async function DashboardOverviewContent({
 
       <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <h2 className="text-title-2">Performance</h2>
+          <h2 className="text-title-2">Rendimiento</h2>
           <p className="text-subhead text-muted-foreground">
-            {format(parseISO(range.fromDay), "MMM d")} –{" "}
-            {format(parseISO(range.toDay), "MMM d, yyyy")} · compared with the
-            previous {range.days} days
+            {format(parseISO(range.fromDay), "d MMM")} –{" "}
+            {format(parseISO(range.toDay), "d MMM yyyy")} · comparado con los{" "}
+            {range.days} días anteriores
           </p>
         </div>
         <RangePicker range={range} basePath="/dashboard" />
       </div>
 
       <section
-        aria-label="Totals"
+        aria-label="Totales"
         className="mb-6 grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4"
       >
         <StatCard
-          label="Revenue"
+          label="Ingresos"
           value={formatMoney(t.revenue_cents, business.currency)}
           icon={CircleDollarSign}
           delta={change(t.revenue_cents, p.revenue_cents)}
-          hint="Completed visits"
+          hint="Visitas completadas"
         />
         <StatCard
-          label="Appointments"
+          label="Citas"
           value={t.appointments - t.cancelled}
           icon={CalendarCheck2}
           delta={change(
             t.appointments - t.cancelled,
             p.appointments - p.cancelled,
           )}
-          hint={`${t.cancelled} cancelled`}
+          hint={t.cancelled === 1 ? "1 cancelada" : `${t.cancelled} canceladas`}
         />
         <StatCard
-          label="Completed"
+          label="Completadas"
           value={t.completed}
           icon={CheckCircle2}
           delta={change(t.completed, p.completed)}
-          hint={`${t.no_show} no-shows`}
+          hint={t.no_show === 1 ? "1 ausencia" : `${t.no_show} ausencias`}
         />
         <StatCard
-          label="Customers"
+          label="Clientes"
           value={t.customers}
           icon={Users}
           delta={change(t.customers, p.customers)}
-          hint={`${analytics.new_customers} new`}
+          hint={analytics.new_customers === 1 ? "1 nuevo" : `${analytics.new_customers} nuevos`}
         />
       </section>
 
       <div className="mb-6 grid grid-cols-1 gap-6 lg:grid-cols-2">
         <ColumnChartCard
-          title="Appointments"
-          description={`Booked per ${appointmentsSeries.grain}, excluding cancellations`}
+          title="Citas"
+          description={`Reservadas por ${appointmentsSeries.per}, sin cancelaciones`}
           data={appointmentsSeries.data}
-          unit="appointments"
+          unit="citas"
         />
         <ColumnChartCard
-          title="Revenue"
-          description={`Completed visits per ${revenueSeries.grain}`}
+          title="Ingresos"
+          description={`Visitas completadas por ${revenueSeries.per}`}
           data={revenueSeries.data}
-          unit="revenue"
+          unit="ingresos"
           money={{ currency: business.currency }}
         />
       </div>
@@ -474,8 +468,8 @@ async function DashboardOverviewContent({
         <Card>
           <CardHeader>
             <div>
-              <CardTitle>Popular services</CardTitle>
-              <CardDescription>By appointments booked</CardDescription>
+              <CardTitle>Servicios populares</CardTitle>
+              <CardDescription>Por citas reservadas</CardDescription>
             </div>
           </CardHeader>
           <CardContent>
@@ -484,28 +478,28 @@ async function DashboardOverviewContent({
                 key: s.id,
                 label: s.name,
                 value: s.appointments,
-                display: pluralize(s.appointments, "booking"),
+                display: pluralize(s.appointments, "reserva"),
                 secondary: formatMoney(s.revenue_cents, business.currency, {
                   compact: true,
                 }),
               }))}
-              emptyLabel="No bookings in this period."
+              emptyLabel="No hay reservas en este periodo."
             />
           </CardContent>
         </Card>
         <Card>
           <CardHeader>
             <div>
-              <CardTitle>Team performance</CardTitle>
+              <CardTitle>Rendimiento del equipo</CardTitle>
               <CardDescription>
-                {formatDuration(capacity)} booked in total
+                {formatDuration(capacity)} reservados en total
               </CardDescription>
             </div>
             <Link
               href="/dashboard/analytics"
               className={buttonVariants({ variant: "ghost", size: "sm" })}
             >
-              Details
+              Detalles
             </Link>
           </CardHeader>
           <CardContent className="px-0 sm:px-0">
@@ -521,8 +515,8 @@ async function DashboardOverviewContent({
                       {e.name}
                     </div>
                     <div className="text-footnote text-muted-foreground">
-                      {pluralize(e.completed, "visit")} completed · {e.no_shows}{" "}
-                      no-shows
+                      {pluralize(e.completed, "visita completada", "visitas completadas")} · {e.no_shows}{" "}
+                      {e.no_shows === 1 ? "ausencia" : "ausencias"}
                     </div>
                   </div>
                   <div className="text-right">
@@ -537,7 +531,7 @@ async function DashboardOverviewContent({
               ))}
               {analytics.employees.length === 0 && (
                 <li className="px-6 py-6 text-center text-callout text-muted-foreground">
-                  Add team members to see their performance.
+                  Añade miembros al equipo para ver su rendimiento.
                 </li>
               )}
             </ul>
@@ -557,16 +551,16 @@ function StatusBanner({
 }) {
   const copy: Record<string, { title: string; body: string }> = {
     pending: {
-      title: "Your business is under review",
-      body: "You can finish setting up while the Tempo team reviews your listing. It will appear publicly once approved.",
+      title: "Tu negocio está en revisión",
+      body: "Puedes terminar la configuración mientras el equipo de Tempo revisa tu negocio. Aparecerá públicamente cuando se apruebe.",
     },
     suspended: {
-      title: "Your business is suspended",
-      body: "Your booking page is hidden and customers can’t book. Contact support to resolve this.",
+      title: "Tu negocio está suspendido",
+      body: "Tu página de reservas está oculta y los clientes no pueden reservar. Contacta con soporte para resolverlo.",
     },
     deactivated: {
-      title: "Your business is deactivated",
-      body: "Your booking page is offline. Existing data is kept.",
+      title: "Tu negocio está desactivado",
+      body: "Tu página de reservas está fuera de línea. Se conservan los datos existentes.",
     },
   };
   const c = copy[status];
@@ -590,7 +584,7 @@ function StatusBanner({
         <p className="text-subhead text-secondary-foreground">{c.body}</p>
         {reason && (
           <p className="mt-1 text-subhead text-secondary-foreground">
-            Reason: {reason}
+            Motivo: {reason}
           </p>
         )}
       </div>

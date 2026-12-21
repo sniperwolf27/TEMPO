@@ -1,6 +1,7 @@
 "use client";
 
-import { addMonths, eachDayOfInterval, endOfMonth, endOfWeek, format, isSameMonth, parseISO, startOfMonth, startOfWeek } from "date-fns";
+import { addMonths, eachDayOfInterval, endOfMonth, endOfWeek, isSameMonth, parseISO, startOfMonth, startOfWeek } from "date-fns";
+import { capitalize, format } from "@/lib/format";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
@@ -32,24 +33,27 @@ export function MonthCalendar({
   loading?: boolean;
 }) {
   const monthDate = parseISO(`${month}-01`);
-  const days = eachDayOfInterval({ start: startOfWeek(startOfMonth(monthDate)), end: endOfWeek(endOfMonth(monthDate)) });
+  const days = eachDayOfInterval({
+    start: startOfWeek(startOfMonth(monthDate), { weekStartsOn: 1 }),
+    end: endOfWeek(endOfMonth(monthDate), { weekStartsOn: 1 }),
+  });
   const go = (delta: number) => onMonthChange(format(addMonths(monthDate, delta), "yyyy-MM"));
 
   return (
     <div>
       <div className="mb-4 flex items-center justify-between">
-        <h3 className="text-headline" aria-live="polite">{format(monthDate, "MMMM yyyy")}</h3>
+        <h3 className="text-headline" aria-live="polite">{capitalize(format(monthDate, "MMMM 'de' yyyy"))}</h3>
         <div className="flex gap-1">
-          <Button variant="ghost" size="icon-sm" onClick={() => go(-1)} disabled={month <= minMonth} aria-label="Previous month">
+          <Button variant="ghost" size="icon-sm" onClick={() => go(-1)} disabled={month <= minMonth} aria-label="Mes anterior">
             <ChevronLeft />
           </Button>
-          <Button variant="ghost" size="icon-sm" onClick={() => go(1)} disabled={month >= maxMonth} aria-label="Next month">
+          <Button variant="ghost" size="icon-sm" onClick={() => go(1)} disabled={month >= maxMonth} aria-label="Mes siguiente">
             <ChevronRight />
           </Button>
         </div>
       </div>
       <div className="grid grid-cols-7 gap-1 text-center" role="grid" aria-busy={loading}>
-        {["S", "M", "T", "W", "T", "F", "S"].map((d, i) => (
+        {["L", "M", "X", "J", "V", "S", "D"].map((d, i) => (
           <div key={i} className="pb-2 text-caption font-semibold text-muted-foreground" aria-hidden>
             {d}
           </div>
@@ -69,7 +73,7 @@ export function MonthCalendar({
                   disabled={!available || loading}
                   onClick={() => onSelect(key)}
                   aria-pressed={isSelected}
-                  aria-label={`${format(d, "EEEE, MMMM d")}${available ? `, ${count} times available` : ", unavailable"}`}
+                  aria-label={`${format(d, "EEEE d 'de' MMMM")}${available ? `, ${count} horarios disponibles` : ", sin disponibilidad"}`}
                   className={cn(
                     "relative flex size-10 cursor-pointer flex-col items-center justify-center rounded-full text-callout tabular transition-colors focus-visible:ring-4 focus-visible:ring-ring focus-visible:outline-none sm:size-11",
                     isSelected

@@ -20,6 +20,13 @@
 -- All local times are converted with the business time zone, so DST is
 -- handled by PostgreSQL's tz database.
 -- -----------------------------------------------------------------------------
+-- Spanish label for appointment statuses in user-facing messages.
+create or replace function public.estado_cita_es(p public.appointment_status)
+returns text language sql immutable set search_path = '' as $$
+  select case p when 'pending' then 'pendiente' when 'confirmed' then 'confirmada' when 'completed' then 'completada'
+                when 'cancelled' then 'cancelada' else 'no asistió' end;
+$$;
+
 create or replace function public._compute_slots(
   p_business_id uuid,
   p_service_id uuid,
@@ -169,7 +176,7 @@ declare
   v_day date;
 begin
   if p_days < 1 or p_days > 92 then
-    raise exception 'p_days must be between 1 and 92' using errcode = '22023';
+    raise exception 'El rango debe ser de 1 a 92 días' using errcode = '22023';
   end if;
   for v_day in select generate_series(p_from, p_from + (p_days - 1), interval '1 day')::date loop
     day := v_day;
@@ -195,7 +202,7 @@ set search_path = ''
 as $$
 begin
   if not public.is_business_member(p_business_id) then
-    raise exception 'Not authorized for this business' using errcode = '42501';
+    raise exception 'No tienes autorización para este negocio' using errcode = '42501';
   end if;
   return query select * from public._compute_slots(
     p_business_id, p_service_id, p_date, p_employee_id, p_exclude_appointment, false);
@@ -228,32 +235,32 @@ declare
   v_id        uuid;
 begin
   if v_uid is null then
-    raise exception 'Please sign in to book an appointment' using errcode = '28000';
+    raise exception 'Inicia sesión para reservar una cita' using errcode = '28000';
   end if;
 
   select * into v_profile from public.profiles where id = v_uid;
   if not found or not v_profile.is_active then
-    raise exception 'Your account is not active' using errcode = '42501';
+    raise exception 'Tu cuenta no está activa' using errcode = '42501';
   end if;
 
   select * into v_business from public.businesses where id = p_business_id and status = 'active';
   if not found then
-    raise exception 'This business is not accepting bookings' using errcode = 'P0001';
+    raise exception 'Este negocio no acepta reservas' using errcode = 'P0001';
   end if;
 
   select * into v_service from public.services
   where id = p_service_id and business_id = p_business_id and is_active;
   if not found then
-    raise exception 'This service is not available' using errcode = 'P0001';
+    raise exception 'Este servicio no está disponible' using errcode = 'P0001';
   end if;
 
   select * into v_settings from public.business_settings where business_id = p_business_id;
   if p_employee_id is null and not v_settings.allow_any_professional then
-    raise exception 'Please choose a professional' using errcode = 'P0001';
+    raise exception 'Elige un profesional' using errcode = 'P0001';
   end if;
 
   if char_length(coalesce(p_notes, '')) > 1000 then
-    raise exception 'Notes are too long' using errcode = '22001';
+    raise exception 'La nota es demasiado larga' using errcode = '22001';
   end if;
 
   v_local_day := (p_starts_at at time zone v_business.timezone)::date;
@@ -271,7 +278,7 @@ begin
   limit 1;
 
   if v_employee is null then
-    raise exception 'That time is no longer available. Please choose another time.'
+    raise exception 'Ese horario ya no está disponible. Elige otra hora.'
       using errcode = 'P0001', hint = 'slot_unavailable';
   end if;
 
@@ -290,12 +297,12 @@ begin
       and tstzrange(a.starts_at, a.ends_at, '[)')
           && tstzrange(p_starts_at, p_starts_at + make_interval(mins => v_service.duration_minutes), '[)')
   ) then
-    raise exception 'You already have an appointment at this time' using errcode = 'P0001';
+    raise exception 'Ya tienes una cita a esta hora' using errcode = 'P0001';
   end if;
 
   if (select count(*) from public.appointments a
       where a.customer_id = v_customer and a.status in ('pending', 'confirmed') and a.starts_at > now()) >= 10 then
-    raise exception 'You have reached the limit of upcoming bookings for this business' using errcode = 'P0001';
+    raise exception 'Alcanzaste el límite de reservas próximas en este negocio' using errcode = 'P0001';
   end if;
 
   begin
@@ -312,7 +319,7 @@ begin
     )
     returning id into v_id;
   exception when exclusion_violation then
-    raise exception 'That time was just booked by someone else. Please choose another time.'
+    raise exception 'Alguien acaba de reservar ese horario. Elige otra hora.'
       using errcode = 'P0001', hint = 'slot_unavailable';
   end;
 
@@ -344,22 +351,22 @@ declare
   v_id       uuid;
 begin
   if not public.is_business_member(p_business_id) then
-    raise exception 'Not authorized for this business' using errcode = '42501';
+    raise exception 'No tienes autorización para este negocio' using errcode = '42501';
   end if;
   select * into v_business from public.businesses where id = p_business_id;
   select * into v_service from public.services where id = p_service_id and business_id = p_business_id;
   if not found then
-    raise exception 'Unknown service' using errcode = 'P0001';
+    raise exception 'Servicio desconocido' using errcode = 'P0001';
   end if;
   if not exists (select 1 from public.customers where id = p_customer_id and business_id = p_business_id) then
-    raise exception 'Unknown customer' using errcode = 'P0001';
+    raise exception 'Cliente desconocido' using errcode = 'P0001';
   end if;
   if not exists (
     select 1 from public._compute_slots(p_business_id, p_service_id,
       (p_starts_at at time zone v_business.timezone)::date, p_employee_id, null, false) s
     where s.slot_start = p_starts_at and s.employee_id = p_employee_id
   ) then
-    raise exception 'That time is not available for this professional' using errcode = 'P0001', hint = 'slot_unavailable';
+    raise exception 'Ese horario no está disponible para este profesional' using errcode = 'P0001', hint = 'slot_unavailable';
   end if;
 
   begin
@@ -375,7 +382,7 @@ begin
     )
     returning id into v_id;
   exception when exclusion_violation then
-    raise exception 'That time overlaps another appointment' using errcode = 'P0001', hint = 'slot_unavailable';
+    raise exception 'Ese horario se cruza con otra cita' using errcode = 'P0001', hint = 'slot_unavailable';
   end;
   return v_id;
 end;
@@ -406,16 +413,16 @@ declare
 begin
   select * into v_appt from public.appointments where id = p_appointment_id for update;
   if not found then
-    raise exception 'Appointment not found' using errcode = 'P0002';
+    raise exception 'No se encontró la cita' using errcode = 'P0002';
   end if;
 
   v_is_staff := public.is_business_member(v_appt.business_id);
   if not v_is_staff and not public.is_own_customer_record(v_appt.customer_id) then
-    raise exception 'Appointment not found' using errcode = 'P0002';
+    raise exception 'No se encontró la cita' using errcode = 'P0002';
   end if;
 
   if v_appt.status not in ('pending', 'confirmed') then
-    raise exception 'Only upcoming appointments can be rescheduled' using errcode = 'P0001';
+    raise exception 'Solo se pueden cambiar citas próximas' using errcode = 'P0001';
   end if;
 
   select * into v_business from public.businesses where id = v_appt.business_id;
@@ -424,11 +431,11 @@ begin
 
   if not v_is_staff then
     if v_appt.starts_at - now() < make_interval(hours => v_settings.reschedule_window_hours) then
-      raise exception 'Appointments can only be rescheduled up to % hours in advance', v_settings.reschedule_window_hours
+      raise exception 'Las citas solo se pueden cambiar hasta % horas antes', v_settings.reschedule_window_hours
         using errcode = 'P0001';
     end if;
     if p_employee_id is not null and p_employee_id <> v_appt.employee_id then
-      raise exception 'Please contact the business to change your professional' using errcode = 'P0001';
+      raise exception 'Contacta con el negocio para cambiar de profesional' using errcode = 'P0001';
     end if;
   end if;
 
@@ -441,7 +448,7 @@ begin
       v_employee, v_appt.id, not v_is_staff) s
     where s.slot_start = p_starts_at and s.employee_id = v_employee
   ) then
-    raise exception 'That time is not available' using errcode = 'P0001', hint = 'slot_unavailable';
+    raise exception 'Ese horario no está disponible' using errcode = 'P0001', hint = 'slot_unavailable';
   end if;
 
   begin
@@ -454,7 +461,7 @@ begin
                              then 'pending'::public.appointment_status else status end
     where id = p_appointment_id;
   exception when exclusion_violation then
-    raise exception 'That time overlaps another appointment' using errcode = 'P0001', hint = 'slot_unavailable';
+    raise exception 'Ese horario se cruza con otra cita' using errcode = 'P0001', hint = 'slot_unavailable';
   end;
 end;
 $$;
@@ -480,19 +487,19 @@ declare
 begin
   select * into v_appt from public.appointments where id = p_appointment_id for update;
   if not found then
-    raise exception 'Appointment not found' using errcode = 'P0002';
+    raise exception 'No se encontró la cita' using errcode = 'P0002';
   end if;
   v_is_staff := public.is_business_member(v_appt.business_id);
   if not v_is_staff and not public.is_own_customer_record(v_appt.customer_id) then
-    raise exception 'Appointment not found' using errcode = 'P0002';
+    raise exception 'No se encontró la cita' using errcode = 'P0002';
   end if;
   if v_appt.status not in ('pending', 'confirmed') then
-    raise exception 'This appointment can no longer be cancelled' using errcode = 'P0001';
+    raise exception 'Esta cita ya no se puede cancelar' using errcode = 'P0001';
   end if;
   if not v_is_staff then
     select * into v_settings from public.business_settings where business_id = v_appt.business_id;
     if v_appt.starts_at - now() < make_interval(hours => v_settings.cancellation_window_hours) then
-      raise exception 'Appointments can only be cancelled up to % hours in advance. Please contact the business.',
+      raise exception 'Las citas solo se pueden cancelar hasta % horas antes. Contacta con el negocio.',
         v_settings.cancellation_window_hours using errcode = 'P0001';
     end if;
   end if;
@@ -526,7 +533,7 @@ declare
 begin
   select * into v_appt from public.appointments where id = p_appointment_id for update;
   if not found or not public.is_business_member(v_appt.business_id) then
-    raise exception 'Appointment not found' using errcode = 'P0002';
+    raise exception 'No se encontró la cita' using errcode = 'P0002';
   end if;
   if v_appt.status = p_status then
     return;
@@ -540,10 +547,10 @@ begin
     when 'cancelled' then p_status in ('confirmed', 'pending')
   end;
   if not v_ok then
-    raise exception 'Cannot change status from % to %', v_appt.status, p_status using errcode = 'P0001';
+    raise exception 'No se puede pasar de % a %', public.estado_cita_es(v_appt.status), public.estado_cita_es(p_status) using errcode = 'P0001';
   end if;
   if p_status in ('completed', 'no_show') and v_appt.starts_at > now() then
-    raise exception 'An appointment can only be marked % after it has started', replace(p_status::text, '_', '-')
+    raise exception 'Una cita solo se puede marcar como % después de su hora de inicio', public.estado_cita_es(p_status)
       using errcode = 'P0001';
   end if;
 
@@ -555,7 +562,7 @@ begin
                                    else cancellation_reason end
     where id = p_appointment_id;
   exception when exclusion_violation then
-    raise exception 'This time slot has since been taken by another appointment' using errcode = 'P0001';
+    raise exception 'Ese horario acaba de ocuparse con otra cita' using errcode = 'P0001';
   end;
 end;
 $$;
@@ -588,21 +595,21 @@ declare
   v_day      smallint;
 begin
   if v_uid is null then
-    raise exception 'Authentication required' using errcode = '28000';
+    raise exception 'Debes iniciar sesión' using errcode = '28000';
   end if;
   select * into v_profile from public.profiles where id = v_uid;
   if not found or not v_profile.is_active then
-    raise exception 'Your account is not active' using errcode = '42501';
+    raise exception 'Tu cuenta no está activa' using errcode = '42501';
   end if;
   select * into v_platform from public.platform_settings where id;
   if not v_platform.allow_business_signup and v_profile.role <> 'admin' then
-    raise exception 'New business registrations are currently closed' using errcode = 'P0001';
+    raise exception 'El registro de nuevos negocios está cerrado por ahora' using errcode = 'P0001';
   end if;
   if (select count(*) from public.businesses where owner_id = v_uid) >= 5 then
-    raise exception 'You can own at most 5 businesses' using errcode = 'P0001';
+    raise exception 'Puedes tener como máximo 5 negocios' using errcode = 'P0001';
   end if;
   if exists (select 1 from public.businesses where slug = lower(p_slug)) then
-    raise exception 'That web address is already taken' using errcode = '23505', hint = 'slug_taken';
+    raise exception 'Esa dirección web ya está en uso' using errcode = '23505', hint = 'slug_taken';
   end if;
 
   insert into public.businesses (owner_id, slug, name, tagline, category_id, timezone, city, country, currency, status)
@@ -652,12 +659,12 @@ declare
 begin
   select business_id into v_business from public.employees where id = p_employee_id;
   if v_business is null or not public.is_business_manager(v_business) then
-    raise exception 'Not authorized for this business' using errcode = '42501';
+    raise exception 'No tienes autorización para este negocio' using errcode = '42501';
   end if;
 
   if exists (select 1 from unnest(coalesce(p_service_ids, '{}')) sid
              where not exists (select 1 from public.services s where s.id = sid and s.business_id = v_business)) then
-    raise exception 'One or more services do not belong to this business' using errcode = '23503';
+    raise exception 'Uno o más servicios no pertenecen a este negocio' using errcode = '23503';
   end if;
 
   delete from public.employee_services where employee_id = p_employee_id;
@@ -694,7 +701,7 @@ declare
   v_row jsonb;
 begin
   if not public.is_business_manager(p_business_id) then
-    raise exception 'Not authorized for this business' using errcode = '42501';
+    raise exception 'No tienes autorización para este negocio' using errcode = '42501';
   end if;
   delete from public.business_hours where business_id = p_business_id;
   for v_row in select * from jsonb_array_elements(coalesce(p_hours, '[]'::jsonb)) loop
@@ -724,7 +731,7 @@ declare
   v_result jsonb;
 begin
   if not (public.is_business_member(p_business_id) or public.is_admin()) then
-    raise exception 'Not authorized for this business' using errcode = '42501';
+    raise exception 'No tienes autorización para este negocio' using errcode = '42501';
   end if;
   select timezone into v_tz from public.businesses where id = p_business_id;
 
@@ -809,17 +816,21 @@ $$;
 revoke execute on function public.business_analytics(uuid, timestamptz, timestamptz) from public, anon;
 grant execute on function public.business_analytics(uuid, timestamptz, timestamptz) to authenticated;
 
-create or replace function public.platform_analytics(p_from timestamptz, p_to timestamptz)
+-- Money is never summed across currencies: totals are reported per currency
+-- and the money series uses one currency (p_currency, else the platform default).
+create or replace function public.platform_analytics(p_from timestamptz, p_to timestamptz, p_currency text default null)
 returns jsonb
 language plpgsql stable security definer
 set search_path = ''
 as $$
 declare
   v_result jsonb;
+  v_currency text;
 begin
   if not public.is_admin() then
-    raise exception 'Administrators only' using errcode = '42501';
+    raise exception 'Solo para administradores' using errcode = '42501';
   end if;
+  v_currency := upper(coalesce(nullif(p_currency, ''), (select default_currency from public.platform_settings limit 1), 'USD'));
 
   with appts as (
     select a.* from public.appointments a where a.starts_at >= p_from and a.starts_at < p_to
@@ -851,13 +862,19 @@ begin
         'completed', count(*) filter (where status = 'completed'),
         'cancelled', count(*) filter (where status = 'cancelled'),
         'no_show', count(*) filter (where status = 'no_show'),
-        'gmv_cents', coalesce(sum(price_cents) filter (where status = 'completed'), 0))
+        'currency', v_currency,
+        'gmv_cents', coalesce(sum(price_cents) filter (where status = 'completed' and currency = v_currency), 0))
       from appts),
+    'gmv_by_currency', (select coalesce(jsonb_agg(jsonb_build_object('currency', t.currency, 'cents', t.cents, 'completed', t.completed)
+        order by t.cents desc), '[]'::jsonb) from (
+        select currency, sum(price_cents) as cents, count(*) as completed
+        from appts where status = 'completed' group by currency) t),
     'daily', (select coalesce(jsonb_agg(jsonb_build_object(
         'day', d.day,
         'appointments', (select count(*) from appts a where a.starts_at::date = d.day and a.status <> 'cancelled'),
         'signups', (select count(*) from public.profiles p where p.created_at::date = d.day),
-        'gmv_cents', (select coalesce(sum(price_cents), 0) from appts a where a.starts_at::date = d.day and a.status = 'completed')
+        'gmv_cents', (select coalesce(sum(price_cents), 0) from appts a
+                      where a.starts_at::date = d.day and a.status = 'completed' and a.currency = v_currency)
       ) order by d.day), '[]'::jsonb) from days d),
     'categories', (select coalesce(jsonb_agg(row_to_json(t) order by t.appointments desc), '[]'::jsonb) from (
         select c.id, c.name,
@@ -876,8 +893,8 @@ begin
 end;
 $$;
 
-revoke execute on function public.platform_analytics(timestamptz, timestamptz) from public, anon;
-grant execute on function public.platform_analytics(timestamptz, timestamptz) to authenticated;
+revoke execute on function public.platform_analytics(timestamptz, timestamptz, text) from public, anon;
+grant execute on function public.platform_analytics(timestamptz, timestamptz, text) to authenticated;
 
 -- Helper functions used by RLS do not need to be callable by anonymous users
 -- directly, but they must remain executable for policy evaluation.

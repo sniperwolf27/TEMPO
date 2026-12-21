@@ -52,7 +52,7 @@ export function BusinessLogo({
   const hue = hueFor(name);
   const letters = name
     .split(/\s+/)
-    .filter((w) => /^[A-Za-z0-9]/.test(w))
+    .filter((w) => /^[\p{L}\p{N}]/u.test(w))
     .slice(0, 2)
     .map((w) => w[0])
     .join("")

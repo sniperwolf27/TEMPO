@@ -17,7 +17,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug } = await params;
   const b = await getBusinessBySlug(slug);
   if (!b) notFound();
-  return { title: `Book · ${b.name}` };
+  return { title: `Reservar · ${b.name}` };
 }
 
 export default function BookPage({ params, searchParams }: Props) {
@@ -44,7 +44,7 @@ async function Booking({ params, searchParams }: Pick<Props, "params" | "searchP
         <ArrowLeft className="size-4 text-secondary-foreground" />
         <BusinessLogo name={b.name} src={b.logo_url} size="sm" />
         <span>
-          <span className="block text-footnote text-muted-foreground">Booking at</span>
+          <span className="block text-footnote text-muted-foreground">Reservando en</span>
           <span className="block text-headline">{b.name}</span>
         </span>
       </Link>

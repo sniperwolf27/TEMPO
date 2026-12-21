@@ -6,7 +6,7 @@ import { requireBusiness } from "@/lib/auth";
 import { todayInZone } from "@/lib/format";
 import { getScheduleExceptions, getStaffEmployees, getStaffServices } from "@/lib/queries/business";
 
-export const metadata: Metadata = { title: "Team" };
+export const metadata: Metadata = { title: "Equipo" };
 
 export default function TeamPage() {
   return (

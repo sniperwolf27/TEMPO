@@ -21,18 +21,18 @@ export function ForgotPasswordForm() {
   const onSubmit = handleSubmit((values) =>
     startTransition(async () => {
       const result = await requestPasswordReset(values);
-      setMessage(result.ok ? { text: result.message ?? "Check your email.", tone: "success" } : { text: result.error, tone: "destructive" });
+      setMessage(result.ok ? { text: result.message ?? "Revisa tu correo.", tone: "success" } : { text: result.error, tone: "destructive" });
     }),
   );
 
   return (
     <form onSubmit={onSubmit} className="grid gap-4" noValidate>
       <FormAlert message={message?.text} tone={message?.tone} />
-      <Field label="Email" htmlFor="email" error={formState.errors.email?.message}>
+      <Field label="Correo electrónico" htmlFor="email" error={formState.errors.email?.message}>
         <Input id="email" type="email" autoComplete="email" autoFocus aria-invalid={!!formState.errors.email} {...register("email")} />
       </Field>
       <Button type="submit" size="lg" className="mt-2 w-full" loading={pending}>
-        Send reset link
+        Enviar enlace
       </Button>
     </form>
   );

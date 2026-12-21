@@ -10,7 +10,7 @@ export function RouteError({
   error,
   retry,
   homeHref = "/",
-  homeLabel = "Go home",
+  homeLabel = "Ir al inicio",
 }: {
   error: unknown;
   retry: () => void;
@@ -26,14 +26,14 @@ export function RouteError({
       <span className="flex size-12 items-center justify-center rounded-2xl bg-destructive-tint text-destructive">
         <AlertTriangle className="size-6" strokeWidth={1.75} />
       </span>
-      <h1 className="mt-4 text-title-3">Something went wrong</h1>
+      <h1 className="mt-4 text-title-3">Algo salió mal</h1>
       <p className="mt-1.5 text-callout text-secondary-foreground">
-        We couldn’t load this page. Your data is safe — try again, and if it keeps happening, contact support.
+        No pudimos cargar esta página. Tus datos están a salvo: inténtalo de nuevo y, si sigue pasando, contacta con soporte.
       </p>
-      {digest && <p className="mt-3 font-mono text-caption text-muted-foreground">Reference: {digest}</p>}
+      {digest && <p className="mt-3 font-mono text-caption text-muted-foreground">Referencia: {digest}</p>}
       <div className="mt-6 flex gap-3">
         <Button onClick={() => retry()}>
-          <RotateCw /> Try again
+          <RotateCw /> Reintentar
         </Button>
         <Button asChild variant="secondary">
           <Link href={homeHref}>{homeLabel}</Link>

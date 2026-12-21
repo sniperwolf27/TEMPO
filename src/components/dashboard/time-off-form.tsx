@@ -42,7 +42,7 @@ export function TimeOffForm({
       setError(null);
       const result = await createScheduleException(businessId, values);
       if (result.ok) {
-        toast.success(values.kind === "holiday" ? "Closure added" : "Time off added", { description: "Online booking is blocked for that period." });
+        toast.success(values.kind === "holiday" ? "Cierre añadido" : "Ausencia añadida", { description: "Las reservas en línea quedan bloqueadas en ese periodo." });
         reset({ ...values, reason: "" });
         onDone?.();
       } else {
@@ -52,45 +52,45 @@ export function TimeOffForm({
     }),
   );
 
-  const labels: Record<ExceptionInput["kind"], string> = { holiday: "Holiday / closed", time_off: "Time off", blocked: "Blocked time" };
+  const labels: Record<ExceptionInput["kind"], string> = { holiday: "Festivo / cerrado", time_off: "Ausencia", blocked: "Tiempo bloqueado" };
 
   return (
     <form onSubmit={onSubmit} className="grid gap-4" noValidate>
       <FormAlert message={error} />
       {kinds.length > 1 && (
-        <Field label="Type" htmlFor="ex-kind">
+        <Field label="Tipo" htmlFor="ex-kind">
           <NativeSelect id="ex-kind" {...register("kind")}>
             {kinds.map((k) => <option key={k} value={k}>{labels[k]}</option>)}
           </NativeSelect>
         </Field>
       )}
       <div className="grid grid-cols-2 gap-3">
-        <Field label="From" htmlFor="ex-start" error={formState.errors.startDate?.message}>
+        <Field label="Desde" htmlFor="ex-start" error={formState.errors.startDate?.message}>
           <Input id="ex-start" type="date" min={today} {...register("startDate", { onChange: (e) => watch("endDate") < e.target.value && setValue("endDate", e.target.value) })} />
         </Field>
-        <Field label="To" htmlFor="ex-end" error={formState.errors.endDate?.message}>
+        <Field label="Hasta" htmlFor="ex-end" error={formState.errors.endDate?.message}>
           <Input id="ex-end" type="date" min={startDate} {...register("endDate")} />
         </Field>
       </div>
       <label className="flex items-center justify-between gap-3 text-callout">
-        All day
+        Todo el día
         <Switch checked={allDay} onCheckedChange={(v) => setValue("allDay", v)} />
       </label>
       {!allDay && (
         <div className="grid grid-cols-2 gap-3">
-          <Field label="Start time" htmlFor="ex-st">
+          <Field label="Hora de inicio" htmlFor="ex-st">
             <Input id="ex-st" type="time" step={900} {...register("startTime")} />
           </Field>
-          <Field label="End time" htmlFor="ex-et" error={formState.errors.endTime?.message}>
+          <Field label="Hora de fin" htmlFor="ex-et" error={formState.errors.endTime?.message}>
             <Input id="ex-et" type="time" step={900} {...register("endTime")} />
           </Field>
         </div>
       )}
-      <Field label="Reason" htmlFor="ex-reason" optional description="Visible to your team only.">
-        <Input id="ex-reason" placeholder="e.g. Vacation, training" {...register("reason")} />
+      <Field label="Motivo" htmlFor="ex-reason" optional description="Solo lo ve tu equipo.">
+        <Input id="ex-reason" placeholder="p. ej. Vacaciones, formación" {...register("reason")} />
       </Field>
       <div className="flex justify-end">
-        <Button type="submit" loading={pending}>Add</Button>
+        <Button type="submit" loading={pending}>Añadir</Button>
       </div>
     </form>
   );

@@ -1,7 +1,7 @@
 "use server";
 
 import { refresh } from "next/cache";
-import { z } from "zod";
+import { z } from "@/lib/validation/zod";
 import { getCurrentProfile } from "@/lib/auth";
 import { dbFail, fail, type ActionResult } from "@/lib/errors";
 import { createClient } from "@/lib/supabase/server";
@@ -15,13 +15,13 @@ function isOwnStorageUrl(url: string | null | undefined, bucket: string) {
 
 export async function updateProfile(input: ProfileInput): Promise<ActionResult> {
   const parsed = profileSchema.safeParse(input);
-  if (!parsed.success) return fail("Please check the highlighted fields.", z.flattenError(parsed.error).fieldErrors);
+  if (!parsed.success) return fail("Revisa los campos marcados.", z.flattenError(parsed.error).fieldErrors);
   const profile = await getCurrentProfile();
-  if (!profile) return fail("Please sign in.");
+  if (!profile) return fail("Inicia sesión para continuar.");
   if (!Intl.supportedValuesOf("timeZone").includes(parsed.data.timezone) && parsed.data.timezone !== "UTC") {
-    return fail("Choose a valid time zone.", { timezone: ["Unknown time zone"] });
+    return fail("Elige una zona horaria válida.", { timezone: ["Zona horaria desconocida"] });
   }
-  if (!isOwnStorageUrl(parsed.data.avatarUrl, "avatars")) return fail("Invalid image.");
+  if (!isOwnStorageUrl(parsed.data.avatarUrl, "avatars")) return fail("La imagen no es válida.");
 
   const supabase = await createClient();
   const { error } = await supabase
@@ -35,22 +35,22 @@ export async function updateProfile(input: ProfileInput): Promise<ActionResult> 
     .eq("id", profile.id);
   if (error) return dbFail(error);
   refresh();
-  return { ok: true, message: "Profile saved." };
+  return { ok: true, message: "Perfil guardado." };
 }
 
 const changePasswordSchema = z
-  .object({ current: z.string().min(1, "Enter your current password"), password: passwordSchema, confirm: z.string() })
-  .refine((v) => v.password === v.confirm, { path: ["confirm"], message: "Passwords don't match" });
+  .object({ current: z.string().min(1, "Introduce tu contraseña actual"), password: passwordSchema, confirm: z.string() })
+  .refine((v) => v.password === v.confirm, { path: ["confirm"], message: "Las contraseñas no coinciden" });
 
 export async function changePassword(input: z.infer<typeof changePasswordSchema>): Promise<ActionResult> {
   const parsed = changePasswordSchema.safeParse(input);
-  if (!parsed.success) return fail("Please check the highlighted fields.", z.flattenError(parsed.error).fieldErrors);
+  if (!parsed.success) return fail("Revisa los campos marcados.", z.flattenError(parsed.error).fieldErrors);
   const profile = await getCurrentProfile();
-  if (!profile) return fail("Please sign in.");
+  if (!profile) return fail("Inicia sesión para continuar.");
   const supabase = await createClient();
   const { error: verifyError } = await supabase.auth.signInWithPassword({ email: profile.email, password: parsed.data.current });
-  if (verifyError) return fail("Your current password is incorrect.", { current: ["Incorrect password"] });
+  if (verifyError) return fail("Tu contraseña actual no es correcta.", { current: ["Contraseña incorrecta"] });
   const { error } = await supabase.auth.updateUser({ password: parsed.data.password });
-  if (error) return fail(error.code === "same_password" ? "Choose a different password." : error.message);
-  return { ok: true, message: "Password updated." };
+  if (error) return fail(error.code === "same_password" ? "Elige una contraseña diferente." : "No pudimos actualizar la contraseña. Inténtalo de nuevo.");
+  return { ok: true, message: "Contraseña actualizada." };
 }

@@ -17,7 +17,7 @@ import {
   type SignInInput,
   type SignUpInput,
 } from "@/lib/validation/auth";
-import { z } from "zod";
+import { z } from "@/lib/validation/zod";
 
 async function origin() {
   const h = await headers();
@@ -28,7 +28,7 @@ async function origin() {
 
 export async function signIn(input: SignInInput): Promise<ActionResult> {
   const parsed = signInSchema.safeParse(input);
-  if (!parsed.success) return fail("Please check the highlighted fields.", z.flattenError(parsed.error).fieldErrors);
+  if (!parsed.success) return fail("Revisa los campos marcados.", z.flattenError(parsed.error).fieldErrors);
 
   const supabase = await createClient();
   const { data, error } = await supabase.auth.signInWithPassword({
@@ -38,17 +38,17 @@ export async function signIn(input: SignInInput): Promise<ActionResult> {
   if (error || !data.user) {
     return fail(
       error?.code === "email_not_confirmed"
-        ? "Please confirm your email address first — check your inbox."
+        ? "Primero confirma tu correo electrónico: revisa tu bandeja de entrada."
         : error?.code === "user_banned"
-          ? "This account has been deactivated. Contact support if you think this is a mistake."
-          : "Incorrect email or password.",
+          ? "Esta cuenta ha sido desactivada. Contacta con soporte si crees que es un error."
+          : "Correo o contraseña incorrectos.",
     );
   }
 
   const { data: profile } = await supabase.from("profiles").select("role, is_active").eq("id", data.user.id).single();
   if (!profile?.is_active) {
     await supabase.auth.signOut();
-    return fail("This account has been deactivated. Contact support if you think this is a mistake.");
+    return fail("Esta cuenta ha sido desactivada. Contacta con soporte si crees que es un error.");
   }
 
   redirect(safeRedirectPath(parsed.data.next, homeFor(profile)));
@@ -56,14 +56,14 @@ export async function signIn(input: SignInInput): Promise<ActionResult> {
 
 export async function signUp(input: SignUpInput): Promise<ActionResult<{ needsConfirmation: boolean }>> {
   const parsed = signUpSchema.safeParse(input);
-  if (!parsed.success) return fail("Please check the highlighted fields.", z.flattenError(parsed.error).fieldErrors);
+  if (!parsed.success) return fail("Revisa los campos marcados.", z.flattenError(parsed.error).fieldErrors);
   const { email, password, fullName, accountType, timezone, next } = parsed.data;
 
   const supabase = await createClient();
   if (accountType === "business") {
     const { data: settings } = await supabase.from("platform_settings").select("allow_business_signup").single();
     if (settings && !settings.allow_business_signup) {
-      return fail("Business registrations are currently closed. You can still create a customer account.");
+      return fail("El registro de negocios está cerrado por ahora. Aún puedes crear una cuenta de cliente.");
     }
   }
 
@@ -80,11 +80,14 @@ export async function signUp(input: SignUpInput): Promise<ActionResult<{ needsCo
 
   if (error) {
     if (error.code === "user_already_exists" || error.message.toLowerCase().includes("already registered")) {
-      return fail("An account with this email already exists. Try signing in.", { email: ["Already registered"] });
+      return fail("Ya existe una cuenta con este correo. Prueba a iniciar sesión.", { email: ["Ya está registrado"] });
     }
-    if (error.code === "weak_password") return fail(error.message, { password: [error.message] });
+    if (error.code === "weak_password") {
+      const msg = "Esa contraseña es demasiado débil. Elige una más segura.";
+      return fail(msg, { password: [msg] });
+    }
     console.error("[auth.signUp]", error.code, error.message);
-    return fail("We couldn't create your account. Please try again.");
+    return fail("No pudimos crear tu cuenta. Inténtalo de nuevo.");
   }
 
   // With email confirmation enabled no session is returned yet.
@@ -94,28 +97,32 @@ export async function signUp(input: SignUpInput): Promise<ActionResult<{ needsCo
 
 export async function requestPasswordReset(input: ForgotPasswordInput): Promise<ActionResult> {
   const parsed = forgotPasswordSchema.safeParse(input);
-  if (!parsed.success) return fail("Enter a valid email address.", z.flattenError(parsed.error).fieldErrors);
+  if (!parsed.success) return fail("Introduce un correo electrónico válido.", z.flattenError(parsed.error).fieldErrors);
   const supabase = await createClient();
   const { error } = await supabase.auth.resetPasswordForEmail(parsed.data.email, {
     redirectTo: `${await origin()}/auth/callback?next=/reset-password`,
   });
   if (error && error.status !== 429) console.error("[auth.reset]", error.code, error.message);
-  if (error?.status === 429) return fail("Too many requests. Please wait a minute and try again.");
+  if (error?.status === 429) return fail("Demasiados intentos. Espera un minuto y vuelve a intentarlo.");
   // Always succeed so the response does not reveal which emails are registered.
-  return { ok: true, message: "If an account exists for that email, a reset link is on its way." };
+  return { ok: true, message: "Si existe una cuenta con ese correo, te enviamos un enlace para restablecer la contraseña." };
 }
 
 export async function updatePassword(input: ResetPasswordInput): Promise<ActionResult> {
   const parsed = resetPasswordSchema.safeParse(input);
-  if (!parsed.success) return fail("Please check the highlighted fields.", z.flattenError(parsed.error).fieldErrors);
+  if (!parsed.success) return fail("Revisa los campos marcados.", z.flattenError(parsed.error).fieldErrors);
   const supabase = await createClient();
   const { data: claims } = await supabase.auth.getClaims();
-  if (!claims?.claims?.sub) return fail("Your reset link has expired. Please request a new one.");
+  if (!claims?.claims?.sub) return fail("Tu enlace ha caducado. Solicita uno nuevo.");
   const { error } = await supabase.auth.updateUser({ password: parsed.data.password });
   if (error) {
-    return fail(error.code === "same_password" ? "Choose a password you haven't used before." : error.message);
+    return fail(error.code === "same_password"
+        ? "Elige una contraseña que no hayas usado antes."
+        : error.code === "weak_password"
+          ? "Esa contraseña es demasiado débil. Elige una más segura."
+          : "No pudimos actualizar la contraseña. Inténtalo de nuevo.");
   }
-  return { ok: true, message: "Your password has been updated." };
+  return { ok: true, message: "Tu contraseña se actualizó." };
 }
 
 export async function signOut() {

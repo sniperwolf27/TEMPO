@@ -6,7 +6,7 @@ import { HeaderAccount, HeaderAccountSkeleton } from "./header-account";
 import { DashboardMobileMenu } from "./dashboard-mobile-menu";
 import { MobileTabBar, SidebarNav, type Area } from "./sidebar-nav";
 
-const AREA_LABEL: Record<Area, string> = { account: "My account", business: "Business", admin: "Platform admin" };
+const AREA_LABEL: Record<Area, string> = { account: "Mi cuenta", business: "Negocio", admin: "Administración" };
 
 /**
  * Shared chrome for the three dashboards. The shell itself is static; only
@@ -32,7 +32,7 @@ export function DashboardShell({
         <SidebarNav area={area} />
         <div className="mt-auto px-2 pt-4">
           <Link href="/businesses" className="inline-flex items-center gap-1 text-subhead text-secondary-foreground hover:text-foreground">
-            Browse businesses <ArrowUpRight className="size-3.5" />
+            Explorar negocios <ArrowUpRight className="size-3.5" />
           </Link>
         </div>
       </aside>

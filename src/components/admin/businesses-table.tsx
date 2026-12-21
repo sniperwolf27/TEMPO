@@ -39,7 +39,7 @@ const ACTIONS: Record<BusinessStatus, BusinessStatus[]> = {
   suspended: ["active", "deactivated"],
   deactivated: ["active"],
 };
-const LABEL: Record<BusinessStatus, string> = { active: "Activate", pending: "Move to review", suspended: "Suspend", deactivated: "Deactivate" };
+const LABEL: Record<BusinessStatus, string> = { active: "Activar", pending: "Enviar a revisión", suspended: "Suspender", deactivated: "Desactivar" };
 
 export function BusinessesTable({ rows, focusId }: { rows: AdminBusiness[]; focusId: string | null }) {
   const router = useRouter();
@@ -48,7 +48,7 @@ export function BusinessesTable({ rows, focusId }: { rows: AdminBusiness[]; focu
   const [change, setChange] = useState<{ business: AdminBusiness; status: BusinessStatus } | null>(null);
   const [detailId, setDetailId] = useState<string | null>(focusId);
   const detail = rows.find((r) => r.id === detailId) ?? null;
-  const date = (iso: string) => new Date(iso).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
+  const date = (iso: string) => new Date(iso).toLocaleDateString("es-MX", { month: "short", day: "numeric", year: "numeric" });
 
   const closeDetail = () => {
     setDetailId(null);
@@ -62,7 +62,7 @@ export function BusinessesTable({ rows, focusId }: { rows: AdminBusiness[]; focu
   const menu = (b: AdminBusiness) => (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <Button variant="ghost" size="icon-sm" aria-label={`Actions for ${b.name}`} onClick={(e) => e.stopPropagation()}><MoreHorizontal /></Button>
+        <Button variant="ghost" size="icon-sm" aria-label={`Acciones para ${b.name}`} onClick={(e) => e.stopPropagation()}><MoreHorizontal /></Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" onClick={(e) => e.stopPropagation()}>
         {ACTIONS[b.status].map((s) => (
@@ -72,7 +72,7 @@ export function BusinessesTable({ rows, focusId }: { rows: AdminBusiness[]; focu
         ))}
         <DropdownMenuSeparator />
         <DropdownMenuItem asChild>
-          <Link href={`/b/${b.slug}`} target="_blank"><ExternalLink /> View public page</Link>
+          <Link href={`/b/${b.slug}`} target="_blank"><ExternalLink /> Ver página pública</Link>
         </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>
@@ -84,12 +84,12 @@ export function BusinessesTable({ rows, focusId }: { rows: AdminBusiness[]; focu
         <table className="w-full text-callout">
           <thead className="hidden bg-surface-sunken text-left text-footnote text-muted-foreground md:table-header-group">
             <tr>
-              <th className="px-5 py-3 font-medium">Business</th>
-              <th className="px-3 py-3 font-medium">Owner</th>
-              <th className="hidden px-3 py-3 text-right font-medium lg:table-cell">Upcoming</th>
-              <th className="hidden px-3 py-3 font-medium lg:table-cell">Joined</th>
-              <th className="px-3 py-3 font-medium">Status</th>
-              <th className="w-12 px-3 py-3"><span className="sr-only">Actions</span></th>
+              <th className="px-5 py-3 font-medium">Negocio</th>
+              <th className="px-3 py-3 font-medium">Dueño</th>
+              <th className="hidden px-3 py-3 text-right font-medium lg:table-cell">Próximas</th>
+              <th className="hidden px-3 py-3 font-medium lg:table-cell">Alta</th>
+              <th className="px-3 py-3 font-medium">Estado</th>
+              <th className="w-12 px-3 py-3"><span className="sr-only">Acciones</span></th>
             </tr>
           </thead>
           <tbody>
@@ -106,7 +106,7 @@ export function BusinessesTable({ rows, focusId }: { rows: AdminBusiness[]; focu
                     <BusinessLogo name={b.name} src={b.logo_url} size="sm" className="size-9 rounded-xl" />
                     <div className="min-w-0">
                       <div className="truncate font-medium">{b.name}</div>
-                      <div className="truncate text-footnote text-muted-foreground">{b.category?.name ?? "Uncategorized"}{b.city ? ` · ${b.city}` : ""}</div>
+                      <div className="truncate text-footnote text-muted-foreground">{b.category?.name ?? "Sin categoría"}{b.city ? ` · ${b.city}` : ""}</div>
                     </div>
                   </div>
                 </td>
@@ -139,9 +139,9 @@ export function BusinessesTable({ rows, focusId }: { rows: AdminBusiness[]; focu
               </SheetHeader>
               <div className="flex-1 overflow-y-auto px-6 py-5">
                 <Badge tone={BUSINESS_STATUS[detail.status].tone} dot>{BUSINESS_STATUS[detail.status].label}</Badge>
-                {detail.status_reason && <p className="mt-2 rounded-xl bg-fill/50 px-3 py-2 text-subhead">Reason: {detail.status_reason}</p>}
+                {detail.status_reason && <p className="mt-2 rounded-xl bg-fill/50 px-3 py-2 text-subhead">Motivo: {detail.status_reason}</p>}
                 <dl className="mt-5 grid grid-cols-3 gap-2">
-                  {[["Services", detail.services], ["Team", detail.employees], ["Upcoming", detail.upcoming]].map(([k, v]) => (
+                  {[["Servicios", detail.services], ["Equipo", detail.employees], ["Próximas", detail.upcoming]].map(([k, v]) => (
                     <div key={k} className="rounded-xl bg-fill/50 px-3 py-2.5">
                       <dt className="text-footnote text-muted-foreground">{k}</dt>
                       <dd className="text-headline tabular">{v}</dd>
@@ -150,12 +150,12 @@ export function BusinessesTable({ rows, focusId }: { rows: AdminBusiness[]; focu
                 </dl>
                 <dl className="mt-5 grid gap-3 text-callout">
                   {[
-                    ["Owner", `${detail.owner?.full_name ?? "—"} · ${detail.owner?.email ?? ""}`],
-                    ["Category", detail.category?.name ?? "Uncategorized"],
-                    ["Location", [detail.city, detail.country].filter(Boolean).join(", ") || "—"],
-                    ["Contact", [detail.email, detail.phone].filter(Boolean).join(" · ") || "—"],
-                    ["Time zone", detail.timezone],
-                    ["Joined", date(detail.created_at)],
+                    ["Dueño", `${detail.owner?.full_name ?? "—"} · ${detail.owner?.email ?? ""}`],
+                    ["Categoría", detail.category?.name ?? "Sin categoría"],
+                    ["Ubicación", [detail.city, detail.country].filter(Boolean).join(", ") || "—"],
+                    ["Contacto", [detail.email, detail.phone].filter(Boolean).join(" · ") || "—"],
+                    ["Zona horaria", detail.timezone],
+                    ["Alta", date(detail.created_at)],
                   ].map(([k, v]) => (
                     <div key={k} className="grid grid-cols-[96px_1fr] gap-3">
                       <dt className="text-muted-foreground">{k}</dt>
@@ -175,7 +175,7 @@ export function BusinessesTable({ rows, focusId }: { rows: AdminBusiness[]; focu
                     </Button>
                   ))}
                   <Link href={`/b/${detail.slug}`} target="_blank" className="inline-flex items-center gap-1 px-3 text-subhead text-primary hover:underline">
-                    Public page <ExternalLink className="size-3.5" />
+                    Página pública <ExternalLink className="size-3.5" />
                   </Link>
                 </div>
               </div>

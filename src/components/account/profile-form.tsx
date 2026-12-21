@@ -24,7 +24,7 @@ export function ProfileForm({ userId, email, defaults }: { userId: string; email
     start(async () => {
       const result = await updateProfile(values);
       if (result.ok) {
-        toast.success("Profile saved");
+        toast.success("Perfil guardado");
         form.reset(values);
       } else {
         toast.error(result.error);
@@ -41,20 +41,20 @@ export function ProfileForm({ userId, email, defaults }: { userId: string; email
             control={control}
             name="avatarUrl"
             render={({ field }) => (
-              <ImageUpload bucket="avatars" folder={userId} value={field.value} onChange={(url) => field.onChange(url ?? "")} shape="circle" label="Upload photo" />
+              <ImageUpload bucket="avatars" folder={userId} value={field.value} onChange={(url) => field.onChange(url ?? "")} shape="circle" label="Subir foto" />
             )}
           />
           <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
-            <Field label="Full name" htmlFor="fullName" error={formState.errors.fullName?.message}>
+            <Field label="Nombre completo" htmlFor="fullName" error={formState.errors.fullName?.message}>
               <Input id="fullName" autoComplete="name" {...register("fullName")} />
             </Field>
-            <Field label="Email" htmlFor="email" description="Contact support to change your sign-in email.">
+            <Field label="Correo electrónico" htmlFor="email" description="Contacta con soporte para cambiar tu correo de acceso.">
               <Input id="email" value={email} disabled readOnly />
             </Field>
-            <Field label="Phone" htmlFor="phone" optional error={formState.errors.phone?.message} description="Shared with businesses you book with.">
+            <Field label="Teléfono" htmlFor="phone" optional error={formState.errors.phone?.message} description="Se comparte con los negocios en los que reservas.">
               <Input id="phone" type="tel" autoComplete="tel" {...register("phone")} />
             </Field>
-            <Field label="Time zone" htmlFor="timezone" error={formState.errors.timezone?.message}>
+            <Field label="Zona horaria" htmlFor="timezone" error={formState.errors.timezone?.message}>
               <NativeSelect id="timezone" {...register("timezone")}>
                 {zones.map((z) => (
                   <option key={z} value={z}>{z.replace(/_/g, " ")}</option>
@@ -65,7 +65,7 @@ export function ProfileForm({ userId, email, defaults }: { userId: string; email
         </CardContent>
         <CardFooter>
           <Button type="submit" loading={pending} disabled={!formState.isDirty}>
-            Save changes
+            Guardar cambios
           </Button>
         </CardFooter>
       </Card>

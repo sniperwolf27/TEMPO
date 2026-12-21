@@ -11,7 +11,7 @@ export function RangePicker({ range, basePath, params = {} }: { range: DateRange
   };
   return (
     <Segmented
-      ariaLabel="Date range"
+      ariaLabel="Periodo"
       value={range.preset}
       options={RANGE_PRESETS.map((p) => ({ value: p.value, label: p.label, href: href(p.value) }))}
     />

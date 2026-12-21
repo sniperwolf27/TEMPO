@@ -78,20 +78,20 @@ export function CustomersManager({
   return (
     <>
       <PageHeader
-        title="Customers"
-        description={`${pluralize(customers.length, "customer")} · contact details, visit history and private notes.`}
-        actions={canManage && <Button onClick={() => setEditing("new")}><Plus /> Add customer</Button>}
+        title="Clientes"
+        description={`${pluralize(customers.length, "cliente")} · datos de contacto, historial de visitas y notas privadas.`}
+        actions={canManage && <Button onClick={() => setEditing("new")}><Plus /> Añadir cliente</Button>}
       />
       <div className="mb-5 flex flex-col gap-3 sm:flex-row">
         <div className="relative flex-1">
           <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
-          <Input type="search" placeholder="Search name, email or phone" aria-label="Search customers" className="pl-9" value={q} onChange={(e) => { setQ(e.target.value); setLimit(PAGE); }} />
+          <Input type="search" placeholder="Busca por nombre, correo o teléfono" aria-label="Buscar clientes" className="pl-9" value={q} onChange={(e) => { setQ(e.target.value); setLimit(PAGE); }} />
         </div>
-        <NativeSelect aria-label="Sort" className="sm:w-52" value={sort} onChange={(e) => setSort(e.target.value as Sort)}>
-          <option value="recent">Most recent activity</option>
-          <option value="name">Name (A–Z)</option>
-          <option value="visits">Most visits</option>
-          <option value="value">Highest spend</option>
+        <NativeSelect aria-label="Ordenar" className="sm:w-52" value={sort} onChange={(e) => setSort(e.target.value as Sort)}>
+          <option value="recent">Actividad más reciente</option>
+          <option value="name">Nombre (A–Z)</option>
+          <option value="visits">Más visitas</option>
+          <option value="value">Mayor gasto</option>
         </NativeSelect>
       </div>
 
@@ -99,8 +99,8 @@ export function CustomersManager({
         <div className="rounded-2xl border border-border-subtle bg-surface shadow-card">
           <EmptyState
             icon={Users}
-            title={q ? "No matching customers" : "No customers yet"}
-            description={q ? "Try another name, email or phone number." : "Customers are added automatically when they book, or you can add them yourself."}
+            title={q ? "No hay clientes que coincidan" : "Aún no hay clientes"}
+            description={q ? "Prueba con otro nombre, correo o teléfono." : "Los clientes se añaden automáticamente al reservar, o puedes añadirlos tú."}
           />
         </div>
       ) : (
@@ -108,11 +108,11 @@ export function CustomersManager({
           <table className="w-full text-callout">
             <thead className="hidden bg-surface-sunken text-left text-footnote text-muted-foreground md:table-header-group">
               <tr>
-                <th className="px-5 py-3 font-medium">Customer</th>
-                <th className="px-3 py-3 text-right font-medium">Visits</th>
-                <th className="px-3 py-3 font-medium">Last visit</th>
-                <th className="hidden px-3 py-3 font-medium lg:table-cell">Next visit</th>
-                <th className="px-5 py-3 text-right font-medium">Spend</th>
+                <th className="px-5 py-3 font-medium">Cliente</th>
+                <th className="px-3 py-3 text-right font-medium">Visitas</th>
+                <th className="px-3 py-3 font-medium">Última visita</th>
+                <th className="hidden px-3 py-3 font-medium lg:table-cell">Próxima visita</th>
+                <th className="px-5 py-3 text-right font-medium">Gasto</th>
               </tr>
             </thead>
             <tbody>
@@ -130,9 +130,9 @@ export function CustomersManager({
                       <div className="min-w-0">
                         <div className="flex items-center gap-1.5 font-medium">
                           <span className="truncate">{c.full_name}</span>
-                          {c.user_id && <UserCheck className="size-3.5 shrink-0 text-primary" aria-label="Has a Tempo account" />}
+                          {c.user_id && <UserCheck className="size-3.5 shrink-0 text-primary" aria-label="Tiene cuenta en Tempo" />}
                         </div>
-                        <div className="max-w-[240px] truncate text-footnote text-muted-foreground">{c.email ?? c.phone ?? "No contact details"}</div>
+                        <div className="max-w-[240px] truncate text-footnote text-muted-foreground">{c.email ?? c.phone ?? "Sin datos de contacto"}</div>
                       </div>
                     </div>
                   </td>
@@ -140,8 +140,8 @@ export function CustomersManager({
                     {c.completed}
                     {c.no_shows > 0 && <span className="ml-1.5 text-footnote text-destructive">{c.no_shows} no-show</span>}
                   </td>
-                  <td className="hidden px-3 py-3 whitespace-nowrap md:table-cell">{c.last_visit ? formatInZone(c.last_visit, timezone, "MMM d, yyyy") : <span className="text-muted-foreground">—</span>}</td>
-                  <td className="hidden px-3 py-3 whitespace-nowrap lg:table-cell">{c.next_visit ? formatInZone(c.next_visit, timezone, "EEE, MMM d") : <span className="text-muted-foreground">—</span>}</td>
+                  <td className="hidden px-3 py-3 whitespace-nowrap md:table-cell">{c.last_visit ? formatInZone(c.last_visit, timezone, "d MMM yyyy") : <span className="text-muted-foreground">—</span>}</td>
+                  <td className="hidden px-3 py-3 whitespace-nowrap lg:table-cell">{c.next_visit ? formatInZone(c.next_visit, timezone, "EEE d MMM") : <span className="text-muted-foreground">—</span>}</td>
                   <td className="px-5 py-3 text-right tabular">
                     <span className="hidden md:inline">{formatMoney(c.lifetime_cents, currency)}</span>
                     <ChevronRight className="inline size-4 text-muted-foreground md:hidden" />
@@ -152,7 +152,7 @@ export function CustomersManager({
           </table>
           {filtered.length > limit && (
             <div className="border-t border-border-subtle p-3 text-center">
-              <Button variant="ghost" onClick={() => setLimit((l) => l + PAGE)}>Show more ({filtered.length - limit} remaining)</Button>
+              <Button variant="ghost" onClick={() => setLimit((l) => l + PAGE)}>Mostrar más ({filtered.length - limit} restantes)</Button>
             </div>
           )}
         </div>
@@ -231,7 +231,7 @@ function CustomerSheet({
         phone: customer.phone ?? "",
         notes,
       });
-      if (result.ok) toast.success("Notes saved");
+      if (result.ok) toast.success("Notas guardadas");
       else toast.error(result.error);
     });
 
@@ -247,8 +247,8 @@ function CustomerSheet({
                 <div className="min-w-0">
                   <SheetTitle className="truncate">{c.full_name}</SheetTitle>
                   <SheetDescription>
-                    Customer since {formatInZone(c.created_at, timezone, "MMMM yyyy")}
-                    {c.user_id && " · Tempo account"}
+                    Cliente desde {formatInZone(c.created_at, timezone, "MMMM 'de' yyyy")}
+                    {c.user_id && " · Cuenta de Tempo"}
                   </SheetDescription>
                 </div>
               </div>
@@ -257,13 +257,13 @@ function CustomerSheet({
               <div className="flex flex-wrap gap-2">
                 {c.phone && <a href={`tel:${c.phone}`} className="inline-flex items-center gap-1.5 rounded-full bg-fill px-3 py-1.5 text-subhead hover:bg-fill-hover"><Phone className="size-3.5" /> {c.phone}</a>}
                 {c.email && <a href={`mailto:${c.email}`} className="inline-flex max-w-full items-center gap-1.5 truncate rounded-full bg-fill px-3 py-1.5 text-subhead hover:bg-fill-hover"><Mail className="size-3.5" /> {c.email}</a>}
-                {canManage && <Button variant="ghost" size="sm" onClick={onEdit}><Pencil /> Edit</Button>}
+                {canManage && <Button variant="ghost" size="sm" onClick={onEdit}><Pencil /> Editar</Button>}
               </div>
               <dl className="mt-5 grid grid-cols-3 gap-2">
                 {[
-                  ["Visits", String(c.completed)],
-                  ["No-shows", String(c.no_shows)],
-                  ["Spend", formatMoney(c.lifetime_cents, currency, { compact: true })],
+                  ["Visitas", String(c.completed)],
+                  ["Ausencias", String(c.no_shows)],
+                  ["Gasto", formatMoney(c.lifetime_cents, currency, { compact: true })],
                 ].map(([k, v]) => (
                   <div key={k} className="rounded-xl bg-fill/50 px-3 py-2.5">
                     <dt className="text-footnote text-muted-foreground">{k}</dt>
@@ -271,19 +271,19 @@ function CustomerSheet({
                   </div>
                 ))}
               </dl>
-              <Field label="Private notes" htmlFor="customer-notes" className="mt-6" description="Only your team can see these notes.">
-                <Textarea id="customer-notes" rows={4} value={notes} onChange={(e) => setNotes(e.target.value)} readOnly={!canManage} maxLength={4000} placeholder={canManage ? "Preferences, allergies, anything useful for next time…" : "No notes"} />
+              <Field label="Notas privadas" htmlFor="customer-notes" className="mt-6" description="Solo tu equipo puede ver estas notas.">
+                <Textarea id="customer-notes" rows={4} value={notes} onChange={(e) => setNotes(e.target.value)} readOnly={!canManage} maxLength={4000} placeholder={canManage ? "Preferencias, alergias, cualquier cosa útil para la próxima vez…" : "Sin notas"} />
               </Field>
               {canManage && notes !== (c.notes ?? "") && (
                 <div className="mt-2 flex justify-end">
-                  <Button size="sm" onClick={saveNotes} loading={saving}>Save notes</Button>
+                  <Button size="sm" onClick={saveNotes} loading={saving}>Guardar notas</Button>
                 </div>
               )}
-              <h3 className="mt-7 mb-3 text-subhead font-semibold">Appointment history</h3>
+              <h3 className="mt-7 mb-3 text-subhead font-semibold">Historial de citas</h3>
               {history === null ? (
                 <div className="grid gap-2">{[0, 1, 2].map((i) => <Skeleton key={i} className="h-14" />)}</div>
               ) : history.length === 0 ? (
-                <p className="text-subhead text-muted-foreground">No appointments yet.</p>
+                <p className="text-subhead text-muted-foreground">Aún no hay citas.</p>
               ) : (
                 <ul className="divide-y divide-border-subtle rounded-xl border border-border-subtle">
                   {history.map((h) => (
@@ -292,7 +292,7 @@ function CustomerSheet({
                         <div className="min-w-0 flex-1">
                           <div className="truncate text-callout font-medium">{h.service_name}</div>
                           <div className="truncate text-footnote text-muted-foreground">
-                            {formatInZone(h.starts_at, timezone, "MMM d, yyyy · h:mm a")}
+                            {formatInZone(h.starts_at, timezone, "d MMM yyyy · h:mm a")}
                             {h.employee && ` · ${h.employee.full_name}`}
                           </div>
                         </div>
@@ -349,31 +349,31 @@ function CustomerDialog({
     <Dialog open onOpenChange={(o) => !o && onClose()}>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>{customer ? "Edit customer" : "New customer"}</DialogTitle>
+          <DialogTitle>{customer ? "Editar cliente" : "Nuevo cliente"}</DialogTitle>
           <DialogDescription>
-            {linked ? "This customer booked with a Tempo account; changes apply to your records only." : "Add someone who booked by phone or walked in."}
+            {linked ? "Este cliente reservó con una cuenta de Tempo; los cambios solo afectan a tus registros." : "Añade a alguien que reservó por teléfono o llegó sin cita."}
           </DialogDescription>
         </DialogHeader>
         <form onSubmit={onSubmit} className="grid gap-4" noValidate>
           <FormAlert message={error} />
-          <Field label="Full name" htmlFor="cust-name" error={formState.errors.fullName?.message}>
+          <Field label="Nombre completo" htmlFor="cust-name" error={formState.errors.fullName?.message}>
             <Input id="cust-name" {...register("fullName")} autoFocus />
           </Field>
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-            <Field label="Email" htmlFor="cust-email" optional error={formState.errors.email?.message}>
+            <Field label="Correo" htmlFor="cust-email" optional error={formState.errors.email?.message}>
               <Input id="cust-email" type="email" {...register("email")} />
             </Field>
-            <Field label="Phone" htmlFor="cust-phone" optional error={formState.errors.phone?.message}>
+            <Field label="Teléfono" htmlFor="cust-phone" optional error={formState.errors.phone?.message}>
               <Input id="cust-phone" type="tel" {...register("phone")} />
             </Field>
           </div>
-          <Field label="Private notes" htmlFor="cust-notes" optional>
+          <Field label="Notas privadas" htmlFor="cust-notes" optional>
             <Textarea id="cust-notes" rows={3} {...register("notes")} />
           </Field>
-          {linked && <Badge tone="primary" className="justify-self-start"><UserCheck className="size-3" /> Linked to a Tempo account</Badge>}
+          {linked && <Badge tone="primary" className="justify-self-start"><UserCheck className="size-3" /> Vinculado a una cuenta de Tempo</Badge>}
           <DialogFooter>
-            <Button type="button" variant="secondary" onClick={onClose}>Cancel</Button>
-            <Button type="submit" loading={pending}>{customer ? "Save" : "Add customer"}</Button>
+            <Button type="button" variant="secondary" onClick={onClose}>Cancelar</Button>
+            <Button type="submit" loading={pending}>{customer ? "Guardar" : "Añadir cliente"}</Button>
           </DialogFooter>
         </form>
       </DialogContent>

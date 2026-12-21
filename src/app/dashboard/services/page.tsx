@@ -5,7 +5,7 @@ import { PageSkeleton } from "@/components/layout/page-skeleton";
 import { requireBusiness } from "@/lib/auth";
 import { getStaffEmployees, getStaffServices } from "@/lib/queries/business";
 
-export const metadata: Metadata = { title: "Services" };
+export const metadata: Metadata = { title: "Servicios" };
 
 export default function ServicesPage() {
   return (

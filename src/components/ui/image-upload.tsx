@@ -22,7 +22,7 @@ export function ImageUpload({
   onChange,
   shape = "rounded",
   className,
-  label = "Upload image",
+  label = "Subir imagen",
   aspect = "square",
 }: {
   bucket: "avatars" | "business-media";
@@ -38,7 +38,7 @@ export function ImageUpload({
   const [uploading, setUploading] = useState(false);
 
   const upload = async (file: File) => {
-    if (!TYPES.includes(file.type)) return toast.error("Please choose a JPEG, PNG, WebP or AVIF image.");
+    if (!TYPES.includes(file.type)) return toast.error("Elige una imagen JPEG, PNG, WebP o AVIF.");
     if (file.size > MAX_BYTES[bucket]) return toast.error(`Images must be under ${MAX_BYTES[bucket] / 1024 / 1024} MB.`);
     setUploading(true);
     try {
@@ -51,7 +51,7 @@ export function ImageUpload({
       onChange(data.publicUrl);
     } catch (e) {
       console.error(e);
-      toast.error("Upload failed. Please try again.");
+      toast.error("No se pudo subir la imagen. Inténtalo de nuevo.");
     } finally {
       setUploading(false);
       if (input.current) input.current.value = "";
@@ -84,14 +84,14 @@ export function ImageUpload({
       </button>
       <div className="flex flex-col items-start gap-1">
         <Button type="button" size="sm" variant="secondary" onClick={() => input.current?.click()} disabled={uploading}>
-          {value ? "Replace" : label}
+          {value ? "Reemplazar" : label}
         </Button>
         {value && (
           <Button type="button" size="sm" variant="destructive-ghost" onClick={() => onChange(null)}>
-            <Trash2 /> Remove
+            <Trash2 /> Quitar
           </Button>
         )}
-        <span className="text-footnote text-muted-foreground">JPEG, PNG or WebP, up to {MAX_BYTES[bucket] / 1024 / 1024} MB</span>
+        <span className="text-footnote text-muted-foreground">JPEG, PNG o WebP, hasta {MAX_BYTES[bucket] / 1024 / 1024} MB</span>
       </div>
       <input
         ref={input}

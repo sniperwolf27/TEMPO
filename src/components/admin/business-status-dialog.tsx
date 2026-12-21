@@ -11,10 +11,10 @@ import { Field } from "@/components/ui/label";
 import type { BusinessStatus } from "@/lib/constants";
 
 const COPY: Record<BusinessStatus, { title: string; body: string; cta: string; destructive?: boolean }> = {
-  active: { title: "Activate", body: "The business becomes visible in search and can take bookings.", cta: "Activate business" },
-  pending: { title: "Move back to review", body: "The business is hidden from customers until approved.", cta: "Move to review" },
-  suspended: { title: "Suspend", body: "The booking page is hidden and new bookings are blocked. Existing data is kept. The owner sees your reason.", cta: "Suspend business", destructive: true },
-  deactivated: { title: "Deactivate", body: "Use for businesses that closed or asked to leave. The page goes offline; data is kept.", cta: "Deactivate business", destructive: true },
+  active: { title: "Activar", body: "El negocio aparece en las búsquedas y puede recibir reservas.", cta: "Activar negocio" },
+  pending: { title: "Devolver a revisión", body: "El negocio queda oculto para los clientes hasta que se apruebe.", cta: "Enviar a revisión" },
+  suspended: { title: "Suspender", body: "La página de reservas se oculta y se bloquean las nuevas reservas. Se conservan los datos. El dueño verá tu motivo.", cta: "Suspender negocio", destructive: true },
+  deactivated: { title: "Desactivar", body: "Para negocios que cerraron o pidieron darse de baja. La página deja de estar en línea; se conservan los datos.", cta: "Desactivar negocio", destructive: true },
 };
 
 export function BusinessStatusDialog({
@@ -53,11 +53,11 @@ export function BusinessStatusDialog({
               <DialogTitle>{copy.title} {business.name}?</DialogTitle>
               <DialogDescription>{copy.body}</DialogDescription>
             </DialogHeader>
-            <Field label="Reason" htmlFor="status-reason" optional={!needsReason} error={error ?? undefined} description="Shared with the business owner.">
+            <Field label="Motivo" htmlFor="status-reason" optional={!needsReason} error={error ?? undefined} description="Se comparte con el dueño del negocio.">
               <Textarea id="status-reason" rows={3} value={reason} onChange={(e) => setReason(e.target.value)} maxLength={500} />
             </Field>
             <DialogFooter>
-              <Button variant="secondary" onClick={() => onOpenChange(false)}>Cancel</Button>
+              <Button variant="secondary" onClick={() => onOpenChange(false)}>Cancelar</Button>
               <Button variant={copy.destructive ? "destructive" : "primary"} loading={pending} onClick={submit}>{copy.cta}</Button>
             </DialogFooter>
           </>
@@ -78,12 +78,12 @@ export function ApproveButton({ businessId }: { businessId: string }) {
       onClick={() =>
         start(async () => {
           const r = await setBusinessStatus({ businessId, status: "active" });
-          if (r.ok) toast.success("Business approved", { description: "The owner has been notified." });
+          if (r.ok) toast.success("Negocio aprobado", { description: "Se avisó al dueño." });
           else toast.error(r.error);
         })
       }
     >
-      <Check /> Approve
+      <Check /> Aprobar
     </Button>
   );
 }

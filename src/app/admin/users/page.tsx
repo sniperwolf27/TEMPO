@@ -10,13 +10,13 @@ import { Pagination } from "@/components/ui/pagination";
 import { requireAdmin } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 
-export const metadata: Metadata = { title: "Users · Admin" };
+export const metadata: Metadata = { title: "Usuarios · Admin" };
 const PAGE_SIZE = 30;
 
 export default function AdminUsersPage(props: PageProps<"/admin/users">) {
   return (
     <div className="animate-fade-in">
-      <PageHeader title="Users" description="Everyone with a Tempo account." />
+      <PageHeader title="Usuarios" description="Todas las personas con cuenta en Tempo." />
       <Suspense fallback={<PageSkeleton variant="list" />}>
         <UsersList {...props} />
       </Suspense>
@@ -68,13 +68,13 @@ async function UsersList({ searchParams }: PageProps<"/admin/users">) {
   return (
     <>
       <div className="mb-5 grid grid-cols-1 gap-3 sm:grid-cols-[1fr_auto_auto]">
-        <SearchFilter placeholder="Search name or email" />
-        <SelectFilter param="role" label="Role" allLabel="All roles" options={[{ value: "customer", label: "Customers" }, { value: "business_owner", label: "Business owners" }, { value: "admin", label: "Admins" }]} />
-        <SelectFilter param="status" label="Status" allLabel="Any status" options={[{ value: "active", label: "Active" }, { value: "inactive", label: "Deactivated" }]} />
+        <SearchFilter placeholder="Busca por nombre o correo" />
+        <SelectFilter param="role" label="Rol" allLabel="Todos los roles" options={[{ value: "customer", label: "Clientes" }, { value: "business_owner", label: "Dueños de negocio" }, { value: "admin", label: "Administradores" }]} />
+        <SelectFilter param="status" label="Estado" allLabel="Cualquier estado" options={[{ value: "active", label: "Activos" }, { value: "inactive", label: "Desactivados" }]} />
       </div>
       {rows.length === 0 ? (
         <div className="rounded-2xl border border-border-subtle bg-surface shadow-card">
-          <EmptyState icon={Users} title="No users found" description="Try a different search or filter." />
+          <EmptyState icon={Users} title="No se encontraron usuarios" description="Prueba con otra búsqueda o filtro." />
         </div>
       ) : (
         <UsersTable key={focusId ?? "list"} rows={rows} currentUserId={me.id} focusId={focusId} />

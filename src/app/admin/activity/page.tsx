@@ -9,20 +9,20 @@ import { Segmented } from "@/components/ui/segmented";
 import { requireAdmin } from "@/lib/auth";
 import { getAuditLog } from "@/lib/queries/admin";
 
-export const metadata: Metadata = { title: "Activity · Admin" };
+export const metadata: Metadata = { title: "Actividad · Admin" };
 
 const TYPES = [
-  { value: "all", label: "All" },
-  { value: "business", label: "Businesses" },
-  { value: "user", label: "Users" },
-  { value: "category", label: "Categories" },
-  { value: "platform", label: "Settings" },
+  { value: "all", label: "Todo" },
+  { value: "business", label: "Negocios" },
+  { value: "user", label: "Usuarios" },
+  { value: "category", label: "Categorías" },
+  { value: "platform", label: "Configuración" },
 ];
 
 export default function AdminActivityPage(props: PageProps<"/admin/activity">) {
   return (
     <div className="animate-fade-in">
-      <PageHeader title="Activity" description="An audit trail of sign-ups, approvals, role changes and settings updates." />
+      <PageHeader title="Actividad" description="Registro de altas, aprobaciones, cambios de rol y de configuración." />
       <Suspense fallback={<PageSkeleton variant="list" />}>
         <Activity {...props} />
       </Suspense>
@@ -39,15 +39,15 @@ async function Activity({ searchParams }: PageProps<"/admin/activity">) {
   const entries = await getAuditLog({ limit: PAGE, before, type: type === "all" ? undefined : type });
   return (
     <>
-      <Segmented ariaLabel="Filter" className="mb-5" value={type} options={TYPES.map((t) => ({ ...t, href: `/admin/activity?type=${t.value}` }))} />
+      <Segmented ariaLabel="Filtro" className="mb-5" value={type} options={TYPES.map((t) => ({ ...t, href: `/admin/activity?type=${t.value}` }))} />
       <div className="overflow-hidden rounded-2xl border border-border-subtle bg-surface shadow-card">
-        <ActivityFeed entries={entries} empty="No activity recorded for this filter." />
+        <ActivityFeed entries={entries} empty="No hay actividad registrada con este filtro." />
       </div>
       <div className="mt-4 flex justify-between">
-        {before ? <Link href={`/admin/activity?type=${type}`} className={buttonVariants({ variant: "secondary", size: "sm" })}>Newest</Link> : <span />}
+        {before ? <Link href={`/admin/activity?type=${type}`} className={buttonVariants({ variant: "secondary", size: "sm" })}>Más reciente</Link> : <span />}
         {entries.length === PAGE && (
           <Link href={`/admin/activity?type=${type}&before=${encodeURIComponent(entries[entries.length - 1].created_at)}`} className={buttonVariants({ variant: "secondary", size: "sm" })}>
-            Older
+            Anterior
           </Link>
         )}
       </div>

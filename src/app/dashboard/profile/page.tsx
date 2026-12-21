@@ -6,12 +6,12 @@ import { PageHeader } from "@/components/ui/page-header";
 import { requireBusiness } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 
-export const metadata: Metadata = { title: "Business profile" };
+export const metadata: Metadata = { title: "Perfil del negocio" };
 
 export default function BusinessProfilePage() {
   return (
     <div className="mx-auto max-w-3xl animate-fade-in">
-      <PageHeader title="Business profile" description="How your business appears to customers on Tempo." />
+      <PageHeader title="Perfil del negocio" description="Cómo ven tu negocio los clientes en Tempo." />
       <Suspense fallback={<PageSkeleton variant="form" />}>
         <Profile />
       </Suspense>

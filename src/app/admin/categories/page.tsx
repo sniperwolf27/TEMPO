@@ -5,7 +5,7 @@ import { PageSkeleton } from "@/components/layout/page-skeleton";
 import { requireAdmin } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 
-export const metadata: Metadata = { title: "Categories · Admin" };
+export const metadata: Metadata = { title: "Categorías · Admin" };
 
 export default function AdminCategoriesPage() {
   return (

@@ -11,7 +11,7 @@ import { PageHeader } from "@/components/ui/page-header";
 import { requireUser } from "@/lib/auth";
 import { getMyAppointments } from "@/lib/queries/account";
 
-export const metadata: Metadata = { title: "My appointments" };
+export const metadata: Metadata = { title: "Mis citas" };
 
 export default function MyAppointmentsPage() {
   return (
@@ -28,18 +28,18 @@ async function MyAppointmentsPageContent() {
   return (
     <>
       <PageHeader
-        title="My appointments"
-        description="Upcoming bookings. Reschedule or cancel within each business's policy."
+        title="Mis citas"
+        description="Tus próximas reservas. Cámbialas o cancélalas según la política de cada negocio."
       />
       {upcoming.length === 0 ? (
         <div className="rounded-2xl border border-border-subtle bg-surface shadow-card">
           <EmptyState
             icon={CalendarDays}
-            title="No upcoming appointments"
-            description="When you book something it will show up here."
+            title="No tienes citas próximas"
+            description="Cuando reserves algo, aparecerá aquí."
             action={
               <Button asChild>
-                <Link href="/businesses">Find a business</Link>
+                <Link href="/businesses">Buscar un negocio</Link>
               </Button>
             }
           />

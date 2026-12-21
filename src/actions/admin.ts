@@ -1,7 +1,7 @@
 "use server";
 
 import { refresh, updateTag } from "next/cache";
-import { z } from "zod";
+import { z } from "@/lib/validation/zod";
 import { getCurrentProfile } from "@/lib/auth";
 import { dbFail, fail, type ActionResult } from "@/lib/errors";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -9,8 +9,8 @@ import { createClient } from "@/lib/supabase/server";
 import { categorySchema, type CategoryInput } from "@/lib/validation/catalog";
 import { businessStatusSchema, platformSettingsSchema, userUpdateSchema, type PlatformSettingsInput } from "@/lib/validation/admin";
 
-const NOT_ADMIN = "Only platform administrators can do that.";
-const invalid = (error: z.ZodError) => fail("Please check the highlighted fields.", z.flattenError(error).fieldErrors);
+const NOT_ADMIN = "Solo los administradores de la plataforma pueden hacer eso.";
+const invalid = (error: z.ZodError) => fail("Revisa los campos marcados.", z.flattenError(error).fieldErrors);
 
 /** Every admin action re-verifies the caller; RLS and guard triggers enforce it again in the database. */
 async function requireAdminActor() {
@@ -24,7 +24,7 @@ export async function setBusinessStatus(input: z.input<typeof businessStatusSche
   if (!(await requireAdminActor())) return fail(NOT_ADMIN);
   const { businessId, status, reason } = parsed.data;
   if ((status === "suspended" || status === "deactivated") && !reason) {
-    return fail("Add a reason; the owner will see it.", { reason: ["Required when suspending or deactivating"] });
+    return fail("Añade un motivo; el dueño lo verá.", { reason: ["Obligatorio al suspender o desactivar"] });
   }
   const supabase = await createClient();
   const { error } = await supabase
@@ -35,8 +35,8 @@ export async function setBusinessStatus(input: z.input<typeof businessStatusSche
   updateTag("catalog");
   updateTag(`business-${businessId}`);
   refresh();
-  const verb = { active: "activated", pending: "moved to review", suspended: "suspended", deactivated: "deactivated" }[status];
-  return { ok: true, message: `Business ${verb}. The owner has been notified.` };
+  const verb = { active: "activado", pending: "enviado a revisión", suspended: "suspendido", deactivated: "desactivado" }[status];
+  return { ok: true, message: `Negocio ${verb}. Se avisó al dueño.` };
 }
 
 export async function updateUser(input: z.input<typeof userUpdateSchema>): Promise<ActionResult> {
@@ -45,7 +45,7 @@ export async function updateUser(input: z.input<typeof userUpdateSchema>): Promi
   const actor = await requireAdminActor();
   if (!actor) return fail(NOT_ADMIN);
   const { userId, role, isActive } = parsed.data;
-  if (userId === actor.id && (role !== "admin" || !isActive)) return fail("You can’t remove your own admin access.");
+  if (userId === actor.id && (role !== "admin" || !isActive)) return fail("No puedes quitarte tu propio acceso de administrador.");
 
   const supabase = await createClient();
   const { error } = await supabase.from("profiles").update({ role, is_active: isActive }).eq("id", userId);
@@ -56,16 +56,16 @@ export async function updateUser(input: z.input<typeof userUpdateSchema>): Promi
   const admin = createAdminClient();
   if (admin) {
     const { error: banError } = await admin.auth.admin.updateUserById(userId, { ban_duration: isActive ? "none" : "876000h" });
-    if (banError) note = " Sign-in could not be blocked at the auth layer; the account is still locked out of the app.";
+    if (banError) note = " No se pudo bloquear el inicio de sesión en Supabase Auth; la cuenta sigue sin acceso a la app.";
   }
   refresh();
-  return { ok: true, message: `User updated.${note}` };
+  return { ok: true, message: `Usuario actualizado.${note}` };
 }
 
 export async function saveCategory(categoryId: string | null, input: CategoryInput): Promise<ActionResult> {
   const parsed = categorySchema.safeParse(input);
   if (!parsed.success) return invalid(parsed.error);
-  if (categoryId && !z.uuid().safeParse(categoryId).success) return fail("Invalid category.");
+  if (categoryId && !z.uuid().safeParse(categoryId).success) return fail("Categoría no válida.");
   if (!(await requireAdminActor())) return fail(NOT_ADMIN);
   const d = parsed.data;
   const row = { name: d.name, slug: d.slug, description: d.description || "", icon: d.icon, sort_order: d.sortOrder, is_active: d.isActive };
@@ -74,32 +74,32 @@ export async function saveCategory(categoryId: string | null, input: CategoryInp
     ? await supabase.from("business_categories").update(row).eq("id", categoryId)
     : await supabase.from("business_categories").insert(row);
   if (error) {
-    if (error.code === "23505") return fail("That slug is already used.", { slug: ["Already used"] });
+    if (error.code === "23505") return fail("Ese identificador ya está en uso.", { slug: ["Ya está en uso"] });
     return dbFail(error);
   }
   updateTag("catalog");
   refresh();
-  return { ok: true, message: categoryId ? "Category updated." : "Category created." };
+  return { ok: true, message: categoryId ? "Categoría actualizada." : "Categoría creada." };
 }
 
 export async function deleteCategory(categoryId: string): Promise<ActionResult> {
-  if (!z.uuid().safeParse(categoryId).success) return fail("Invalid category.");
+  if (!z.uuid().safeParse(categoryId).success) return fail("Categoría no válida.");
   if (!(await requireAdminActor())) return fail(NOT_ADMIN);
   const supabase = await createClient();
   const { count } = await supabase.from("businesses").select("id", { count: "exact", head: true }).eq("category_id", categoryId);
-  if (count) return fail(`${count} business${count === 1 ? " uses" : "es use"} this category. Hide it instead, or move them first.`);
+  if (count) return fail(`${count} ${count === 1 ? "negocio usa" : "negocios usan"} esta categoría. Ocúltala o muévelos primero.`);
   const { error } = await supabase.from("business_categories").delete().eq("id", categoryId);
   if (error) return dbFail(error);
   updateTag("catalog");
   refresh();
-  return { ok: true, message: "Category deleted." };
+  return { ok: true, message: "Categoría eliminada." };
 }
 
 export async function savePlatformSettings(input: PlatformSettingsInput): Promise<ActionResult> {
   const parsed = platformSettingsSchema.safeParse(input);
   if (!parsed.success) return invalid(parsed.error);
   if (!(await requireAdminActor())) return fail(NOT_ADMIN);
-  if (!Intl.supportedValuesOf("timeZone").includes(parsed.data.defaultTimezone)) return fail("Choose a valid time zone.");
+  if (!Intl.supportedValuesOf("timeZone").includes(parsed.data.defaultTimezone)) return fail("Elige una zona horaria válida.");
   const d = parsed.data;
   const supabase = await createClient();
   const { error } = await supabase
@@ -117,5 +117,5 @@ export async function savePlatformSettings(input: PlatformSettingsInput): Promis
   updateTag("catalog");
   updateTag("platform-settings");
   refresh();
-  return { ok: true, message: "Settings saved." };
+  return { ok: true, message: "Configuración guardada." };
 }

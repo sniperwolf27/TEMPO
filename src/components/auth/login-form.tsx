@@ -14,8 +14,8 @@ import { applyFieldErrors } from "@/lib/forms";
 import { signInSchema, type SignInInput } from "@/lib/validation/auth";
 
 const LINK_ERRORS: Record<string, string> = {
-  link_expired: "That link is invalid or has expired. Please try again.",
-  inactive: "This account has been deactivated.",
+  link_expired: "El enlace no es válido o ha caducado. Inténtalo de nuevo.",
+  inactive: "Esta cuenta ha sido desactivada.",
 };
 
 export function LoginForm() {
@@ -40,15 +40,15 @@ export function LoginForm() {
   return (
     <form onSubmit={onSubmit} className="grid gap-4" noValidate>
       <FormAlert message={error} />
-      <Field label="Email" htmlFor="email" error={formState.errors.email?.message}>
+      <Field label="Correo electrónico" htmlFor="email" error={formState.errors.email?.message}>
         <Input id="email" type="email" autoComplete="email" autoFocus aria-invalid={!!formState.errors.email} {...register("email")} />
       </Field>
       <Field
         label={
           <span className="flex w-full items-center justify-between">
-            Password
+            Contraseña
             <Link href="/forgot-password" className="text-footnote font-normal text-primary hover:underline">
-              Forgot password?
+              ¿La olvidaste?
             </Link>
           </span>
         }
@@ -58,7 +58,7 @@ export function LoginForm() {
         <Input id="password" type="password" autoComplete="current-password" aria-invalid={!!formState.errors.password} {...register("password")} />
       </Field>
       <Button type="submit" size="lg" className="mt-2 w-full" loading={pending}>
-        Sign in
+        Iniciar sesión
       </Button>
     </form>
   );

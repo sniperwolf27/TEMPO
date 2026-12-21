@@ -5,9 +5,9 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: { default: "Tempo — Book appointments with the businesses you love", template: "%s · Tempo" },
+  title: { default: "Tempo — Reserva citas en los negocios que te gustan", template: "%s · Tempo" },
   description:
-    "Tempo is a booking platform for barbershops, salons, clinics, studios and every business that runs on appointments.",
+    "Tempo es una plataforma de reservas para barberías, salones, clínicas, estudios y cualquier negocio que trabaje con citas.",
   applicationName: "Tempo",
 };
 
@@ -20,7 +20,7 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="en" suppressHydrationWarning className="h-full">
+    <html lang="es" suppressHydrationWarning className="h-full">
       <body className="min-h-full">
         <ThemeProvider>
           <TooltipProvider>

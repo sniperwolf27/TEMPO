@@ -162,17 +162,17 @@ begin
        or new.is_active is distinct from old.is_active
        or new.email is distinct from old.email
        or new.id is distinct from old.id then
-      raise exception 'You are not allowed to change these profile fields'
+      raise exception 'No puedes cambiar estos datos del perfil'
         using errcode = '42501';
     end if;
   end if;
   if public.is_api_request() and public.is_admin() and old.id = (select auth.uid())
      and (new.role <> 'admin' or not new.is_active) then
-    raise exception 'Administrators cannot demote or deactivate themselves'
+    raise exception 'Los administradores no pueden quitarse el rol ni desactivarse a sí mismos'
       using errcode = '42501';
   end if;
   if not public.is_valid_timezone(new.timezone) then
-    raise exception 'Unknown time zone: %', new.timezone using errcode = '22023';
+    raise exception 'Zona horaria desconocida: %', new.timezone using errcode = '22023';
   end if;
   return new;
 end;
@@ -192,12 +192,12 @@ begin
        or new.status_reason is distinct from old.status_reason
        or new.owner_id is distinct from old.owner_id
        or new.id is distinct from old.id then
-      raise exception 'Only platform administrators can change business status or ownership'
+      raise exception 'Solo los administradores pueden cambiar el estado o el dueño de un negocio'
         using errcode = '42501';
     end if;
   end if;
   if not public.is_valid_timezone(new.timezone) then
-    raise exception 'Unknown time zone: %', new.timezone using errcode = '22023';
+    raise exception 'Zona horaria desconocida: %', new.timezone using errcode = '22023';
   end if;
   new.slug := lower(new.slug);
   return new;
@@ -216,7 +216,7 @@ as $$
 begin
   if not exists (select 1 from public.employees where id = new.employee_id and business_id = new.business_id)
      or not exists (select 1 from public.services where id = new.service_id and business_id = new.business_id) then
-    raise exception 'Employee and service must belong to the same business' using errcode = '23503';
+    raise exception 'El profesional y el servicio deben ser del mismo negocio' using errcode = '23503';
   end if;
   return new;
 end;
@@ -240,6 +240,19 @@ as $$
   where m.business_id = p_business_id and m.user_id is distinct from (select auth.uid());
 $$;
 
+-- Spanish date label for notifications, e.g. "lun 21 dic a las 3:00 PM".
+-- Built by hand so it does not depend on the server's lc_time setting.
+create or replace function public.fecha_es(p_ts timestamptz, p_tz text)
+returns text
+language sql stable
+set search_path = ''
+as $$
+  select (array['dom','lun','mar','mié','jue','vie','sáb'])[extract(dow from p_ts at time zone p_tz)::int + 1]
+      || ' ' || extract(day from p_ts at time zone p_tz)::int
+      || ' ' || (array['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'])[extract(month from p_ts at time zone p_tz)::int]
+      || ' a las ' || to_char(p_ts at time zone p_tz, 'FMHH12:MI AM');
+$$;
+
 create or replace function public.appointment_after_change()
 returns trigger
 language plpgsql security definer
@@ -253,23 +266,23 @@ declare
 begin
   select * into v_business from public.businesses where id = new.business_id;
   select * into v_customer from public.customers where id = new.customer_id;
-  v_when := to_char(new.starts_at at time zone v_business.timezone, 'Dy, Mon FMDD "at" FMHH12:MI AM');
+  v_when := public.fecha_es(new.starts_at, v_business.timezone);
 
   if tg_op = 'INSERT' then
     insert into public.appointment_status_history (appointment_id, business_id, from_status, to_status, changed_by, note)
-    values (new.id, new.business_id, null, new.status, v_actor, 'Appointment created');
+    values (new.id, new.business_id, null, new.status, v_actor, 'Cita creada');
 
     perform public.notify_business_members(
       new.business_id, 'appointment.created',
-      'New booking: ' || new.service_name,
-      v_customer.full_name || ' booked ' || new.service_name || ' for ' || v_when || '.',
+      'Nueva reserva: ' || new.service_name,
+      v_customer.full_name || ' reservó ' || new.service_name || ' para el ' || v_when || '.',
       '/dashboard/appointments?id=' || new.id
     );
     if v_customer.user_id is not null and v_customer.user_id is distinct from v_actor then
       insert into public.notifications (user_id, business_id, type, title, body, link)
       values (v_customer.user_id, new.business_id, 'appointment.created',
-              'New appointment at ' || v_business.name,
-              new.service_name || ' on ' || v_when || '.', '/account/appointments');
+              'Nueva cita en ' || v_business.name,
+              new.service_name || ' el ' || v_when || '.', '/account/appointments');
     end if;
     return new;
   end if;
@@ -289,13 +302,13 @@ begin
         case when new.starts_at is distinct from old.starts_at then 'appointment.rescheduled'
              else 'appointment.' || new.status::text end,
         case
-          when new.starts_at is distinct from old.starts_at then 'Appointment rescheduled'
-          when new.status = 'confirmed' then 'Appointment confirmed'
-          when new.status = 'cancelled' then 'Appointment cancelled'
-          when new.status = 'completed' then 'Thanks for visiting ' || v_business.name
-          when new.status = 'no_show' then 'Missed appointment'
-          else 'Appointment updated' end,
-        new.service_name || ' at ' || v_business.name || ' — ' || v_when || '.',
+          when new.starts_at is distinct from old.starts_at then 'Tu cita cambió de hora'
+          when new.status = 'confirmed' then 'Cita confirmada'
+          when new.status = 'cancelled' then 'Cita cancelada'
+          when new.status = 'completed' then 'Gracias por visitar ' || v_business.name
+          when new.status = 'no_show' then 'Cita perdida'
+          else 'Cita actualizada' end,
+        new.service_name || ' en ' || v_business.name || ' — ' || v_when || '.',
         '/account/appointments'
       );
     end if;
@@ -305,8 +318,9 @@ begin
         new.business_id,
         case when new.starts_at is distinct from old.starts_at then 'appointment.rescheduled'
              else 'appointment.' || new.status::text end,
-        case when new.starts_at is distinct from old.starts_at then 'Booking rescheduled by customer'
-             else 'Booking ' || replace(new.status::text, '_', ' ') || ' by customer' end,
+        case when new.starts_at is distinct from old.starts_at then 'El cliente cambió la hora de su reserva'
+             when new.status = 'cancelled' then 'El cliente canceló su reserva'
+             else 'El cliente actualizó su reserva' end,
         v_customer.full_name || ' — ' || new.service_name || ', ' || v_when || '.',
         '/dashboard/appointments?id=' || new.id
       );

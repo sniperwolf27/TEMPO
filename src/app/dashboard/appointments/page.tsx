@@ -16,7 +16,7 @@ import {
   APPOINTMENT_STATUSES,
   type AppointmentStatus,
 } from "@/lib/constants";
-import { startOfLocalDay, todayInZone } from "@/lib/format";
+import { format, startOfLocalDay, todayInZone } from "@/lib/format";
 import {
   getStaffEmployees,
   getStaffServices,
@@ -24,9 +24,9 @@ import {
   type StaffAppointment,
 } from "@/lib/queries/business";
 import { createClient } from "@/lib/supabase/server";
-import { addDays, format, parseISO } from "date-fns";
+import { addDays, parseISO } from "date-fns";
 
-export const metadata: Metadata = { title: "Appointments" };
+export const metadata: Metadata = { title: "Citas" };
 
 const PAGE_SIZE = 25;
 const WHEN = ["upcoming", "today", "past", "all"] as const;
@@ -138,8 +138,8 @@ async function AppointmentsContent({
   return (
     <div className="animate-fade-in">
       <PageHeader
-        title="Appointments"
-        description="Every booking for your business, with live status."
+        title="Citas"
+        description="Todas las reservas de tu negocio, con su estado al momento."
         actions={
           <NewAppointmentDialog
             businessId={business.id}
@@ -153,22 +153,22 @@ async function AppointmentsContent({
       />
       <div className="mb-5 flex flex-col gap-3 lg:flex-row lg:items-center">
         <Segmented
-          ariaLabel="Time frame"
+          ariaLabel="Periodo"
           value={when}
           className="self-start"
           options={[
-            { value: "upcoming", label: "Upcoming", href: tabHref("upcoming") },
-            { value: "today", label: "Today", href: tabHref("today") },
-            { value: "past", label: "Past", href: tabHref("past") },
-            { value: "all", label: "All", href: tabHref("all") },
+            { value: "upcoming", label: "Próximas", href: tabHref("upcoming") },
+            { value: "today", label: "Hoy", href: tabHref("today") },
+            { value: "past", label: "Pasadas", href: tabHref("past") },
+            { value: "all", label: "Todas", href: tabHref("all") },
           ]}
         />
         <div className="grid grid-cols-1 flex-1 gap-3 sm:grid-cols-[1fr_auto_auto]">
-          <SearchFilter placeholder="Search customer name, email or phone" />
+          <SearchFilter placeholder="Busca por nombre, correo o teléfono del cliente" />
           <SelectFilter
             param="status"
-            label="Status"
-            allLabel="All statuses"
+            label="Estado"
+            allLabel="Todos los estados"
             options={APPOINTMENT_STATUSES.map((s) => ({
               value: s,
               label: APPOINTMENT_STATUS[s].label,
@@ -176,8 +176,8 @@ async function AppointmentsContent({
           />
           <SelectFilter
             param="employee"
-            label="Team member"
-            allLabel="Everyone"
+            label="Miembro del equipo"
+            allLabel="Todo el equipo"
             options={team.map((t) => ({ value: t.id, label: t.full_name }))}
           />
         </div>
@@ -189,15 +189,15 @@ async function AppointmentsContent({
             icon={ClipboardList}
             title={
               q || status || employee
-                ? "No matching appointments"
+                ? "No hay citas que coincidan"
                 : when === "upcoming"
-                  ? "No upcoming appointments"
-                  : "No appointments here yet"
+                  ? "No hay citas próximas"
+                  : "Aún no hay citas aquí"
             }
             description={
               q || status || employee
-                ? "Try a different search or clear the filters."
-                : "New bookings from your booking page appear here automatically."
+                ? "Prueba con otra búsqueda o quita los filtros."
+                : "Las nuevas reservas de tu página aparecen aquí automáticamente."
             }
           />
         </div>

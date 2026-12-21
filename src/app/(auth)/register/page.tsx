@@ -5,18 +5,18 @@ import { AuthCard } from "@/components/auth/auth-card";
 import { RegisterForm } from "@/components/auth/register-form";
 import { Skeleton } from "@/components/ui/skeleton";
 
-export const metadata: Metadata = { title: "Create account" };
+export const metadata: Metadata = { title: "Crear cuenta" };
 
 export default function RegisterPage() {
   return (
     <AuthCard
-      title="Create your account"
-      subtitle="Book in seconds, or bring your business to Tempo."
+      title="Crea tu cuenta"
+      subtitle="Reserva en segundos o trae tu negocio a Tempo."
       footer={
         <>
-          Already have an account?{" "}
+          ¿Ya tienes cuenta?{" "}
           <Link href="/login" className="font-medium text-primary hover:underline">
-            Sign in
+            Inicia sesión
           </Link>
         </>
       }

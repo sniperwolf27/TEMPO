@@ -3,5 +3,5 @@
 import { RouteError } from "@/components/layout/route-error";
 
 export default function ErrorBoundary({ error, retry }: { error: unknown; retry: () => void }) {
-  return <RouteError error={error} retry={retry} homeHref="/" homeLabel="Go home" />;
+  return <RouteError error={error} retry={retry} homeHref="/" homeLabel="Ir al inicio" />;
 }

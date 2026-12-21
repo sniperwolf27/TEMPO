@@ -20,7 +20,7 @@ function hrefFor(e: AuditEntry) {
   return null;
 }
 
-export function ActivityFeed({ entries, empty = "No activity yet." }: { entries: AuditEntry[]; empty?: string }) {
+export function ActivityFeed({ entries, empty = "Aún no hay actividad." }: { entries: AuditEntry[]; empty?: string }) {
   if (entries.length === 0) return <p className="py-6 text-center text-callout text-muted-foreground">{empty}</p>;
   return (
     <ul className="divide-y divide-border-subtle">
@@ -35,7 +35,7 @@ export function ActivityFeed({ entries, empty = "No activity yet." }: { entries:
             <div className="min-w-0 flex-1">
               <div className="truncate text-callout">{e.summary}</div>
               <div className="truncate text-footnote text-muted-foreground">
-                {e.actor && e.action !== "user.signed_up" ? `by ${e.actor.full_name || e.actor.email} · ` : ""}
+                {e.actor && e.action !== "user.signed_up" ? `por ${e.actor.full_name || e.actor.email} · ` : ""}
                 {timeAgo(e.created_at)}
                 {typeof e.details?.reason === "string" && e.details.reason ? ` · “${e.details.reason}”` : ""}
               </div>

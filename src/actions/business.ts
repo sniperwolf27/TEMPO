@@ -3,7 +3,7 @@
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { refresh, updateTag } from "next/cache";
-import { z } from "zod";
+import { z } from "@/lib/validation/zod";
 import { ACTIVE_BUSINESS_COOKIE, assertManager, getCurrentProfile, getMemberships } from "@/lib/auth";
 import { dbFail, fail, type ActionResult } from "@/lib/errors";
 import { env } from "@/lib/env";
@@ -31,7 +31,7 @@ import {
 import { localDateTime, startOfLocalDay } from "@/lib/format";
 
 const uuid = z.uuid();
-const invalid = (error: z.ZodError) => fail("Please check the highlighted fields.", z.flattenError(error).fieldErrors);
+const invalid = (error: z.ZodError) => fail("Revisa los campos marcados.", z.flattenError(error).fieldErrors);
 
 function invalidateCatalog(businessId: string) {
   updateTag("catalog");
@@ -47,7 +47,7 @@ async function requireManagerOf(businessId: string) {
   return assertManager(businessId);
 }
 
-const NOT_ALLOWED = "You don't have permission to manage this business.";
+const NOT_ALLOWED = "No tienes permiso para gestionar este negocio.";
 
 // -----------------------------------------------------------------------------
 // Onboarding & context
@@ -55,9 +55,9 @@ const NOT_ALLOWED = "You don't have permission to manage this business.";
 export async function createBusiness(input: CreateBusinessInput): Promise<ActionResult> {
   const parsed = createBusinessSchema.safeParse(input);
   if (!parsed.success) return invalid(parsed.error);
-  if (!(await getCurrentProfile())) return fail("Please sign in.");
+  if (!(await getCurrentProfile())) return fail("Inicia sesión para continuar.");
   if (!Intl.supportedValuesOf("timeZone").includes(parsed.data.timezone) && parsed.data.timezone !== "UTC") {
-    return fail("Choose a valid time zone.", { timezone: ["Unknown time zone"] });
+    return fail("Elige una zona horaria válida.", { timezone: ["Zona horaria desconocida"] });
   }
   const supabase = await createClient();
   const { data: id, error } = await supabase.rpc("create_business", {
@@ -96,7 +96,7 @@ export async function updateBusinessProfile(
   const parsed = businessProfileSchema.safeParse(input);
   if (!parsed.success) return invalid(parsed.error);
   if (!(await requireManagerOf(businessId))) return fail(NOT_ALLOWED);
-  if (!isBusinessMediaUrl(input.logoUrl, businessId) || !isBusinessMediaUrl(input.coverUrl, businessId)) return fail("Invalid image.");
+  if (!isBusinessMediaUrl(input.logoUrl, businessId) || !isBusinessMediaUrl(input.coverUrl, businessId)) return fail("La imagen no es válida.");
   const d = parsed.data;
   const supabase = await createClient();
   const { error } = await supabase
@@ -122,11 +122,11 @@ export async function updateBusinessProfile(
     })
     .eq("id", businessId);
   if (error) {
-    if (error.code === "23505") return fail("That web address is already taken.", { slug: ["Already taken"] });
+    if (error.code === "23505") return fail("Esa dirección web ya está en uso.", { slug: ["Ya está en uso"] });
     return dbFail(error);
   }
   invalidateCatalog(businessId);
-  return { ok: true, message: "Business profile saved." };
+  return { ok: true, message: "Perfil del negocio guardado." };
 }
 
 export async function saveOpeningHours(businessId: string, input: OpeningHoursInput): Promise<ActionResult> {
@@ -142,7 +142,7 @@ export async function saveOpeningHours(businessId: string, input: OpeningHoursIn
   });
   if (error) return dbFail(error);
   invalidateCatalog(businessId);
-  return { ok: true, message: "Opening hours saved." };
+  return { ok: true, message: "Horario guardado." };
 }
 
 export async function saveBookingSettings(businessId: string, input: BookingSettingsInput): Promise<ActionResult> {
@@ -166,7 +166,7 @@ export async function saveBookingSettings(businessId: string, input: BookingSett
     .eq("business_id", businessId);
   if (error) return dbFail(error);
   invalidateCatalog(businessId);
-  return { ok: true, message: "Booking policies saved." };
+  return { ok: true, message: "Políticas de reserva guardadas." };
 }
 
 export async function createScheduleException(businessId: string, input: ExceptionInput): Promise<ActionResult> {
@@ -185,7 +185,7 @@ export async function createScheduleException(businessId: string, input: Excepti
   };
   const startsAt = d.allDay ? at(d.startDate) : at(d.startDate, d.startTime || undefined);
   const endsAt = d.allDay ? at(nextDay(d.endDate)) : at(d.endDate, d.endTime || undefined);
-  if (endsAt <= startsAt) return fail("The end must be after the start.", { endTime: ["End must be after start"] });
+  if (endsAt <= startsAt) return fail("El fin debe ser posterior al inicio.", { endTime: ["El fin debe ser posterior al inicio"] });
 
   const supabase = await createClient();
   const { error } = await supabase.from("schedule_exceptions").insert({
@@ -198,17 +198,17 @@ export async function createScheduleException(businessId: string, input: Excepti
   });
   if (error) return dbFail(error);
   refresh();
-  return { ok: true, message: "Time blocked." };
+  return { ok: true, message: "Tiempo bloqueado." };
 }
 
 export async function deleteScheduleException(businessId: string, exceptionId: string): Promise<ActionResult> {
-  if (!uuid.safeParse(exceptionId).success) return fail("Invalid request.");
+  if (!uuid.safeParse(exceptionId).success) return fail("Solicitud no válida.");
   if (!(await requireManagerOf(businessId))) return fail(NOT_ALLOWED);
   const supabase = await createClient();
   const { error } = await supabase.from("schedule_exceptions").delete().eq("id", exceptionId).eq("business_id", businessId);
   if (error) return dbFail(error);
   refresh();
-  return { ok: true, message: "Removed." };
+  return { ok: true, message: "Eliminado." };
 }
 
 // -----------------------------------------------------------------------------
@@ -217,7 +217,7 @@ export async function deleteScheduleException(businessId: string, exceptionId: s
 export async function saveService(businessId: string, serviceId: string | null, input: ServiceInput): Promise<ActionResult<{ id: string }>> {
   const parsed = serviceSchema.safeParse(input);
   if (!parsed.success) return invalid(parsed.error);
-  if (serviceId && !uuid.safeParse(serviceId).success) return fail("Invalid service.");
+  if (serviceId && !uuid.safeParse(serviceId).success) return fail("Servicio no válido.");
   if (!(await requireManagerOf(businessId))) return fail(NOT_ALLOWED);
   const d = parsed.data;
   const supabase = await createClient();
@@ -246,11 +246,11 @@ export async function saveService(businessId: string, serviceId: string | null, 
     if (insError) return dbFail(insError);
   }
   invalidateCatalog(businessId);
-  return { ok: true, data: { id: data.id }, message: serviceId ? "Service updated." : "Service created." };
+  return { ok: true, data: { id: data.id }, message: serviceId ? "Servicio actualizado." : "Servicio creado." };
 }
 
 export async function deleteService(businessId: string, serviceId: string): Promise<ActionResult> {
-  if (!uuid.safeParse(serviceId).success) return fail("Invalid service.");
+  if (!uuid.safeParse(serviceId).success) return fail("Servicio no válido.");
   if (!(await requireManagerOf(businessId))) return fail(NOT_ALLOWED);
   const supabase = await createClient();
   const { count } = await supabase.from("appointments").select("id", { count: "exact", head: true }).eq("service_id", serviceId);
@@ -259,12 +259,12 @@ export async function deleteService(businessId: string, serviceId: string): Prom
     const { error } = await supabase.from("services").update({ is_active: false }).eq("id", serviceId).eq("business_id", businessId);
     if (error) return dbFail(error);
     invalidateCatalog(businessId);
-    return { ok: true, message: "This service has bookings, so it was turned off (hidden from customers) instead of deleted to keep its history." };
+    return { ok: true, message: "Este servicio tiene reservas, así que se desactivó (oculto para los clientes) en lugar de eliminarse, para conservar su historial." };
   }
   const { error } = await supabase.from("services").delete().eq("id", serviceId).eq("business_id", businessId);
   if (error) return dbFail(error);
   invalidateCatalog(businessId);
-  return { ok: true, message: "Service deleted." };
+  return { ok: true, message: "Servicio eliminado." };
 }
 
 // -----------------------------------------------------------------------------
@@ -273,9 +273,9 @@ export async function deleteService(businessId: string, serviceId: string): Prom
 export async function saveEmployee(businessId: string, employeeId: string | null, input: EmployeeInput): Promise<ActionResult<{ id: string }>> {
   const parsed = employeeSchema.safeParse(input);
   if (!parsed.success) return invalid(parsed.error);
-  if (employeeId && !uuid.safeParse(employeeId).success) return fail("Invalid team member.");
+  if (employeeId && !uuid.safeParse(employeeId).success) return fail("Miembro del equipo no válido.");
   if (!(await requireManagerOf(businessId))) return fail(NOT_ALLOWED);
-  if (!isBusinessMediaUrl(parsed.data.avatarUrl, businessId)) return fail("Invalid image.");
+  if (!isBusinessMediaUrl(parsed.data.avatarUrl, businessId)) return fail("La imagen no es válida.");
   const d = parsed.data;
   const supabase = await createClient();
   const row = {
@@ -307,11 +307,11 @@ export async function saveEmployee(businessId: string, employeeId: string | null
   });
   if (assignError) return dbFail(assignError);
   invalidateCatalog(businessId);
-  return { ok: true, data: { id: data.id }, message: employeeId ? "Team member updated." : "Team member added." };
+  return { ok: true, data: { id: data.id }, message: employeeId ? "Miembro del equipo actualizado." : "Miembro del equipo añadido." };
 }
 
 export async function deleteEmployee(businessId: string, employeeId: string): Promise<ActionResult> {
-  if (!uuid.safeParse(employeeId).success) return fail("Invalid team member.");
+  if (!uuid.safeParse(employeeId).success) return fail("Miembro del equipo no válido.");
   if (!(await requireManagerOf(businessId))) return fail(NOT_ALLOWED);
   const supabase = await createClient();
   const { count } = await supabase.from("appointments").select("id", { count: "exact", head: true }).eq("employee_id", employeeId);
@@ -322,16 +322,16 @@ export async function deleteEmployee(businessId: string, employeeId: string): Pr
       .eq("employee_id", employeeId)
       .in("status", ["pending", "confirmed"])
       .gte("starts_at", new Date().toISOString());
-    if (upcoming) return fail(`This team member has ${upcoming} upcoming appointments. Reassign or cancel them first.`);
+    if (upcoming) return fail(`Este miembro del equipo tiene ${upcoming} citas próximas. Reasígnalas o cancélalas primero.`);
     const { error } = await supabase.from("employees").update({ is_active: false }).eq("id", employeeId).eq("business_id", businessId);
     if (error) return dbFail(error);
     invalidateCatalog(businessId);
-    return { ok: true, message: "This team member has past bookings, so they were deactivated instead of deleted." };
+    return { ok: true, message: "Este miembro del equipo tiene reservas anteriores, así que se desactivó en lugar de eliminarse." };
   }
   const { error } = await supabase.from("employees").delete().eq("id", employeeId).eq("business_id", businessId);
   if (error) return dbFail(error);
   invalidateCatalog(businessId);
-  return { ok: true, message: "Team member removed." };
+  return { ok: true, message: "Miembro del equipo eliminado." };
 }
 
 // -----------------------------------------------------------------------------
@@ -340,7 +340,7 @@ export async function deleteEmployee(businessId: string, employeeId: string): Pr
 export async function saveCustomer(businessId: string, customerId: string | null, input: CustomerInput): Promise<ActionResult<{ id: string }>> {
   const parsed = customerSchema.safeParse(input);
   if (!parsed.success) return invalid(parsed.error);
-  if (customerId && !uuid.safeParse(customerId).success) return fail("Invalid customer.");
+  if (customerId && !uuid.safeParse(customerId).success) return fail("Cliente no válido.");
   if (!(await requireManagerOf(businessId))) return fail(NOT_ALLOWED);
   const d = parsed.data;
   const supabase = await createClient();
@@ -350,5 +350,5 @@ export async function saveCustomer(businessId: string, customerId: string | null
     : await supabase.from("customers").insert(row).select("id").single();
   if (error) return dbFail(error);
   refresh();
-  return { ok: true, data: { id: data.id }, message: customerId ? "Customer updated." : "Customer added." };
+  return { ok: true, data: { id: data.id }, message: customerId ? "Cliente actualizado." : "Cliente añadido." };
 }

@@ -8,12 +8,12 @@ import { todayInZone } from "@/lib/format";
 import { getScheduleExceptions } from "@/lib/queries/business";
 import { createClient } from "@/lib/supabase/server";
 
-export const metadata: Metadata = { title: "Business settings" };
+export const metadata: Metadata = { title: "Ajustes del negocio" };
 
 export default function BusinessSettingsPage() {
   return (
     <div className="mx-auto max-w-3xl animate-fade-in">
-      <PageHeader title="Settings" description="Opening hours, closures and the rules customers book under." />
+      <PageHeader title="Ajustes" description="Horario, cierres y las reglas con las que reservan tus clientes." />
       <Suspense fallback={<PageSkeleton variant="form" />}>
         <Settings />
       </Suspense>
@@ -32,7 +32,7 @@ async function Settings() {
   return (
     <div className="grid gap-6">
       {!isManager && (
-        <p className="rounded-xl bg-fill/50 px-4 py-3 text-subhead text-secondary-foreground">You have view-only access. Ask the owner or a manager to make changes.</p>
+        <p className="rounded-xl bg-fill/50 px-4 py-3 text-subhead text-secondary-foreground">Tienes acceso de solo lectura. Pide al dueño o a un encargado que haga los cambios.</p>
       )}
       <OpeningHoursForm businessId={business.id} hours={hours ?? []} canManage={isManager} />
       <ClosuresCard

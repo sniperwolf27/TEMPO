@@ -93,8 +93,8 @@ export function NewAppointmentDialog({
         notes,
       });
       if (result.ok) {
-        toast.success("Appointment booked", {
-          description: `${customer.full_name} · ${formatInZone(slot.start, timezone, "EEE, MMM d 'at' h:mm a")}`,
+        toast.success("Cita reservada", {
+          description: `${customer.full_name} · ${formatInZone(slot.start, timezone, "EEE d MMM 'a las' h:mm a")}`,
         });
         setOpen(false);
         reset();
@@ -107,19 +107,19 @@ export function NewAppointmentDialog({
         trigger(() => setOpen(true))
       ) : (
         <Button onClick={() => setOpen(true)}>
-          <Plus /> New appointment
+          <Plus /> Nueva cita
         </Button>
       )}
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent className="sm:max-w-2xl">
           <DialogHeader>
-            <DialogTitle>New appointment</DialogTitle>
+            <DialogTitle>Nueva cita</DialogTitle>
             <DialogDescription>Book on behalf of a customer. Times shown in {timezone.replace(/_/g, " ")}.</DialogDescription>
           </DialogHeader>
           <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
             <div className="grid content-start gap-5">
               <CustomerPicker businessId={businessId} value={customer} onChange={setCustomer} canCreate={canCreateCustomers} />
-              <Field label="Service" htmlFor="new-appt-service">
+              <Field label="Servicio" htmlFor="new-appt-service">
                 <NativeSelect
                   id="new-appt-service"
                   value={serviceId}
@@ -129,7 +129,7 @@ export function NewAppointmentDialog({
                     if (employeeId && !team.find((t) => t.id === employeeId)?.service_ids.includes(e.target.value)) setEmployeeId("");
                   }}
                 >
-                  <option value="">Choose a service…</option>
+                  <option value="">Elige un servicio…</option>
                   {activeServices.map((s) => (
                     <option key={s.id} value={s.id}>
                       {s.name} · {formatDuration(s.duration_minutes)} · {formatPrice(s.price_cents, currency)}
@@ -137,7 +137,7 @@ export function NewAppointmentDialog({
                   ))}
                 </NativeSelect>
               </Field>
-              <Field label="Team member" htmlFor="new-appt-employee">
+              <Field label="Miembro del equipo" htmlFor="new-appt-employee">
                 <NativeSelect
                   id="new-appt-employee"
                   value={employeeId}
@@ -146,13 +146,13 @@ export function NewAppointmentDialog({
                     setSlot(null);
                   }}
                 >
-                  <option value="">Anyone available</option>
+                  <option value="">Cualquiera disponible</option>
                   {eligible.map((t) => (
                     <option key={t.id} value={t.id}>{t.full_name}</option>
                   ))}
                 </NativeSelect>
               </Field>
-              <Field label="Booking note" htmlFor="new-appt-notes" optional description="Shown on the appointment to your team and the customer.">
+              <Field label="Nota de la reserva" htmlFor="new-appt-notes" optional description="La verán tu equipo y el cliente en la cita.">
                 <Textarea id="new-appt-notes" rows={2} value={notes} onChange={(e) => setNotes(e.target.value)} maxLength={1000} />
               </Field>
             </div>
@@ -170,9 +170,9 @@ export function NewAppointmentDialog({
             />
           </div>
           <DialogFooter>
-            <Button variant="secondary" onClick={() => setOpen(false)}>Cancel</Button>
+            <Button variant="secondary" onClick={() => setOpen(false)}>Cancelar</Button>
             <Button onClick={submit} loading={pending} disabled={!customer || !serviceId || !slot}>
-              {slot ? `Book ${formatInZone(slot.start, timezone, "MMM d, h:mm a")}` : "Book appointment"}
+              {slot ? `Reservar ${formatInZone(slot.start, timezone, "d MMM, h:mm a")}` : "Reservar cita"}
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -215,14 +215,14 @@ function CustomerPicker({
 
   if (value) {
     return (
-      <Field label="Customer">
+      <Field label="Cliente">
         <div className="flex items-center gap-3 rounded-xl border border-border bg-surface px-3 py-2.5">
           <Avatar name={value.full_name} size="sm" />
           <div className="min-w-0 flex-1">
             <div className="truncate text-callout font-medium">{value.full_name}</div>
-            <div className="truncate text-footnote text-muted-foreground">{value.email ?? value.phone ?? "No contact details"}</div>
+            <div className="truncate text-footnote text-muted-foreground">{value.email ?? value.phone ?? "Sin datos de contacto"}</div>
           </div>
-          <Button variant="ghost" size="sm" onClick={() => onChange(null)}>Change</Button>
+          <Button variant="ghost" size="sm" onClick={() => onChange(null)}>Cambiar</Button>
         </div>
       </Field>
     );
@@ -239,29 +239,29 @@ function CustomerPicker({
       });
     return (
       <div className="grid gap-3 rounded-2xl border border-border-subtle bg-surface-sunken p-4">
-        <div className="text-subhead font-semibold">New customer</div>
-        <Input placeholder="Full name" aria-label="Full name" value={draft.fullName} onChange={(e) => setDraft({ ...draft, fullName: e.target.value })} autoFocus />
-        <Input type="email" placeholder="Email (optional)" aria-label="Email" value={draft.email} onChange={(e) => setDraft({ ...draft, email: e.target.value })} />
-        <Input type="tel" placeholder="Phone (optional)" aria-label="Phone" value={draft.phone} onChange={(e) => setDraft({ ...draft, phone: e.target.value })} />
+        <div className="text-subhead font-semibold">Nuevo cliente</div>
+        <Input placeholder="Nombre completo" aria-label="Nombre completo" value={draft.fullName} onChange={(e) => setDraft({ ...draft, fullName: e.target.value })} autoFocus />
+        <Input type="email" placeholder="Correo (opcional)" aria-label="Correo" value={draft.email} onChange={(e) => setDraft({ ...draft, email: e.target.value })} />
+        <Input type="tel" placeholder="Teléfono (opcional)" aria-label="Teléfono" value={draft.phone} onChange={(e) => setDraft({ ...draft, phone: e.target.value })} />
         <div className="flex justify-end gap-2">
-          <Button size="sm" variant="ghost" onClick={() => setCreating(false)}>Back</Button>
-          <Button size="sm" onClick={create} loading={saving} disabled={draft.fullName.trim().length < 1}>Add customer</Button>
+          <Button size="sm" variant="ghost" onClick={() => setCreating(false)}>Atrás</Button>
+          <Button size="sm" onClick={create} loading={saving} disabled={draft.fullName.trim().length < 1}>Añadir cliente</Button>
         </div>
       </div>
     );
   }
 
   return (
-    <Field label="Customer" htmlFor="customer-search">
+    <Field label="Cliente" htmlFor="customer-search">
       <div className="relative">
         <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
-        <Input id="customer-search" className="pl-9" placeholder="Search by name, email or phone" value={q} onChange={(e) => setQ(e.target.value)} autoComplete="off" />
+        <Input id="customer-search" className="pl-9" placeholder="Busca por nombre, correo o teléfono" value={q} onChange={(e) => setQ(e.target.value)} autoComplete="off" />
       </div>
-      <ul className="mt-2 max-h-48 overflow-y-auto rounded-xl border border-border-subtle" role="listbox" aria-label="Customers">
+      <ul className="mt-2 max-h-48 overflow-y-auto rounded-xl border border-border-subtle" role="listbox" aria-label="Clientes">
         {results === null ? (
-          <li className="px-3 py-2.5 text-subhead text-muted-foreground">Loading…</li>
+          <li className="px-3 py-2.5 text-subhead text-muted-foreground">Cargando…</li>
         ) : results.length === 0 ? (
-          <li className="px-3 py-2.5 text-subhead text-muted-foreground">No matching customers.</li>
+          <li className="px-3 py-2.5 text-subhead text-muted-foreground">No hay clientes que coincidan.</li>
         ) : (
           results.map((c) => (
             <li key={c.id}>
@@ -282,7 +282,7 @@ function CustomerPicker({
       </ul>
       {canCreate && (
         <Button type="button" variant="link" size="sm" className="mt-1 px-0" onClick={() => setCreating(true)}>
-          <UserPlus /> Add a new customer
+          <UserPlus /> Añadir un cliente nuevo
         </Button>
       )}
     </Field>

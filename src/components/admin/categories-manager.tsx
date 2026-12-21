@@ -28,7 +28,7 @@ export function CategoriesManager({ categories }: { categories: AdminCategory[] 
   const [deleting, setDeleting] = useState<AdminCategory | null>(null);
   return (
     <>
-      <PageHeader title="Categories" description="How businesses are grouped for discovery." actions={<Button onClick={() => setEditing("new")}><Plus /> Add category</Button>} />
+      <PageHeader title="Categorías" description="Cómo se agrupan los negocios para que los encuentren." actions={<Button onClick={() => setEditing("new")}><Plus /> Añadir categoría</Button>} />
       <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
         {categories.map((c) => {
           const Icon = CATEGORY_ICONS[c.icon] ?? CATEGORY_ICONS.calendar;
@@ -38,19 +38,19 @@ export function CategoriesManager({ categories }: { categories: AdminCategory[] 
               <div className="min-w-0 flex-1">
                 <div className="flex items-center gap-2">
                   <span className="truncate text-callout font-semibold">{c.name}</span>
-                  {!c.is_active && <Badge tone="neutral">Hidden</Badge>}
+                  {!c.is_active && <Badge tone="neutral">Oculta</Badge>}
                 </div>
                 <div className="text-footnote text-muted-foreground">/{c.slug} · {pluralize(c.businesses, "business", "businesses")} · order {c.sort_order}</div>
                 {c.description && <p className="mt-1 line-clamp-2 text-subhead text-secondary-foreground">{c.description}</p>}
               </div>
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
-                  <Button variant="ghost" size="icon-sm" aria-label={`Actions for ${c.name}`}><MoreHorizontal /></Button>
+                  <Button variant="ghost" size="icon-sm" aria-label={`Acciones para ${c.name}`}><MoreHorizontal /></Button>
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="end">
-                  <DropdownMenuItem onSelect={() => setEditing(c)}><Pencil /> Edit</DropdownMenuItem>
+                  <DropdownMenuItem onSelect={() => setEditing(c)}><Pencil /> Editar</DropdownMenuItem>
                   <DropdownMenuSeparator />
-                  <DropdownMenuItem destructive onSelect={() => setDeleting(c)}><Trash2 /> Delete</DropdownMenuItem>
+                  <DropdownMenuItem destructive onSelect={() => setDeleting(c)}><Trash2 /> Eliminar</DropdownMenuItem>
                 </DropdownMenuContent>
               </DropdownMenu>
             </li>
@@ -68,9 +68,9 @@ export function CategoriesManager({ categories }: { categories: AdminCategory[] 
       <ConfirmDialog
         open={!!deleting}
         onOpenChange={(o) => !o && setDeleting(null)}
-        title={`Delete ${deleting?.name}?`}
-        description={deleting?.businesses ? "Businesses still use this category, so it can’t be deleted. Hide it instead." : "This can’t be undone."}
-        confirmLabel="Delete category"
+        title={`¿Eliminar ${deleting?.name}?`}
+        description={deleting?.businesses ? "Hay negocios que usan esta categoría, así que no se puede eliminar. Ocúltala en su lugar." : "Esta acción no se puede deshacer."}
+        confirmLabel="Eliminar categoría"
         destructive
         onConfirm={async () => {
           if (!deleting) return;
@@ -121,24 +121,24 @@ function CategoryDialog({ category, nextOrder, onClose }: { category: AdminCateg
     <Dialog open onOpenChange={(o) => !o && onClose()}>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>{category ? "Edit category" : "New category"}</DialogTitle>
-          <DialogDescription>Categories appear on the home page and in search filters.</DialogDescription>
+          <DialogTitle>{category ? "Editar categoría" : "Nueva categoría"}</DialogTitle>
+          <DialogDescription>Las categorías aparecen en la página de inicio y en los filtros de búsqueda.</DialogDescription>
         </DialogHeader>
         <form onSubmit={onSubmit} className="grid gap-4" noValidate>
           <FormAlert message={error} />
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-            <Field label="Name" htmlFor="cat-name" error={formState.errors.name?.message}>
+            <Field label="Nombre" htmlFor="cat-name" error={formState.errors.name?.message}>
               <Input id="cat-name" autoFocus {...register("name", { onChange: (e) => !slugTouched && setValue("slug", slugify(e.target.value)) })} />
             </Field>
-            <Field label="Slug" htmlFor="cat-slug" error={formState.errors.slug?.message}>
+            <Field label="Identificador" htmlFor="cat-slug" error={formState.errors.slug?.message}>
               <Input id="cat-slug" {...register("slug", { onChange: () => setSlugTouched(true) })} />
             </Field>
           </div>
-          <Field label="Description" htmlFor="cat-desc" optional>
+          <Field label="Descripción" htmlFor="cat-desc" optional>
             <Textarea id="cat-desc" rows={2} {...register("description")} />
           </Field>
           <fieldset>
-            <legend className="mb-2 text-subhead font-medium">Icon</legend>
+            <legend className="mb-2 text-subhead font-medium">Icono</legend>
             <div className="flex flex-wrap gap-2">
               {CATEGORY_ICON_NAMES.map((name) => {
                 const Icon = CATEGORY_ICONS[name];
@@ -161,7 +161,7 @@ function CategoryDialog({ category, nextOrder, onClose }: { category: AdminCateg
             </div>
           </fieldset>
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-            <Field label="Sort order" htmlFor="cat-order" error={formState.errors.sortOrder?.message}>
+            <Field label="Orden" htmlFor="cat-order" error={formState.errors.sortOrder?.message}>
               <Input id="cat-order" type="number" min={0} {...register("sortOrder", { valueAsNumber: true })} />
             </Field>
             <label className="flex items-center justify-between gap-3 self-end rounded-xl bg-fill/40 px-4 py-2.5 text-callout">
@@ -170,8 +170,8 @@ function CategoryDialog({ category, nextOrder, onClose }: { category: AdminCateg
             </label>
           </div>
           <DialogFooter>
-            <Button type="button" variant="secondary" onClick={onClose}>Cancel</Button>
-            <Button type="submit" loading={pending}>{category ? "Save" : "Create category"}</Button>
+            <Button type="button" variant="secondary" onClick={onClose}>Cancelar</Button>
+            <Button type="submit" loading={pending}>{category ? "Guardar" : "Crear categoría"}</Button>
           </DialogFooter>
         </form>
       </DialogContent>

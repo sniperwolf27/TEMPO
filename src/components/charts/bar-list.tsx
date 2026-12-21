@@ -3,7 +3,7 @@ import { cn } from "@/lib/utils";
 export type BarListItem = { key: string; label: React.ReactNode; value: number; display: string; secondary?: string; color?: string };
 
 /** Ranked horizontal bars with the value at the tip. Plain HTML: readable, accessible, no legend needed. */
-export function BarList({ items, className, emptyLabel = "Nothing to show yet." }: { items: BarListItem[]; className?: string; emptyLabel?: string }) {
+export function BarList({ items, className, emptyLabel = "Aún no hay nada que mostrar." }: { items: BarListItem[]; className?: string; emptyLabel?: string }) {
   const max = Math.max(1, ...items.map((i) => i.value));
   if (items.length === 0) return <p className="py-6 text-center text-callout text-muted-foreground">{emptyLabel}</p>;
   return (

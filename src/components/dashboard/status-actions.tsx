@@ -31,7 +31,7 @@ export function useStatusChange(onDone?: () => void) {
     start(async () => {
       const result = await setAppointmentStatus(id, status);
       if (result.ok) {
-        toast.success(`Marked as ${APPOINTMENT_STATUS[status].label.toLowerCase()}`);
+        toast.success(`Marcada como ${APPOINTMENT_STATUS[status].label.toLowerCase()}`);
         onDone?.();
       } else toast.error(result.error);
       setTarget(null);
@@ -47,13 +47,13 @@ export function QuickStatusActions({ id, status, startsAt, nowMs }: { id: string
   if (a.complete && status === "confirmed")
     return (
       <Button size="sm" variant="tinted" loading={pending && target === "completed"} onClick={() => change(id, "completed")}>
-        <CheckCheck /> Complete
+        <CheckCheck /> Completar
       </Button>
     );
   if (a.confirm)
     return (
       <Button size="sm" variant="tinted" loading={pending && target === "confirmed"} onClick={() => change(id, "confirmed")}>
-        <Check /> Confirm
+        <Check /> Confirmar
       </Button>
     );
   return null;
@@ -84,14 +84,14 @@ export function StatusActionBar({
     startCancel(async () => {
       const result = await cancelAppointment(id, reason);
       if (result.ok) {
-        toast.success("Appointment cancelled", { description: "The customer has been notified." });
+        toast.success("Cita cancelada", { description: "Se avisó al cliente." });
         setCancelOpen(false);
         onDone?.();
       } else toast.error(result.error);
     });
 
   if (!Object.values(a).some(Boolean)) {
-    return <p className="text-subhead text-muted-foreground">This appointment is {APPOINTMENT_STATUS[status].label.toLowerCase()}; no further actions.</p>;
+    return <p className="text-subhead text-muted-foreground">Esta cita está {APPOINTMENT_STATUS[status].label.toLowerCase()}; no hay más acciones.</p>;
   }
 
   return (
@@ -99,47 +99,47 @@ export function StatusActionBar({
       <div className="grid grid-cols-2 gap-2">
         {a.confirm && (
           <Button loading={pending && target === "confirmed"} onClick={() => change(id, "confirmed")} className="col-span-2">
-            <Check /> Confirm appointment
+            <Check /> Confirmar cita
           </Button>
         )}
         {a.complete && (
           <Button variant={a.confirm ? "secondary" : "primary"} loading={pending && target === "completed"} onClick={() => change(id, "completed")}>
-            <CheckCheck /> {status === "no_show" ? "Mark completed" : "Completed"}
+            <CheckCheck /> {status === "no_show" ? "Marcar completada" : "Completada"}
           </Button>
         )}
         {a.noShow && (
           <Button variant="secondary" loading={pending && target === "no_show"} onClick={() => change(id, "no_show")}>
-            <UserX /> {status === "completed" ? "Mark no-show" : "No-show"}
+            <UserX /> {status === "completed" ? "Marcar ausencia" : "No asistió"}
           </Button>
         )}
         {a.restore && (
           <Button variant="secondary" className="col-span-2" loading={pending && target === "confirmed"} onClick={() => change(id, "confirmed")}>
-            Restore appointment
+            Restaurar cita
           </Button>
         )}
         {a.reschedule && onReschedule && (
           <Button variant="secondary" onClick={onReschedule}>
-            Reschedule
+            Reprogramar
           </Button>
         )}
         {a.cancel && (
           <Button variant="destructive-ghost" onClick={() => setCancelOpen(true)}>
-            <X /> Cancel
+            <X /> Cancelar
           </Button>
         )}
       </div>
       <Dialog open={cancelOpen} onOpenChange={setCancelOpen}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Cancel this appointment?</DialogTitle>
-            <DialogDescription>The customer will be notified and the time becomes available again.</DialogDescription>
+            <DialogTitle>¿Cancelar esta cita?</DialogTitle>
+            <DialogDescription>Se avisará al cliente y el horario volverá a quedar disponible.</DialogDescription>
           </DialogHeader>
-          <Field label="Reason" htmlFor="staff-cancel-reason" optional description="Shared with the customer.">
+          <Field label="Motivo" htmlFor="staff-cancel-reason" optional description="Se comparte con el cliente.">
             <Textarea id="staff-cancel-reason" value={reason} onChange={(e) => setReason(e.target.value)} maxLength={500} rows={3} />
           </Field>
           <DialogFooter>
-            <Button variant="secondary" onClick={() => setCancelOpen(false)}>Keep appointment</Button>
-            <Button variant="destructive" loading={cancelling} onClick={cancel}>Cancel appointment</Button>
+            <Button variant="secondary" onClick={() => setCancelOpen(false)}>Mantener cita</Button>
+            <Button variant="destructive" loading={cancelling} onClick={cancel}>Cancelar cita</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>

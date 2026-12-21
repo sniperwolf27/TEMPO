@@ -36,9 +36,9 @@ export function ResetPasswordForm({ redirectTo = "/account" }: { redirectTo?: st
     return (
       <div className="py-2 text-center">
         <CheckCircle2 className="mx-auto mb-3 size-10 text-success-solid" />
-        <p className="text-callout text-secondary-foreground">Your password has been updated.</p>
+        <p className="text-callout text-secondary-foreground">Tu contraseña se actualizó.</p>
         <Button asChild size="lg" className="mt-5 w-full">
-          <Link href={redirectTo}>Continue</Link>
+          <Link href={redirectTo}>Continuar</Link>
         </Button>
       </div>
     );
@@ -47,14 +47,14 @@ export function ResetPasswordForm({ redirectTo = "/account" }: { redirectTo?: st
   return (
     <form onSubmit={onSubmit} className="grid gap-4" noValidate>
       <FormAlert message={error} />
-      <Field label="New password" htmlFor="password" error={formState.errors.password?.message} description="At least 8 characters, with a letter and a number.">
+      <Field label="Nueva contraseña" htmlFor="password" error={formState.errors.password?.message} description="Al menos 8 caracteres, con una letra y un número.">
         <Input id="password" type="password" autoComplete="new-password" aria-invalid={!!formState.errors.password} {...register("password")} />
       </Field>
-      <Field label="Confirm password" htmlFor="confirm" error={formState.errors.confirm?.message}>
+      <Field label="Confirmar contraseña" htmlFor="confirm" error={formState.errors.confirm?.message}>
         <Input id="confirm" type="password" autoComplete="new-password" aria-invalid={!!formState.errors.confirm} {...register("confirm")} />
       </Field>
       <Button type="submit" size="lg" className="mt-2 w-full" loading={pending}>
-        Update password
+        Actualizar contraseña
       </Button>
     </form>
   );

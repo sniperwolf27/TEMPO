@@ -962,6 +962,15 @@ export type Database = {
         };
         Returns: string;
       };
+      estado_cita_es: {
+        Args: { p: Database["public"]["Enums"]["appointment_status"] };
+        Returns: string;
+      };
+      estado_negocio_es: {
+        Args: { p: Database["public"]["Enums"]["business_status"] };
+        Returns: string;
+      };
+      fecha_es: { Args: { p_ts: string; p_tz: string }; Returns: string };
       get_available_days: {
         Args: {
           p_business_id: string;
@@ -1054,7 +1063,7 @@ export type Database = {
         Returns: undefined;
       };
       platform_analytics: {
-        Args: { p_from: string; p_to: string };
+        Args: { p_currency?: string; p_from: string; p_to: string };
         Returns: Json;
       };
       reschedule_appointment: {
@@ -1064,6 +1073,10 @@ export type Database = {
           p_starts_at: string;
         };
         Returns: undefined;
+      };
+      rol_es: {
+        Args: { p: Database["public"]["Enums"]["platform_role"] };
+        Returns: string;
       };
       save_business_hours: {
         Args: { p_business_id: string; p_hours: Json };

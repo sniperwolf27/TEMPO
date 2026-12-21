@@ -8,17 +8,17 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { PageHeader } from "@/components/ui/page-header";
 import { Segmented } from "@/components/ui/segmented";
 import { requireAdmin } from "@/lib/auth";
-import type { BusinessStatus } from "@/lib/constants";
+import { BUSINESS_STATUS, type BusinessStatus } from "@/lib/constants";
 import { createClient } from "@/lib/supabase/server";
 
-export const metadata: Metadata = { title: "Businesses · Admin" };
+export const metadata: Metadata = { title: "Negocios · Admin" };
 
 const STATUSES = ["all", "pending", "active", "suspended", "deactivated"] as const;
 
 export default function AdminBusinessesPage(props: PageProps<"/admin/businesses">) {
   return (
     <div className="animate-fade-in">
-      <PageHeader title="Businesses" description="Approve new listings and manage existing ones." />
+      <PageHeader title="Negocios" description="Aprueba negocios nuevos y gestiona los existentes." />
       <Suspense fallback={<PageSkeleton variant="list" />}>
         <Businesses {...props} />
       </Suspense>
@@ -61,16 +61,16 @@ async function Businesses({ searchParams }: PageProps<"/admin/businesses">) {
     <>
       <div className="mb-5 flex flex-col gap-3 lg:flex-row lg:items-center">
         <Segmented
-          ariaLabel="Status"
+          ariaLabel="Estado"
           value={status}
           className="self-start overflow-x-auto"
-          options={STATUSES.map((s) => ({ value: s, label: `${s === "all" ? "All" : s[0].toUpperCase() + s.slice(1)} ${countOf(s)}`, href: href(s) }))}
+          options={STATUSES.map((s) => ({ value: s, label: `${s === "all" ? "Todos" : BUSINESS_STATUS[s].label} ${countOf(s)}`, href: href(s) }))}
         />
-        <SearchFilter placeholder="Search name, address or city" className="flex-1" />
+        <SearchFilter placeholder="Busca por nombre, dirección o ciudad" className="flex-1" />
       </div>
       {rows.length === 0 ? (
         <div className="rounded-2xl border border-border-subtle bg-surface shadow-card">
-          <EmptyState icon={Building2} title="No businesses found" description={q ? "Try a different search." : "Nothing in this state right now."} />
+          <EmptyState icon={Building2} title="No se encontraron negocios" description={q ? "Prueba con otra búsqueda." : "No hay nada en este estado ahora mismo."} />
         </div>
       ) : (
         <BusinessesTable key={focusId ?? "list"} rows={rows} focusId={focusId} />

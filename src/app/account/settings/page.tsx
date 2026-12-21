@@ -16,7 +16,7 @@ import {
 import { PageHeader } from "@/components/ui/page-header";
 import { requireUser } from "@/lib/auth";
 
-export const metadata: Metadata = { title: "Settings" };
+export const metadata: Metadata = { title: "Ajustes" };
 
 export default function SettingsPage() {
   return (
@@ -30,13 +30,13 @@ async function SettingsPageContent() {
   const profile = await requireUser("/account/settings");
   return (
     <div className="grid max-w-3xl gap-6">
-      <PageHeader title="Settings" className="mb-0 sm:mb-2" />
+      <PageHeader title="Ajustes" className="mb-0 sm:mb-2" />
       <Card>
         <CardHeader>
           <div>
-            <CardTitle>Appearance</CardTitle>
+            <CardTitle>Apariencia</CardTitle>
             <CardDescription>
-              Choose light, dark, or follow your device.
+              Elige claro, oscuro o el mismo que tu dispositivo.
             </CardDescription>
           </div>
         </CardHeader>
@@ -47,8 +47,8 @@ async function SettingsPageContent() {
       <Card>
         <CardHeader>
           <div>
-            <CardTitle>Password</CardTitle>
-            <CardDescription>Signed in as {profile.email}</CardDescription>
+            <CardTitle>Contraseña</CardTitle>
+            <CardDescription>Sesión iniciada como {profile.email}</CardDescription>
           </div>
         </CardHeader>
         <CardContent>
@@ -58,11 +58,11 @@ async function SettingsPageContent() {
       <Card>
         <CardHeader>
           <div>
-            <CardTitle>Notifications</CardTitle>
+            <CardTitle>Notificaciones</CardTitle>
             <CardDescription>
-              Booking confirmations, changes and reminders appear in the bell
-              menu. Email delivery requires an email provider to be configured
-              by the platform (see README).
+              Las confirmaciones, cambios y recordatorios de tus reservas aparecen
+              en el menú de la campana. El envío por correo requiere que la
+              plataforma configure un proveedor de correo.
             </CardDescription>
           </div>
         </CardHeader>
@@ -70,12 +70,12 @@ async function SettingsPageContent() {
       <Card>
         <CardHeader>
           <div>
-            <CardTitle>Sign out</CardTitle>
-            <CardDescription>Sign out of Tempo on this device.</CardDescription>
+            <CardTitle>Cerrar sesión</CardTitle>
+            <CardDescription>Cierra tu sesión de Tempo en este dispositivo.</CardDescription>
           </div>
           <form action={signOut}>
             <Button type="submit" variant="secondary">
-              <LogOut /> Sign out
+              <LogOut /> Cerrar sesión
             </Button>
           </form>
         </CardHeader>

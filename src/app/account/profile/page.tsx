@@ -5,7 +5,7 @@ import { ProfileForm } from "@/components/account/profile-form";
 import { PageHeader } from "@/components/ui/page-header";
 import { requireUser } from "@/lib/auth";
 
-export const metadata: Metadata = { title: "Profile" };
+export const metadata: Metadata = { title: "Perfil" };
 
 export default function ProfilePage() {
   return (
@@ -20,8 +20,8 @@ async function ProfilePageContent() {
   return (
     <div className="max-w-3xl">
       <PageHeader
-        title="Profile"
-        description="How you appear to the businesses you book with."
+        title="Perfil"
+        description="Cómo te ven los negocios en los que reservas."
       />
       <ProfileForm
         userId={profile.id}

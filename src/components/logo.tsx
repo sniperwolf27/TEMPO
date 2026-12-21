@@ -13,7 +13,7 @@ export function LogoMark({ className }: { className?: string }) {
 
 export function Logo({ href = "/", className }: { href?: string; className?: string }) {
   return (
-    <Link href={href} className={cn("inline-flex items-center gap-2 rounded-lg focus-ring", className)} aria-label="Tempo home">
+    <Link href={href} className={cn("inline-flex items-center gap-2 rounded-lg focus-ring", className)} aria-label="Inicio de Tempo">
       <LogoMark />
       <span className="text-[1.125rem] font-semibold tracking-tight">Tempo</span>
     </Link>

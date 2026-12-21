@@ -50,7 +50,7 @@ export function SearchFilter({ param = "q", placeholder, className }: { param?: 
       {value && (
         <button
           type="button"
-          aria-label="Clear search"
+          aria-label="Borrar búsqueda"
           onClick={() => setValue("")}
           className="absolute top-1/2 right-2.5 inline-flex size-6 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full text-muted-foreground hover:bg-fill"
         >

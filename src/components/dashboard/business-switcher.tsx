@@ -1,5 +1,6 @@
 "use client";
 
+import { BUSINESS_STATUS, type BusinessStatus } from "@/lib/constants";
 import Link from "next/link";
 import { useTransition } from "react";
 import { Check, ChevronsUpDown, ExternalLink, Plus } from "lucide-react";
@@ -15,6 +16,8 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Badge } from "@/components/ui/badge";
 
+const ROLE_LABEL: Record<string, string> = { owner: "Dueño", manager: "Encargado", staff: "Personal" };
+
 type Item = { id: string; name: string; slug: string; logo_url: string | null; status: string; role: string };
 
 export function BusinessSwitcher({ current, items }: { current: Item; items: Item[] }) {
@@ -28,26 +31,26 @@ export function BusinessSwitcher({ current, items }: { current: Item; items: Ite
         <BusinessLogo name={current.name} src={current.logo_url} size="sm" className="size-8 rounded-lg text-caption" />
         <span className="min-w-0 flex-1">
           <span className="block truncate text-callout font-semibold">{current.name}</span>
-          <span className="block text-footnote text-muted-foreground capitalize">{current.role}</span>
+          <span className="block text-footnote text-muted-foreground">{ROLE_LABEL[current.role] ?? current.role}</span>
         </span>
         <ChevronsUpDown className="size-4 text-muted-foreground" />
       </DropdownMenuTrigger>
       <DropdownMenuContent align="start" className="w-64">
-        <DropdownMenuLabel>Your businesses</DropdownMenuLabel>
+        <DropdownMenuLabel>Tus negocios</DropdownMenuLabel>
         {items.map((b) => (
           <DropdownMenuItem key={b.id} onSelect={() => b.id !== current.id && start(async () => { await switchBusiness(b.id); })}>
             <BusinessLogo name={b.name} src={b.logo_url} size="sm" className="size-6 rounded-md text-[9px]" />
             <span className="flex-1 truncate">{b.name}</span>
-            {b.status !== "active" && <Badge tone="warning" className="px-1.5 text-caption capitalize">{b.status}</Badge>}
+            {b.status !== "active" && <Badge tone="warning" className="px-1.5 text-caption">{BUSINESS_STATUS[b.status as BusinessStatus]?.label ?? b.status}</Badge>}
             {b.id === current.id && <Check className="!text-primary" />}
           </DropdownMenuItem>
         ))}
         <DropdownMenuSeparator />
         <DropdownMenuItem asChild>
-          <Link href={`/b/${current.slug}`} target="_blank"><ExternalLink /> View public page</Link>
+          <Link href={`/b/${current.slug}`} target="_blank"><ExternalLink /> Ver página pública</Link>
         </DropdownMenuItem>
         <DropdownMenuItem asChild>
-          <Link href="/onboarding"><Plus /> Add another business</Link>
+          <Link href="/onboarding"><Plus /> Añadir otro negocio</Link>
         </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>
