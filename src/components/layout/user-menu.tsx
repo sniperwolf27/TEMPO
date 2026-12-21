@@ -1,5 +1,6 @@
 "use client";
 
+import { useTransition } from "react";
 import Link from "next/link";
 import { CalendarDays, LayoutDashboard, LogOut, Settings, Shield, User } from "lucide-react";
 import { signOut } from "@/actions/auth";
@@ -22,6 +23,7 @@ export type MenuUser = {
 };
 
 export function UserMenu({ user }: { user: MenuUser }) {
+  const [signingOut, startSignOut] = useTransition();
   return (
     <DropdownMenu>
       <DropdownMenuTrigger
@@ -59,11 +61,10 @@ export function UserMenu({ user }: { user: MenuUser }) {
           <Link href="/account/settings"><Settings /> Ajustes</Link>
         </DropdownMenuItem>
         <DropdownMenuSeparator />
-        <form action={signOut}>
-          <DropdownMenuItem asChild destructive>
-            <button type="submit" className="w-full"><LogOut /> Cerrar sesión</button>
-          </DropdownMenuItem>
-        </form>
+        {/* Call the action directly: the menu unmounts on select, so a <form> inside it never submits. */}
+        <DropdownMenuItem destructive disabled={signingOut} onSelect={() => startSignOut(() => signOut())}>
+          <LogOut /> {signingOut ? "Cerrando sesión…" : "Cerrar sesión"}
+        </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>
   );
