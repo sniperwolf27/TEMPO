@@ -1,5 +1,5 @@
 import "server-only";
-import { createClient } from "@/lib/supabase/server";
+import { db } from "@/lib/auth";
 
 export type PlatformAnalytics = {
   businesses: { total: number; active: number; pending: number; suspended: number; deactivated: number; new: number };
@@ -13,14 +13,9 @@ export type PlatformAnalytics = {
 };
 
 export async function getPlatformAnalytics(from: Date, to: Date, currency?: string) {
-  const supabase = await createClient();
-  const { data, error } = await supabase.rpc("platform_analytics", {
-    p_from: from.toISOString(),
-    p_to: to.toISOString(),
-    p_currency: currency,
-  });
-  if (error) throw new Error(error.message);
-  return data as unknown as PlatformAnalytics;
+  const [row] = await db((tx) => tx<{ data: PlatformAnalytics }[]>`
+    select public.platform_analytics(${from.toISOString()}, ${to.toISOString()}, ${currency ?? null}) as data`);
+  return row.data;
 }
 
 export type AuditEntry = {
@@ -35,16 +30,13 @@ export type AuditEntry = {
 };
 
 export async function getAuditLog({ limit = 50, before, type }: { limit?: number; before?: string; type?: string } = {}) {
-  const supabase = await createClient();
-  let q = supabase
-    .from("audit_log")
-    .select("id, action, target_type, target_id, summary, details, created_at, actor:profiles(full_name, email)")
-    .order("created_at", { ascending: false })
-    .order("id", { ascending: false })
-    .limit(limit);
-  if (before) q = q.lt("created_at", before);
-  if (type) q = q.eq("target_type", type);
-  const { data, error } = await q;
-  if (error) throw new Error(error.message);
-  return (data ?? []) as unknown as AuditEntry[];
+  const rows = await db((tx) => tx<AuditEntry[]>`
+    select l.id, l.action, l.target_type, l.target_id, l.summary, l.details, l.created_at,
+           (select json_build_object('full_name', p.full_name, 'email', p.email) from public.profiles p where p.id = l.actor_id) as actor
+    from public.audit_log l
+    where (${before ?? null}::timestamptz is null or l.created_at < ${before ?? null}::timestamptz)
+      and (${type ?? null}::text is null or l.target_type = ${type ?? null})
+    order by l.created_at desc, l.id desc
+    limit ${limit}`);
+  return [...rows];
 }

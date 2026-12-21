@@ -12,7 +12,7 @@ import { Input, NativeSelect, Textarea } from "@/components/ui/input";
 import { Field } from "@/components/ui/label";
 import type { Slot } from "@/lib/availability";
 import { formatDuration, formatInZone, formatPrice, todayInZone } from "@/lib/format";
-import { createClient } from "@/lib/supabase/client";
+import { searchCustomers } from "@/actions/staff";
 import { cn } from "@/lib/utils";
 import type { TeamOption } from "./staff-reschedule-dialog";
 import { StaffSlotPicker } from "./staff-slot-picker";
@@ -202,10 +202,9 @@ function CustomerPicker({
     if (value || creating) return;
     let cancelled = false;
     const handle = setTimeout(() => {
-      const term = q.trim().replace(/[%,()]/g, " ");
-      let query = createClient().from("customers").select("id, full_name, email, phone").eq("business_id", businessId).order("full_name").limit(8);
-      if (term) query = query.or(`full_name.ilike.%${term}%,email.ilike.%${term}%,phone.ilike.%${term}%`);
-      query.then(({ data }) => !cancelled && setResults(data ?? []));
+      searchCustomers(businessId, q)
+        .then((rows) => !cancelled && setResults(rows))
+        .catch(() => !cancelled && setResults([]));
     }, 180);
     return () => {
       cancelled = true;

@@ -2,10 +2,8 @@
 
 import { refresh, updateTag } from "next/cache";
 import { z } from "@/lib/validation/zod";
-import { getCurrentProfile } from "@/lib/auth";
-import { dbFail, fail, type ActionResult } from "@/lib/errors";
-import { createAdminClient } from "@/lib/supabase/admin";
-import { createClient } from "@/lib/supabase/server";
+import { db, getCurrentProfile } from "@/lib/auth";
+import { attempt, fail, type ActionResult } from "@/lib/errors";
 import { categorySchema, type CategoryInput } from "@/lib/validation/catalog";
 import { businessStatusSchema, platformSettingsSchema, userUpdateSchema, type PlatformSettingsInput } from "@/lib/validation/admin";
 
@@ -26,12 +24,12 @@ export async function setBusinessStatus(input: z.input<typeof businessStatusSche
   if ((status === "suspended" || status === "deactivated") && !reason) {
     return fail("Añade un motivo; el dueño lo verá.", { reason: ["Obligatorio al suspender o desactivar"] });
   }
-  const supabase = await createClient();
-  const { error } = await supabase
-    .from("businesses")
-    .update({ status, status_reason: status === "active" ? null : reason || null })
-    .eq("id", businessId);
-  if (error) return dbFail(error);
+  const result = await attempt(() =>
+    db((tx) => tx`update public.businesses set status = ${status}, status_reason = ${status === "active" ? null : reason || null}
+                  where id = ${businessId} returning id`),
+  );
+  if (!result.ok) return result.result;
+  if (!result.value.length) return fail("No encontramos ese negocio.");
   updateTag("catalog");
   updateTag(`business-${businessId}`);
   refresh();
@@ -47,19 +45,15 @@ export async function updateUser(input: z.input<typeof userUpdateSchema>): Promi
   const { userId, role, isActive } = parsed.data;
   if (userId === actor.id && (role !== "admin" || !isActive)) return fail("No puedes quitarte tu propio acceso de administrador.");
 
-  const supabase = await createClient();
-  const { error } = await supabase.from("profiles").update({ role, is_active: isActive }).eq("id", userId);
-  if (error) return dbFail(error);
-
-  // Also block sign-in at the auth layer when a secret key is configured.
-  let note = "";
-  const admin = createAdminClient();
-  if (admin) {
-    const { error: banError } = await admin.auth.admin.updateUserById(userId, { ban_duration: isActive ? "none" : "876000h" });
-    if (banError) note = " No se pudo bloquear el inicio de sesión en Supabase Auth; la cuenta sigue sin acceso a la app.";
-  }
+  // A deactivated user loses access at once: sign-in is refused and any open
+  // session is treated as signed out (see db() in lib/auth).
+  const result = await attempt(() =>
+    db((tx) => tx`update public.profiles set role = ${role}, is_active = ${isActive} where id = ${userId} returning id`),
+  );
+  if (!result.ok) return result.result;
+  if (!result.value.length) return fail("No encontramos ese usuario.");
   refresh();
-  return { ok: true, message: `Usuario actualizado.${note}` };
+  return { ok: true, message: "Usuario actualizado." };
 }
 
 export async function saveCategory(categoryId: string | null, input: CategoryInput): Promise<ActionResult> {
@@ -68,14 +62,20 @@ export async function saveCategory(categoryId: string | null, input: CategoryInp
   if (categoryId && !z.uuid().safeParse(categoryId).success) return fail("Categoría no válida.");
   if (!(await requireAdminActor())) return fail(NOT_ADMIN);
   const d = parsed.data;
-  const row = { name: d.name, slug: d.slug, description: d.description || "", icon: d.icon, sort_order: d.sortOrder, is_active: d.isActive };
-  const supabase = await createClient();
-  const { error } = categoryId
-    ? await supabase.from("business_categories").update(row).eq("id", categoryId)
-    : await supabase.from("business_categories").insert(row);
-  if (error) {
-    if (error.code === "23505") return fail("Ese identificador ya está en uso.", { slug: ["Ya está en uso"] });
-    return dbFail(error);
+  const result = await attempt(() =>
+    db((tx) =>
+      categoryId
+        ? tx`update public.business_categories
+             set name = ${d.name}, slug = ${d.slug}, description = ${d.description || ""}, icon = ${d.icon},
+                 sort_order = ${d.sortOrder}, is_active = ${d.isActive}
+             where id = ${categoryId}`
+        : tx`insert into public.business_categories (name, slug, description, icon, sort_order, is_active)
+             values (${d.name}, ${d.slug}, ${d.description || ""}, ${d.icon}, ${d.sortOrder}, ${d.isActive})`,
+    ),
+  );
+  if (!result.ok) {
+    if (result.result.ok === false && result.result.code === "23505") return fail("Ese identificador ya está en uso.", { slug: ["Ya está en uso"] });
+    return result.result;
   }
   updateTag("catalog");
   refresh();
@@ -85,11 +85,17 @@ export async function saveCategory(categoryId: string | null, input: CategoryInp
 export async function deleteCategory(categoryId: string): Promise<ActionResult> {
   if (!z.uuid().safeParse(categoryId).success) return fail("Categoría no válida.");
   if (!(await requireAdminActor())) return fail(NOT_ADMIN);
-  const supabase = await createClient();
-  const { count } = await supabase.from("businesses").select("id", { count: "exact", head: true }).eq("category_id", categoryId);
+  const result = await attempt(() =>
+    db(async (tx) => {
+      const [{ count }] = await tx<{ count: number }[]>`select count(*) from public.businesses where category_id = ${categoryId}`;
+      if (count) return count;
+      await tx`delete from public.business_categories where id = ${categoryId}`;
+      return 0;
+    }),
+  );
+  if (!result.ok) return result.result;
+  const count = result.value;
   if (count) return fail(`${count} ${count === 1 ? "negocio usa" : "negocios usan"} esta categoría. Ocúltala o muévelos primero.`);
-  const { error } = await supabase.from("business_categories").delete().eq("id", categoryId);
-  if (error) return dbFail(error);
   updateTag("catalog");
   refresh();
   return { ok: true, message: "Categoría eliminada." };
@@ -101,19 +107,15 @@ export async function savePlatformSettings(input: PlatformSettingsInput): Promis
   if (!(await requireAdminActor())) return fail(NOT_ADMIN);
   if (!Intl.supportedValuesOf("timeZone").includes(parsed.data.defaultTimezone)) return fail("Elige una zona horaria válida.");
   const d = parsed.data;
-  const supabase = await createClient();
-  const { error } = await supabase
-    .from("platform_settings")
-    .update({
-      platform_name: d.platformName,
-      support_email: d.supportEmail,
-      allow_business_signup: d.allowBusinessSignup,
-      require_business_approval: d.requireBusinessApproval,
-      default_timezone: d.defaultTimezone,
-      default_currency: d.defaultCurrency.toUpperCase(),
-    })
-    .eq("id", true);
-  if (error) return dbFail(error);
+  const result = await attempt(() =>
+    db((tx) => tx`
+      update public.platform_settings set
+        platform_name = ${d.platformName}, support_email = ${d.supportEmail},
+        allow_business_signup = ${d.allowBusinessSignup}, require_business_approval = ${d.requireBusinessApproval},
+        default_timezone = ${d.defaultTimezone}, default_currency = ${d.defaultCurrency.toUpperCase()}
+      where id = true`),
+  );
+  if (!result.ok) return result.result;
   updateTag("catalog");
   updateTag("platform-settings");
   refresh();

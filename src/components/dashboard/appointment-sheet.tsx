@@ -11,11 +11,10 @@ import { StatusBadge } from "@/components/ui/status-badge";
 import { APPOINTMENT_STATUS, type AppointmentStatus } from "@/lib/constants";
 import { capitalize, formatDuration, formatInZone, formatMoney, timeAgo } from "@/lib/format";
 import type { StaffAppointment } from "@/lib/queries/business";
-import { createClient } from "@/lib/supabase/client";
+import { getAppointmentHistory } from "@/actions/staff";
 import { StaffRescheduleDialog, type TeamOption } from "./staff-reschedule-dialog";
 import { StatusActionBar } from "./status-actions";
 
-type History = { id: number; from_status: AppointmentStatus | null; to_status: AppointmentStatus; note: string | null; created_at: string; actor: { full_name: string } | null };
 
 export function AppointmentSheet({
   appointment,
@@ -36,15 +35,7 @@ export function AppointmentSheet({
   const id = appointment?.id;
   const status = appointment?.status;
 
-  const historyRequest = useKeyedRequest(id ? `${id}|${status}` : null, async () => {
-    const { data, error } = await createClient()
-      .from("appointment_status_history")
-      .select("id, from_status, to_status, note, created_at, actor:profiles(full_name)")
-      .eq("appointment_id", id!)
-      .order("created_at", { ascending: false });
-    if (error) throw error;
-    return (data ?? []) as unknown as History[];
-  });
+  const historyRequest = useKeyedRequest(id ? `${id}|${status}` : null, () => getAppointmentHistory(id!));
   const history = historyRequest.error ? [] : (historyRequest.data ?? null);
 
   const a = appointment;

@@ -2,8 +2,9 @@ import "server-only";
 import { cache } from "react";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
-import { createClient } from "@/lib/supabase/server";
-import type { Tables } from "@/lib/supabase/database.types";
+import { asUser, type Tx } from "@/lib/db";
+import type { Tables } from "@/lib/database.types";
+import { getSessionUserId } from "@/lib/session";
 
 export type Profile = Tables<"profiles">;
 export type Business = Tables<"businesses">;
@@ -13,16 +14,24 @@ export const ACTIVE_BUSINESS_COOKIE = "tempo_business";
 
 /**
  * The verified current user's profile, or null. Deduplicated per request.
- * Identity comes from a verified JWT (getClaims), never from client input.
+ * Identity comes from the signed session cookie, never from client input.
  */
 export const getCurrentProfile = cache(async (): Promise<Profile | null> => {
-  const supabase = await createClient();
-  const { data } = await supabase.auth.getClaims();
-  const userId = data?.claims?.sub;
+  const userId = await getSessionUserId();
   if (!userId) return null;
-  const { data: profile } = await supabase.from("profiles").select("*").eq("id", userId).maybeSingle();
+  const [profile] = await asUser(userId, (tx) => tx<Profile[]>`select * from public.profiles where id = ${userId}`);
   return profile ?? null;
 });
+
+/**
+ * Run queries as the current visitor (anonymous when signed out or
+ * deactivated), so Row Level Security applies exactly as for any caller.
+ */
+export async function db<T>(fn: (tx: Tx) => Promise<T>): Promise<T> {
+  // A deactivated account keeps no access, even with a valid session cookie.
+  const profile = await getCurrentProfile();
+  return asUser(profile?.is_active ? profile.id : null, fn);
+}
 
 export async function requireUser(next?: string): Promise<Profile> {
   const profile = await getCurrentProfile();
@@ -51,13 +60,14 @@ export type Membership = {
 export const getMemberships = cache(async (): Promise<Membership[]> => {
   const profile = await getCurrentProfile();
   if (!profile) return [];
-  const supabase = await createClient();
-  const { data } = await supabase
-    .from("business_members")
-    .select("role, business:businesses!inner(id, name, slug, logo_url, status, timezone, currency)")
-    .eq("user_id", profile.id)
-    .order("created_at");
-  return (data ?? []) as Membership[];
+  return asUser(profile.id, (tx) => tx<Membership[]>`
+    select m.role,
+           json_build_object('id', b.id, 'name', b.name, 'slug', b.slug, 'logo_url', b.logo_url,
+                             'status', b.status, 'timezone', b.timezone, 'currency', b.currency) as business
+    from public.business_members m
+    join public.businesses b on b.id = m.business_id
+    where m.user_id = ${profile.id}
+    order by m.created_at`);
 });
 
 export type BusinessContext = {
@@ -80,8 +90,7 @@ export const requireBusiness = cache(async (): Promise<BusinessContext> => {
   const selected = (await cookies()).get(ACTIVE_BUSINESS_COOKIE)?.value;
   const membership = memberships.find((m) => m.business.id === selected) ?? memberships[0];
 
-  const supabase = await createClient();
-  const { data: business } = await supabase.from("businesses").select("*").eq("id", membership.business.id).single();
+  const [business] = await asUser(profile.id, (tx) => tx<Business[]>`select * from public.businesses where id = ${membership.business.id}`);
   if (!business) redirect("/onboarding");
 
   return {

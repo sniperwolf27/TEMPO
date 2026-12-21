@@ -4,7 +4,7 @@ import { useState, useTransition } from "react";
 import { useSearchParams } from "next/navigation";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { Building2, CalendarCheck, MailCheck } from "lucide-react";
+import { Building2, CalendarCheck } from "lucide-react";
 import { signUp } from "@/actions/auth";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -18,7 +18,6 @@ export function RegisterForm() {
   const params = useSearchParams();
   const next = params.get("next") ?? undefined;
   const [error, setError] = useState<string | null>(null);
-  const [confirmEmail, setConfirmEmail] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
   const form = useForm<SignUpInput>({
     resolver: zodResolver(signUpSchema),
@@ -42,25 +41,9 @@ export function RegisterForm() {
       if (!result.ok) {
         setError(result.error);
         applyFieldErrors(form.setError, result.fieldErrors);
-      } else if (result.data?.needsConfirmation) {
-        setConfirmEmail(values.email);
       }
     }),
   );
-
-  if (confirmEmail) {
-    return (
-      <div className="py-4 text-center">
-        <div className="mx-auto mb-4 flex size-12 items-center justify-center rounded-2xl bg-primary-tint text-primary">
-          <MailCheck className="size-6" />
-        </div>
-        <h2 className="text-headline">Revisa tu bandeja de entrada</h2>
-        <p className="mt-1 text-callout text-secondary-foreground">
-          Enviamos un enlace de confirmación a <span className="font-medium text-foreground">{confirmEmail}</span>.
-        </p>
-      </div>
-    );
-  }
 
   const types = [
     { value: "customer", label: "Reservar citas", icon: CalendarCheck },

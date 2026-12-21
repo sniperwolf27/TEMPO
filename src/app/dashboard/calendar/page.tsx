@@ -4,10 +4,9 @@ import { Suspense } from "react";
 import { addDays, endOfMonth, endOfWeek, isValid, parseISO, startOfMonth, startOfWeek } from "date-fns";
 import { CalendarView } from "@/components/dashboard/calendar/calendar-view";
 import { Skeleton } from "@/components/ui/skeleton";
-import { requireBusiness } from "@/lib/auth";
+import { db, requireBusiness } from "@/lib/auth";
 import { format, startOfLocalDay, todayInZone } from "@/lib/format";
 import { getAppointmentsBetween, getScheduleExceptions, getStaffEmployees, getStaffServices } from "@/lib/queries/business";
-import { createClient } from "@/lib/supabase/server";
 
 export const metadata: Metadata = { title: "Calendario" };
 
@@ -51,14 +50,14 @@ async function CalendarContent({ searchParams }: PageProps<"/dashboard/calendar"
           ];
   const from = startOfLocalDay(fromDay, tz);
   const to = startOfLocalDay(toDayExclusive, tz);
-  const supabase = await createClient();
 
   const [team, services, appointments, exceptions, hours] = await Promise.all([
     getStaffEmployees(business.id),
     getStaffServices(business.id),
     getAppointmentsBetween(business.id, from, to, { statuses: ["pending", "confirmed", "completed", "no_show"] }),
     getScheduleExceptions(business.id, from, to),
-    supabase.from("business_hours").select("weekday, opens_at, closes_at").eq("business_id", business.id),
+    db((tx) => tx<{ weekday: number; opens_at: string; closes_at: string }[]>`
+      select weekday, opens_at, closes_at from public.business_hours where business_id = ${business.id}`),
   ]);
   const employeeFilter = team.some((t) => t.id === employee) ? employee! : null;
 
@@ -77,7 +76,7 @@ async function CalendarContent({ searchParams }: PageProps<"/dashboard/calendar"
       services={services}
       appointments={appointments}
       exceptions={exceptions}
-      hours={hours.data ?? []}
+      hours={[...hours]}
       nowMs={requestTime()}
     />
   );

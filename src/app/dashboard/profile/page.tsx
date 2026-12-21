@@ -3,8 +3,7 @@ import { Suspense } from "react";
 import { BusinessProfileForm } from "@/components/dashboard/business-profile-form";
 import { PageSkeleton } from "@/components/layout/page-skeleton";
 import { PageHeader } from "@/components/ui/page-header";
-import { requireBusiness } from "@/lib/auth";
-import { createClient } from "@/lib/supabase/server";
+import { db, requireBusiness } from "@/lib/auth";
 
 export const metadata: Metadata = { title: "Perfil del negocio" };
 
@@ -21,7 +20,7 @@ export default function BusinessProfilePage() {
 
 async function Profile() {
   const { business, isManager } = await requireBusiness();
-  const supabase = await createClient();
-  const { data: categories } = await supabase.from("business_categories").select("id, name").eq("is_active", true).order("sort_order");
-  return <BusinessProfileForm key={business.updated_at} business={business} categories={categories ?? []} canManage={isManager} />;
+  const categories = await db((tx) => tx<{ id: string; name: string }[]>`
+    select id, name from public.business_categories where is_active order by sort_order, name`);
+  return <BusinessProfileForm key={business.updated_at} business={business} categories={[...categories]} canManage={isManager} />;
 }

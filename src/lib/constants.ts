@@ -1,4 +1,4 @@
-import type { Enums } from "@/lib/supabase/database.types";
+import type { Enums } from "@/lib/database.types";
 
 export type AppointmentStatus = Enums<"appointment_status">;
 export type BusinessStatus = Enums<"business_status">;

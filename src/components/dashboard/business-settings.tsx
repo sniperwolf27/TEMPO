@@ -14,7 +14,7 @@ import { Switch } from "@/components/ui/switch";
 import { SLOT_INTERVALS, WEEKDAY_ORDER, WEEKDAYS } from "@/lib/constants";
 import { applyFieldErrors } from "@/lib/forms";
 import type { ScheduleException } from "@/lib/queries/business";
-import type { Tables } from "@/lib/supabase/database.types";
+import type { Tables } from "@/lib/database.types";
 import {
   bookingSettingsSchema,
   openingHoursSchema,

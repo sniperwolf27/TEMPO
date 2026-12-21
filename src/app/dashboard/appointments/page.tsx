@@ -10,7 +10,7 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { PageHeader } from "@/components/ui/page-header";
 import { Pagination } from "@/components/ui/pagination";
 import { Segmented } from "@/components/ui/segmented";
-import { requireBusiness } from "@/lib/auth";
+import { db, requireBusiness } from "@/lib/auth";
 import {
   APPOINTMENT_STATUS,
   APPOINTMENT_STATUSES,
@@ -20,10 +20,9 @@ import { format, startOfLocalDay, todayInZone } from "@/lib/format";
 import {
   getStaffEmployees,
   getStaffServices,
-  STAFF_APPOINTMENT_SELECT,
+  STAFF_APPOINTMENT_COLUMNS,
   type StaffAppointment,
 } from "@/lib/queries/business";
-import { createClient } from "@/lib/supabase/server";
 import { addDays, parseISO } from "date-fns";
 
 export const metadata: Metadata = { title: "Citas" };
@@ -50,7 +49,6 @@ async function AppointmentsContent({
     typeof sp[k] === "string" ? (sp[k] as string) : undefined;
   const { business, isManager } = await requireBusiness();
   const tz = business.timezone;
-  const supabase = await createClient();
   const nowMs = requestTime();
   const now = new Date(nowMs).toISOString();
 
@@ -70,61 +68,42 @@ async function AppointmentsContent({
   const page = Math.max(1, Number(one("page")) || 1);
   const focusId = one("id");
 
-  const select = q
-    ? STAFF_APPOINTMENT_SELECT.replace(
-        "customer:customers(",
-        "customer:customers!inner(",
-      )
-    : STAFF_APPOINTMENT_SELECT;
-  let query = supabase
-    .from("appointments")
-    .select(select, { count: "exact" })
-    .eq("business_id", business.id);
-  if (when === "upcoming")
-    query = query.gte("ends_at", now).order("starts_at", { ascending: true });
-  else if (when === "past")
-    query = query.lt("ends_at", now).order("starts_at", { ascending: false });
-  else if (when === "today") {
-    const today = todayInZone(tz);
-    query = query
-      .gte("starts_at", startOfLocalDay(today, tz).toISOString())
-      .lt(
-        "starts_at",
-        startOfLocalDay(
-          format(addDays(parseISO(today), 1), "yyyy-MM-dd"),
-          tz,
-        ).toISOString(),
-      )
-      .order("starts_at", { ascending: true });
-  } else query = query.order("starts_at", { ascending: false });
-  if (status) query = query.eq("status", status);
-  if (employee && /^[0-9a-f-]{36}$/i.test(employee))
-    query = query.eq("employee_id", employee);
-  if (q)
-    query = query.or(
-      `full_name.ilike.%${q}%,email.ilike.%${q}%,phone.ilike.%${q}%`,
-      { referencedTable: "customers" },
-    );
-  query = query.range((page - 1) * PAGE_SIZE, page * PAGE_SIZE - 1);
+  const isId = (v?: string) => !!v && /^[0-9a-f-]{36}$/i.test(v);
+  const today = todayInZone(tz);
+  const dayStart = startOfLocalDay(today, tz).toISOString();
+  const dayEnd = startOfLocalDay(format(addDays(parseISO(today), 1), "yyyy-MM-dd"), tz).toISOString();
+  const pattern = q ? `%${q.replace(/[\\%_]/g, (m) => `\\${m}`)}%` : null;
 
-  const [{ data, count, error }, services, team, focusedResult] =
-    await Promise.all([
-      query,
-      getStaffServices(business.id),
-      getStaffEmployees(business.id),
-      focusId && /^[0-9a-f-]{36}$/i.test(focusId)
-        ? supabase
-            .from("appointments")
-            .select(STAFF_APPOINTMENT_SELECT)
-            .eq("id", focusId)
-            .eq("business_id", business.id)
-            .maybeSingle()
-        : Promise.resolve({ data: null }),
-    ]);
-  if (error) throw new Error(error.message);
-  const rows = (data ?? []) as unknown as StaffAppointment[];
-  const focused = (focusedResult.data ??
-    null) as unknown as StaffAppointment | null;
+  const [{ rows, count, focused }, services, team] = await Promise.all([
+    db(async (tx) => {
+      const where = tx`
+        a.business_id = ${business.id}
+        ${when === "upcoming" ? tx`and a.ends_at >= ${now}` : tx``}
+        ${when === "past" ? tx`and a.ends_at < ${now}` : tx``}
+        ${when === "today" ? tx`and a.starts_at >= ${dayStart} and a.starts_at < ${dayEnd}` : tx``}
+        ${status ? tx`and a.status = ${status}::public.appointment_status` : tx``}
+        ${isId(employee) ? tx`and a.employee_id = ${employee!}` : tx``}
+        ${pattern
+          ? tx`and exists (select 1 from public.customers c where c.id = a.customer_id
+                 and (c.full_name ilike ${pattern} or c.email ilike ${pattern} or c.phone ilike ${pattern}))`
+          : tx``}`;
+      const order = when === "upcoming" || when === "today" ? tx`a.starts_at asc` : tx`a.starts_at desc`;
+      const list = await tx<StaffAppointment[]>`
+        select ${tx.unsafe(STAFF_APPOINTMENT_COLUMNS)} from public.appointments a
+        where ${where}
+        order by ${order}
+        limit ${PAGE_SIZE} offset ${(page - 1) * PAGE_SIZE}`;
+      const [{ total }] = await tx<{ total: number }[]>`select count(*) as total from public.appointments a where ${where}`;
+      const [one] = isId(focusId)
+        ? await tx<StaffAppointment[]>`
+            select ${tx.unsafe(STAFF_APPOINTMENT_COLUMNS)} from public.appointments a
+            where a.id = ${focusId!} and a.business_id = ${business.id}`
+        : [];
+      return { rows: [...list], count: total, focused: one ?? null };
+    }),
+    getStaffServices(business.id),
+    getStaffEmployees(business.id),
+  ]);
 
   const tabHref = (w: When) => {
     const p = new URLSearchParams();

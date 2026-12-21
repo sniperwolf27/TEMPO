@@ -24,7 +24,7 @@ import type { AppointmentStatus } from "@/lib/constants";
 import { formatInZone, formatMoney } from "@/lib/format";
 import { applyFieldErrors } from "@/lib/forms";
 import type { BusinessCustomer } from "@/lib/queries/business";
-import { createClient } from "@/lib/supabase/client";
+import { getCustomerAppointments } from "@/actions/staff";
 import { cn, pluralize } from "@/lib/utils";
 import { customerSchema, type CustomerInput } from "@/lib/validation/catalog";
 
@@ -180,7 +180,6 @@ export function CustomersManager({
   );
 }
 
-type History = { id: string; starts_at: string; status: AppointmentStatus; service_name: string; price_cents: number; currency: string; employee: { full_name: string } | null };
 
 function CustomerSheet({
   customer,
@@ -210,16 +209,7 @@ function CustomerSheet({
   const [saving, start] = useTransition();
   const id = customer?.id;
 
-  const historyRequest = useKeyedRequest(id ? id : null, async () => {
-    const { data, error } = await createClient()
-      .from("appointments")
-      .select("id, starts_at, status, service_name, price_cents, currency, employee:employees(full_name)")
-      .eq("customer_id", id!)
-      .order("starts_at", { ascending: false })
-      .limit(50);
-    if (error) throw error;
-    return (data ?? []) as unknown as History[];
-  });
+  const historyRequest = useKeyedRequest(id ? id : null, () => getCustomerAppointments(id!));
   const history = historyRequest.error ? [] : (historyRequest.data ?? null);
 
   const saveNotes = () =>

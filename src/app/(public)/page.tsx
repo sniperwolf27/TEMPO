@@ -1,4 +1,6 @@
+import { Suspense } from "react";
 import Link from "next/link";
+import { connection } from "next/server";
 import { ArrowRight, CalendarCheck2, Clock3, ShieldCheck, Sparkles } from "lucide-react";
 import { BusinessCard } from "@/components/business/business-card";
 import { SearchBar } from "@/components/business/search-bar";
@@ -6,7 +8,33 @@ import { CategoryIcon } from "@/components/category-icon";
 import { Button } from "@/components/ui/button";
 import { getCategories, getFeaturedBusinesses } from "@/lib/queries/public";
 
-export default async function HomePage() {
+// Data is read per request (and cached), never at build time: the database
+// is not reachable while the app is being built on Railway.
+export default function HomePage() {
+  return (
+    <Suspense fallback={<PageFallback />}>
+      <HomePageContent />
+    </Suspense>
+  );
+}
+
+function PageFallback() {
+  return (
+    <div className="mx-auto max-w-7xl px-4 pt-16 pb-20 sm:px-6 sm:pt-24 lg:px-8">
+      <div className="mx-auto h-6 w-56 animate-shimmer rounded-full bg-fill" />
+      <div className="mx-auto mt-6 h-24 max-w-3xl animate-shimmer rounded-3xl bg-fill" />
+      <div className="mx-auto mt-9 h-14 max-w-2xl animate-shimmer rounded-full bg-fill" />
+      <div className="mt-16 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
+        {Array.from({ length: 10 }).map((_, i) => (
+          <div key={i} className="h-32 animate-shimmer rounded-2xl bg-fill" />
+        ))}
+      </div>
+    </div>
+  );
+}
+
+async function HomePageContent() {
+  await connection();
   const [categories, featured] = await Promise.all([getCategories(), getFeaturedBusinesses(6)]);
 
   return (

@@ -3,7 +3,6 @@
 import { useRef, useState } from "react";
 import { ImagePlus, Loader2, Trash2 } from "lucide-react";
 import { toast } from "sonner";
-import { createClient } from "@/lib/supabase/client";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
@@ -11,9 +10,9 @@ const MAX_BYTES = { avatars: 2 * 1024 * 1024, "business-media": 5 * 1024 * 1024 
 const TYPES = ["image/jpeg", "image/png", "image/webp", "image/avif"];
 
 /**
- * Uploads an image to Supabase Storage under `folder/` (the folder is
- * authorised by storage RLS: a user id for avatars, a business id for media)
- * and reports the public URL.
+ * Uploads an image to /api/upload under `folder` (a user id for avatars, a
+ * business id for business media; the database authorises it) and reports the
+ * URL it is served at.
  */
 export function ImageUpload({
   bucket,
@@ -39,16 +38,20 @@ export function ImageUpload({
 
   const upload = async (file: File) => {
     if (!TYPES.includes(file.type)) return toast.error("Elige una imagen JPEG, PNG, WebP o AVIF.");
-    if (file.size > MAX_BYTES[bucket]) return toast.error(`Images must be under ${MAX_BYTES[bucket] / 1024 / 1024} MB.`);
+    if (file.size > MAX_BYTES[bucket]) return toast.error(`La imagen debe pesar menos de ${MAX_BYTES[bucket] / 1024 / 1024} MB.`);
     setUploading(true);
     try {
-      const supabase = createClient();
-      const ext = file.name.split(".").pop()?.toLowerCase().replace(/[^a-z0-9]/g, "") || "jpg";
-      const path = `${folder}/${crypto.randomUUID()}.${ext}`;
-      const { error } = await supabase.storage.from(bucket).upload(path, file, { cacheControl: "31536000", upsert: false, contentType: file.type });
-      if (error) throw error;
-      const { data } = supabase.storage.from(bucket).getPublicUrl(path);
-      onChange(data.publicUrl);
+      const body = new FormData();
+      body.set("file", file);
+      body.set("bucket", bucket);
+      body.set("folder", folder);
+      const response = await fetch("/api/upload", { method: "POST", body });
+      const result = (await response.json().catch(() => ({}))) as { url?: string; error?: string };
+      if (!response.ok || !result.url) {
+        toast.error(result.error ?? "No se pudo subir la imagen. Inténtalo de nuevo.");
+        return;
+      }
+      onChange(result.url);
     } catch (e) {
       console.error(e);
       toast.error("No se pudo subir la imagen. Inténtalo de nuevo.");

@@ -1,10 +1,22 @@
-"use client";
+"use server";
 
-import { createClient } from "@/lib/supabase/client";
+import { db } from "@/lib/auth";
+
+/**
+ * Live availability, computed by the scheduling functions in Postgres.
+ * Exposed as server actions so client components can call them directly.
+ */
 
 export type Slot = { start: string; end: string; employeeIds: string[] };
 
-/** Live availability for a business-local date, grouped by start time. */
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const DAY = /^\d{4}-\d{2}-\d{2}$/;
+
+function check(ok: boolean) {
+  if (!ok) throw new Error("Solicitud no válida.");
+}
+
+/** Open start times for a business-local date, grouped by start time. */
 export async function fetchSlots(params: {
   businessId: string;
   serviceId: string;
@@ -13,24 +25,24 @@ export async function fetchSlots(params: {
   staff?: boolean;
   excludeAppointmentId?: string;
 }): Promise<Slot[]> {
-  const supabase = createClient();
-  const { data, error } = params.staff
-    ? await supabase.rpc("get_business_slots", {
-        p_business_id: params.businessId,
-        p_service_id: params.serviceId,
-        p_date: params.date,
-        p_employee_id: params.employeeId ?? undefined,
-        p_exclude_appointment: params.excludeAppointmentId,
-      })
-    : await supabase.rpc("get_available_slots", {
-        p_business_id: params.businessId,
-        p_service_id: params.serviceId,
-        p_date: params.date,
-        p_employee_id: params.employeeId ?? undefined,
-      });
-  if (error) throw new Error(error.message);
+  const { businessId, serviceId, date, staff } = params;
+  const employeeId = params.employeeId || null;
+  const exclude = params.excludeAppointmentId || null;
+  check(UUID.test(businessId) && UUID.test(serviceId) && DAY.test(date));
+  check((!employeeId || UUID.test(employeeId)) && (!exclude || UUID.test(exclude)));
+
+  const rows = await db((tx) =>
+    staff
+      ? tx<{ slot_start: string; slot_end: string; employee_id: string }[]>`
+          select slot_start, slot_end, employee_id
+          from public.get_business_slots(${businessId}, ${serviceId}, ${date}::date, ${employeeId}::uuid, ${exclude}::uuid)`
+      : tx<{ slot_start: string; slot_end: string; employee_id: string }[]>`
+          select slot_start, slot_end, employee_id
+          from public.get_available_slots(${businessId}, ${serviceId}, ${date}::date, ${employeeId}::uuid)`,
+  );
+
   const byStart = new Map<string, Slot>();
-  for (const row of data ?? []) {
+  for (const row of rows) {
     const key = new Date(row.slot_start).toISOString();
     const existing = byStart.get(key);
     if (existing) existing.employeeIds.push(row.employee_id);
@@ -47,14 +59,11 @@ export async function fetchAvailableDays(params: {
   days: number;
   employeeId?: string | null;
 }): Promise<Record<string, number>> {
-  const supabase = createClient();
-  const { data, error } = await supabase.rpc("get_available_days", {
-    p_business_id: params.businessId,
-    p_service_id: params.serviceId,
-    p_from: params.from,
-    p_days: Math.max(1, Math.min(92, params.days)),
-    p_employee_id: params.employeeId ?? undefined,
-  });
-  if (error) throw new Error(error.message);
-  return Object.fromEntries((data ?? []).map((d) => [d.day, d.slots]));
+  const employeeId = params.employeeId || null;
+  check(UUID.test(params.businessId) && UUID.test(params.serviceId) && DAY.test(params.from) && (!employeeId || UUID.test(employeeId)));
+  const days = Math.max(1, Math.min(92, Math.trunc(Number(params.days)) || 1));
+  const rows = await db((tx) => tx<{ day: string; slots: number }[]>`
+    select day, slots
+    from public.get_available_days(${params.businessId}, ${params.serviceId}, ${params.from}::date, ${days}, ${employeeId}::uuid)`);
+  return Object.fromEntries(rows.map((d) => [d.day, d.slots]));
 }

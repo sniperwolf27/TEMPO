@@ -1,7 +1,7 @@
 import "server-only";
 import { cacheLife, cacheTag } from "next/cache";
-import { createPublicClient } from "@/lib/supabase/public";
-import type { Tables } from "@/lib/supabase/database.types";
+import { asUser } from "@/lib/db";
+import type { Tables } from "@/lib/database.types";
 
 /**
  * Public catalog reads. These run with the anonymous role (RLS limits them to
@@ -15,16 +15,12 @@ export async function getCategories(): Promise<Category[]> {
   "use cache";
   cacheTag("catalog");
   cacheLife("minutes");
-  const supabase = createPublicClient();
-  const [{ data: categories, error }, { data: businesses }] = await Promise.all([
-    supabase.from("business_categories").select("*").eq("is_active", true).order("sort_order"),
-    supabase.from("businesses").select("category_id"),
-  ]);
-  if (error) throw error;
-  return (categories ?? []).map((c) => ({
-    ...c,
-    business_count: (businesses ?? []).filter((b) => b.category_id === c.id).length,
-  }));
+  const rows = await asUser(null, (tx) => tx<Category[]>`
+    select c.*, (select count(*) from public.businesses b where b.category_id = c.id) as business_count
+    from public.business_categories c
+    where c.is_active
+    order by c.sort_order, c.name`);
+  return [...rows];
 }
 
 export type BusinessCard = Pick<
@@ -36,59 +32,39 @@ export type BusinessCard = Pick<
   min_price_cents: number | null;
 };
 
-const CARD_SELECT =
-  "id, slug, name, tagline, city, region, logo_url, cover_url, currency, created_at, category:business_categories(name, slug, icon), services(price_cents, is_active)";
-
-type CardRow = Omit<BusinessCard, "service_count" | "min_price_cents"> & {
-  services: { price_cents: number; is_active: boolean }[];
-};
-
-function toCard(row: CardRow): BusinessCard {
-  const active = row.services.filter((s) => s.is_active);
-  return {
-    id: row.id,
-    slug: row.slug,
-    name: row.name,
-    tagline: row.tagline,
-    city: row.city,
-    region: row.region,
-    logo_url: row.logo_url,
-    cover_url: row.cover_url,
-    currency: row.currency,
-    category: row.category,
-    service_count: active.length,
-    min_price_cents: active.length ? Math.min(...active.map((s) => s.price_cents)) : null,
-  };
-}
+/** Business card columns plus active-service stats; visibility comes from RLS. */
+const CARD_COLUMNS = `
+  b.id, b.slug, b.name, b.tagline, b.city, b.region, b.logo_url, b.cover_url, b.currency,
+  (select json_build_object('name', c.name, 'slug', c.slug, 'icon', c.icon)
+     from public.business_categories c where c.id = b.category_id) as category,
+  (select count(*) from public.services s where s.business_id = b.id and s.is_active) as service_count,
+  (select min(s.price_cents) from public.services s where s.business_id = b.id and s.is_active) as min_price_cents`;
 
 export async function searchBusinesses({ q, category }: { q?: string; category?: string }): Promise<BusinessCard[]> {
   "use cache";
   cacheTag("catalog");
   cacheLife("minutes");
-  const supabase = createPublicClient();
-  let query = supabase.from("businesses").select(CARD_SELECT).order("name");
-  if (category) {
-    const { data: cat } = await supabase.from("business_categories").select("id").eq("slug", category).maybeSingle();
-    if (!cat) return [];
-    query = query.eq("category_id", cat.id);
-  }
-  const term = q?.trim().replace(/[%_,()]/g, " ").slice(0, 80);
-  if (term) {
-    query = query.or(`name.ilike.%${term}%,tagline.ilike.%${term}%,city.ilike.%${term}%,description.ilike.%${term}%`);
-  }
-  const { data, error } = await query.limit(60);
-  if (error) throw error;
-  return (data as unknown as CardRow[]).map(toCard);
+  const term = q?.trim().slice(0, 80);
+  const pattern = term ? `%${term.replace(/[\\%_]/g, (m) => `\\${m}`)}%` : null;
+  const rows = await asUser(null, (tx) => tx<BusinessCard[]>`
+    select ${tx.unsafe(CARD_COLUMNS)}
+    from public.businesses b
+    where (${category ?? null}::text is null
+           or b.category_id = (select id from public.business_categories where slug = ${category ?? null}))
+      and (${pattern}::text is null
+           or b.name ilike ${pattern} or b.tagline ilike ${pattern} or b.city ilike ${pattern} or b.description ilike ${pattern})
+    order by b.name
+    limit 60`);
+  return [...rows];
 }
 
 export async function getFeaturedBusinesses(limit = 6): Promise<BusinessCard[]> {
   "use cache";
   cacheTag("catalog");
   cacheLife("minutes");
-  const supabase = createPublicClient();
-  const { data, error } = await supabase.from("businesses").select(CARD_SELECT).order("created_at").limit(limit);
-  if (error) throw error;
-  return (data as unknown as CardRow[]).map(toCard);
+  const rows = await asUser(null, (tx) => tx<BusinessCard[]>`
+    select ${tx.unsafe(CARD_COLUMNS)} from public.businesses b order by b.created_at limit ${limit}`);
+  return [...rows];
 }
 
 export type PublicService = Tables<"services">;
@@ -109,48 +85,38 @@ export async function getBusinessBySlug(slug: string): Promise<PublicBusiness | 
   "use cache";
   cacheTag("catalog");
   cacheLife("minutes");
-  const supabase = createPublicClient();
-  const { data: business, error } = await supabase
-    .from("businesses")
-    .select("*, category:business_categories(name, slug, icon)")
-    .eq("slug", slug)
-    .maybeSingle();
-  if (error) throw error;
-  if (!business) return null;
-  cacheTag(`business-${business.id}`);
+  return asUser(null, async (tx) => {
+    const [business] = await tx<(Tables<"businesses"> & { category: PublicBusiness["category"] })[]>`
+      select b.*,
+             (select json_build_object('name', c.name, 'slug', c.slug, 'icon', c.icon)
+                from public.business_categories c where c.id = b.category_id) as category
+      from public.businesses b where b.slug = ${slug}`;
+    if (!business) return null;
+    cacheTag(`business-${business.id}`);
 
-  const [settings, hours, services, employees, links, schedules] = await Promise.all([
-    supabase.from("business_settings").select("*").eq("business_id", business.id).maybeSingle(),
-    supabase.from("business_hours").select("weekday, opens_at, closes_at").eq("business_id", business.id).order("weekday"),
-    supabase.from("services").select("*").eq("business_id", business.id).eq("is_active", true).order("sort_order").order("name"),
-    supabase
-      .from("employees")
-      .select("id, full_name, title, bio, avatar_url, color, sort_order")
-      .eq("business_id", business.id)
-      .eq("is_active", true)
-      .order("sort_order"),
-    supabase.from("employee_services").select("employee_id, service_id").eq("business_id", business.id),
-    supabase.from("employee_schedules").select("employee_id, weekday").eq("business_id", business.id),
-  ]);
+    const [settings] = await tx<Tables<"business_settings">[]>`select * from public.business_settings where business_id = ${business.id}`;
+    const hours = await tx<PublicBusiness["hours"]>`
+      select weekday, opens_at, closes_at from public.business_hours where business_id = ${business.id} order by weekday`;
+    const services = await tx<PublicService[]>`
+      select * from public.services where business_id = ${business.id} and is_active order by sort_order, name`;
+    const employees = await tx<PublicEmployee[]>`
+      select e.id, e.full_name, e.title, e.bio, e.avatar_url, e.color, e.sort_order,
+             coalesce((select array_agg(es.service_id) from public.employee_services es where es.employee_id = e.id), '{}') as service_ids,
+             coalesce((select array_agg(distinct sc.weekday) from public.employee_schedules sc where sc.employee_id = e.id), '{}') as weekdays
+      from public.employees e
+      where e.business_id = ${business.id} and e.is_active
+      order by e.sort_order`;
 
-  return {
-    ...business,
-    settings: settings.data ?? null,
-    hours: hours.data ?? [],
-    services: services.data ?? [],
-    employees: (employees.data ?? []).map((e) => ({
-      ...e,
-      service_ids: (links.data ?? []).filter((l) => l.employee_id === e.id).map((l) => l.service_id),
-      weekdays: (schedules.data ?? []).filter((s) => s.employee_id === e.id).map((s) => s.weekday),
-    })),
-  };
+    return { ...business, settings: settings ?? null, hours: [...hours], services: [...services], employees: [...employees] };
+  });
 }
 
 export async function getPlatformPublicSettings() {
   "use cache";
   cacheTag("platform-settings");
   cacheLife("minutes");
-  const supabase = createPublicClient();
-  const { data } = await supabase.from("platform_settings").select("platform_name, support_email, allow_business_signup, require_business_approval").single();
+  const [data] = await asUser(null, (tx) => tx<
+    { platform_name: string; support_email: string; allow_business_signup: boolean; require_business_approval: boolean }[]
+  >`select platform_name, support_email, allow_business_signup, require_business_approval from public.platform_settings limit 1`);
   return data ?? { platform_name: "Tempo", support_email: "support@tempo.app", allow_business_signup: true, require_business_approval: true };
 }

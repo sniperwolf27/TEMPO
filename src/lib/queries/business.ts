@@ -1,9 +1,9 @@
 import "server-only";
 import { addDays, differenceInCalendarDays, parseISO } from "date-fns";
-import { createClient } from "@/lib/supabase/server";
+import { db } from "@/lib/auth";
 import { format, startOfLocalDay, todayInZone } from "@/lib/format";
 import type { AppointmentStatus } from "@/lib/constants";
-import type { Tables } from "@/lib/supabase/database.types";
+import type { Tables } from "@/lib/database.types";
 
 // -----------------------------------------------------------------------------
 // Date ranges (always computed in the business time zone)
@@ -107,14 +107,9 @@ export type BusinessAnalytics = {
 };
 
 export async function getBusinessAnalytics(businessId: string, from: Date, to: Date) {
-  const supabase = await createClient();
-  const { data, error } = await supabase.rpc("business_analytics", {
-    p_business_id: businessId,
-    p_from: from.toISOString(),
-    p_to: to.toISOString(),
-  });
-  if (error) throw new Error(error.message);
-  return data as unknown as BusinessAnalytics;
+  const [row] = await db((tx) => tx<{ data: BusinessAnalytics }[]>`
+    select public.business_analytics(${businessId}, ${from.toISOString()}, ${to.toISOString()}) as data`);
+  return row.data;
 }
 
 /** Relative change between two values, or null when there's no baseline. */
@@ -144,8 +139,14 @@ export type StaffAppointment = {
   employee: { id: string; full_name: string; color: string; avatar_url: string | null } | null;
 };
 
-export const STAFF_APPOINTMENT_SELECT =
-  "id, status, starts_at, ends_at, service_id, employee_id, customer_id, service_name, price_cents, currency, customer_notes, cancellation_reason, created_at, customer:customers(id, full_name, email, phone), employee:employees(id, full_name, color, avatar_url)";
+/** Columns for StaffAppointment rows; use with `from public.appointments a`. */
+export const STAFF_APPOINTMENT_COLUMNS = `
+  a.id, a.status, a.starts_at, a.ends_at, a.service_id, a.employee_id, a.customer_id, a.service_name,
+  a.price_cents, a.currency, a.customer_notes, a.cancellation_reason, a.created_at,
+  (select json_build_object('id', c.id, 'full_name', c.full_name, 'email', c.email, 'phone', c.phone)
+     from public.customers c where c.id = a.customer_id) as customer,
+  (select json_build_object('id', e.id, 'full_name', e.full_name, 'color', e.color, 'avatar_url', e.avatar_url)
+     from public.employees e where e.id = a.employee_id) as employee`;
 
 export async function getAppointmentsBetween(
   businessId: string,
@@ -153,20 +154,16 @@ export async function getAppointmentsBetween(
   to: Date,
   opts: { employeeId?: string; statuses?: AppointmentStatus[]; limit?: number } = {},
 ): Promise<StaffAppointment[]> {
-  const supabase = await createClient();
-  let query = supabase
-    .from("appointments")
-    .select(STAFF_APPOINTMENT_SELECT)
-    .eq("business_id", businessId)
-    .lt("starts_at", to.toISOString())
-    .gt("ends_at", from.toISOString())
-    .order("starts_at");
-  if (opts.employeeId) query = query.eq("employee_id", opts.employeeId);
-  if (opts.statuses?.length) query = query.in("status", opts.statuses);
-  if (opts.limit) query = query.limit(opts.limit);
-  const { data, error } = await query;
-  if (error) throw new Error(error.message);
-  return (data ?? []) as unknown as StaffAppointment[];
+  const rows = await db((tx) => tx<StaffAppointment[]>`
+    select ${tx.unsafe(STAFF_APPOINTMENT_COLUMNS)}
+    from public.appointments a
+    where a.business_id = ${businessId}
+      and a.starts_at < ${to.toISOString()} and a.ends_at > ${from.toISOString()}
+      ${opts.employeeId ? tx`and a.employee_id = ${opts.employeeId}` : tx``}
+      ${opts.statuses?.length ? tx`and a.status = any(${opts.statuses}::public.appointment_status[])` : tx``}
+    order by a.starts_at
+    ${opts.limit ? tx`limit ${opts.limit}` : tx``}`);
+  return [...rows];
 }
 
 export type StatusHistoryEntry = {
@@ -188,50 +185,36 @@ export type StaffEmployee = Tables<"employees"> & {
 };
 
 export async function getStaffServices(businessId: string): Promise<StaffService[]> {
-  const supabase = await createClient();
-  const { data, error } = await supabase
-    .from("services")
-    .select("*, employee_services(employee_id)")
-    .eq("business_id", businessId)
-    .order("sort_order")
-    .order("name");
-  if (error) throw new Error(error.message);
-  return (data ?? []).map(({ employee_services, ...s }) => ({
-    ...s,
-    employee_ids: employee_services.map((e) => e.employee_id),
-  }));
+  const rows = await db((tx) => tx<StaffService[]>`
+    select s.*, coalesce((select array_agg(es.employee_id) from public.employee_services es where es.service_id = s.id), '{}') as employee_ids
+    from public.services s
+    where s.business_id = ${businessId}
+    order by s.sort_order, s.name`);
+  return [...rows];
 }
 
 export async function getStaffEmployees(businessId: string): Promise<StaffEmployee[]> {
-  const supabase = await createClient();
-  const { data, error } = await supabase
-    .from("employees")
-    .select("*, employee_services(service_id), employee_schedules(weekday, start_time, end_time, break_start, break_end)")
-    .eq("business_id", businessId)
-    .order("sort_order")
-    .order("full_name");
-  if (error) throw new Error(error.message);
-  return (data ?? []).map(({ employee_services, employee_schedules, ...e }) => ({
-    ...e,
-    service_ids: employee_services.map((s) => s.service_id),
-    schedules: employee_schedules,
-  }));
+  const rows = await db((tx) => tx<StaffEmployee[]>`
+    select e.*,
+           coalesce((select array_agg(es.service_id) from public.employee_services es where es.employee_id = e.id), '{}') as service_ids,
+           coalesce((select json_agg(json_build_object('weekday', sc.weekday, 'start_time', sc.start_time, 'end_time', sc.end_time,
+                                                       'break_start', sc.break_start, 'break_end', sc.break_end) order by sc.weekday)
+                       from public.employee_schedules sc where sc.employee_id = e.id), '[]') as schedules
+    from public.employees e
+    where e.business_id = ${businessId}
+    order by e.sort_order, e.full_name`);
+  return [...rows];
 }
 
 export type ScheduleException = Tables<"schedule_exceptions">;
 
 export async function getScheduleExceptions(businessId: string, from: Date, to?: Date): Promise<ScheduleException[]> {
-  const supabase = await createClient();
-  let q = supabase
-    .from("schedule_exceptions")
-    .select("*")
-    .eq("business_id", businessId)
-    .gt("ends_at", from.toISOString())
-    .order("starts_at");
-  if (to) q = q.lt("starts_at", to.toISOString());
-  const { data, error } = await q;
-  if (error) throw new Error(error.message);
-  return data ?? [];
+  const rows = await db((tx) => tx<ScheduleException[]>`
+    select * from public.schedule_exceptions
+    where business_id = ${businessId} and ends_at > ${from.toISOString()}
+      ${to ? tx`and starts_at < ${to.toISOString()}` : tx``}
+    order by starts_at`);
+  return [...rows];
 }
 
 export type BusinessCustomer = {
@@ -251,8 +234,6 @@ export type BusinessCustomer = {
 };
 
 export async function getBusinessCustomers(businessId: string): Promise<BusinessCustomer[]> {
-  const supabase = await createClient();
-  const { data, error } = await supabase.rpc("business_customers", { p_business_id: businessId });
-  if (error) throw new Error(error.message);
-  return (data ?? []) as BusinessCustomer[];
+  const rows = await db((tx) => tx<BusinessCustomer[]>`select * from public.business_customers(${businessId})`);
+  return [...rows];
 }

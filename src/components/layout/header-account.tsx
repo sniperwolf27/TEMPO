@@ -1,8 +1,7 @@
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
-import { getCurrentProfile, getMemberships } from "@/lib/auth";
-import { createClient } from "@/lib/supabase/server";
-import { NotificationsButton } from "./notifications-button";
+import { db, getCurrentProfile, getMemberships } from "@/lib/auth";
+import { NotificationsButton, type NotificationItem } from "./notifications-button";
 import { UserMenu } from "./user-menu";
 
 /** Session-dependent part of headers. Always rendered inside <Suspense>. */
@@ -22,18 +21,15 @@ export async function HeaderAccount({ compact = false }: { compact?: boolean }) 
       </div>
     );
   }
-  const supabase = await createClient();
-  const [{ data: notifications }, memberships] = await Promise.all([
-    supabase
-      .from("notifications")
-      .select("id, title, body, link, read_at, created_at")
-      .order("created_at", { ascending: false })
-      .limit(12),
+  const [notifications, memberships] = await Promise.all([
+    db((tx) => tx<NotificationItem[]>`
+      select id, title, body, link, read_at, created_at from public.notifications
+      order by created_at desc limit 12`),
     getMemberships(),
   ]);
   return (
     <div className="flex items-center gap-1">
-      <NotificationsButton items={notifications ?? []} />
+      <NotificationsButton items={[...notifications]} />
       <UserMenu
         user={{
           fullName: profile.full_name || profile.email,

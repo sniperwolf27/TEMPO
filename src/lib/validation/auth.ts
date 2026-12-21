@@ -27,7 +27,7 @@ export const signUpSchema = z.object({
 export const forgotPasswordSchema = z.object({ email: emailSchema });
 
 export const resetPasswordSchema = z
-  .object({ password: passwordSchema, confirm: z.string() })
+  .object({ token: z.string().min(20, "El enlace no es válido"), password: passwordSchema, confirm: z.string() })
   .refine((v) => v.password === v.confirm, { path: ["confirm"], message: "Las contraseñas no coinciden" });
 
 export type SignInInput = z.infer<typeof signInSchema>;

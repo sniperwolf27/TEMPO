@@ -33,7 +33,7 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { PageHeader } from "@/components/ui/page-header";
 import { StatCard } from "@/components/ui/stat-card";
 import { StatusBadge } from "@/components/ui/status-badge";
-import { requireBusiness } from "@/lib/auth";
+import { db, requireBusiness } from "@/lib/auth";
 import { bucketSeries } from "@/lib/analytics";
 import { capitalize, format, formatDuration, formatInZone, formatMoney, startOfLocalDay, todayInZone } from "@/lib/format";
 import {
@@ -44,7 +44,6 @@ import {
   getStaffServices,
   resolveRange,
 } from "@/lib/queries/business";
-import { createClient } from "@/lib/supabase/server";
 import { cn, pluralize } from "@/lib/utils";
 
 export const metadata: Metadata = { title: "Panel" };
@@ -67,7 +66,6 @@ async function DashboardOverviewContent({
   const today = todayInZone(tz);
   const tomorrow = format(addDays(parseISO(today), 1), "yyyy-MM-dd");
   const weekAhead = format(addDays(parseISO(today), 8), "yyyy-MM-dd");
-  const supabase = await createClient();
   const nowMs = requestTime();
 
   const [analytics, previous, todays, upcoming, pendingCount, services, team] =
@@ -88,12 +86,9 @@ async function DashboardOverviewContent({
           limit: 8,
         },
       ),
-      supabase
-        .from("appointments")
-        .select("id", { count: "exact", head: true })
-        .eq("business_id", business.id)
-        .eq("status", "pending")
-        .gte("starts_at", new Date(nowMs).toISOString()),
+      db((tx) => tx<{ count: number }[]>`
+        select count(*) from public.appointments
+        where business_id = ${business.id} and status = 'pending' and starts_at >= ${new Date(nowMs).toISOString()}`),
       getStaffServices(business.id),
       getStaffEmployees(business.id),
     ]);
@@ -113,7 +108,7 @@ async function DashboardOverviewContent({
   const todaysRevenue = activeToday
     .filter((a) => a.status !== "no_show")
     .reduce((sum, a) => sum + a.price_cents, 0);
-  const pending = pendingCount.count ?? 0;
+  const pending = pendingCount[0]?.count ?? 0;
   const appointmentsSeries = bucketSeries(analytics.daily, "appointments");
   const revenueSeries = bucketSeries(analytics.daily, "revenue");
   const capacity = analytics.employees.reduce(

@@ -526,44 +526,37 @@ revoke insert, delete on public.platform_settings from authenticated, anon;
 revoke insert, update, delete on all tables in schema public from anon;
 
 -- =============================================================================
--- Storage: public media buckets with tenant-scoped write access.
--- Paths: business-media/{business_id}/..., avatars/{user_id}/...
 -- =============================================================================
-insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
-values
-  ('business-media', 'business-media', true, 5242880, array['image/jpeg', 'image/png', 'image/webp', 'image/avif']),
-  ('avatars', 'avatars', true, 2097152, array['image/jpeg', 'image/png', 'image/webp', 'image/avif'])
-on conflict (id) do nothing;
+-- Media: uploaded images (logos, covers, avatars) stored in the database and
+-- served by the app at /api/media/<id>. Writes are tenant-scoped like before:
+-- avatars by their owner, business media by the business's managers.
+-- =============================================================================
+create table public.media (
+  id           uuid primary key default gen_random_uuid(),
+  bucket       text not null check (bucket in ('avatars', 'business-media')),
+  folder       uuid not null,
+  content_type text not null check (content_type in ('image/jpeg', 'image/png', 'image/webp', 'image/avif')),
+  size         integer not null,
+  data         bytea not null,
+  uploaded_by  uuid default auth.uid() references public.profiles (id) on delete set null,
+  created_at   timestamptz not null default now(),
+  constraint media_size_limit check (size > 0 and size <= case when bucket = 'avatars' then 2097152 else 5242880 end),
+  constraint media_size_matches check (size = octet_length(data))
+);
+create index media_folder_idx on public.media (bucket, folder);
 
-create policy "business-media: public read" on storage.objects
-  for select to anon, authenticated using (bucket_id = 'business-media');
-create policy "business-media: managers write" on storage.objects
+alter table public.media enable row level security;
+create policy "media: public read" on public.media
+  for select to anon, authenticated using (true);
+create policy "media: owners and managers upload" on public.media
   for insert to authenticated
-  with check (bucket_id = 'business-media' and exists (
-    select 1 from public.business_members m
-    where m.user_id = (select auth.uid()) and m.role in ('owner', 'manager')
-      and m.business_id::text = (storage.foldername(name))[1]));
-create policy "business-media: managers update" on storage.objects
-  for update to authenticated
-  using (bucket_id = 'business-media' and exists (
-    select 1 from public.business_members m
-    where m.user_id = (select auth.uid()) and m.role in ('owner', 'manager')
-      and m.business_id::text = (storage.foldername(name))[1]));
-create policy "business-media: managers delete" on storage.objects
+  with check (
+    (bucket = 'avatars' and folder = (select auth.uid()))
+    or (bucket = 'business-media' and public.is_business_manager(folder)));
+create policy "media: owners and managers delete" on public.media
   for delete to authenticated
-  using (bucket_id = 'business-media' and exists (
-    select 1 from public.business_members m
-    where m.user_id = (select auth.uid()) and m.role in ('owner', 'manager')
-      and m.business_id::text = (storage.foldername(name))[1]));
-
-create policy "avatars: public read" on storage.objects
-  for select to anon, authenticated using (bucket_id = 'avatars');
-create policy "avatars: owner write" on storage.objects
-  for insert to authenticated
-  with check (bucket_id = 'avatars' and (storage.foldername(name))[1] = (select auth.uid())::text);
-create policy "avatars: owner update" on storage.objects
-  for update to authenticated
-  using (bucket_id = 'avatars' and (storage.foldername(name))[1] = (select auth.uid())::text);
-create policy "avatars: owner delete" on storage.objects
-  for delete to authenticated
-  using (bucket_id = 'avatars' and (storage.foldername(name))[1] = (select auth.uid())::text);
+  using (
+    (bucket = 'avatars' and folder = (select auth.uid()))
+    or (bucket = 'business-media' and public.is_business_manager(folder)));
+revoke insert, update, delete on public.media from anon;
+revoke update on public.media from authenticated;

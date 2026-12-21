@@ -16,7 +16,7 @@ import { Field } from "@/components/ui/label";
 import { TIMEZONES } from "@/lib/constants";
 import { CurrencyOptions } from "@/components/ui/currency-options";
 import { applyFieldErrors } from "@/lib/forms";
-import type { Tables } from "@/lib/supabase/database.types";
+import type { Tables } from "@/lib/database.types";
 import { businessProfileSchema, type BusinessProfileInput } from "@/lib/validation/business";
 
 export function BusinessProfileForm({

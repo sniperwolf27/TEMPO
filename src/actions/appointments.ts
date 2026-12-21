@@ -2,9 +2,8 @@
 
 import { refresh } from "next/cache";
 import { z } from "@/lib/validation/zod";
-import { assertMember, getCurrentProfile } from "@/lib/auth";
-import { dbFail, fail, type ActionResult } from "@/lib/errors";
-import { createClient } from "@/lib/supabase/server";
+import { assertMember, db, getCurrentProfile } from "@/lib/auth";
+import { attempt, fail, type ActionResult } from "@/lib/errors";
 import { APPOINTMENT_STATUSES, type AppointmentStatus } from "@/lib/constants";
 
 const bookSchema = z.object({
@@ -31,30 +30,27 @@ export async function bookAppointment(input: z.input<typeof bookSchema>): Promis
   if (!profile) return fail("Inicia sesión para confirmar tu reserva.", undefined, "auth_required");
   if (!profile.is_active) return fail("Tu cuenta no está activa.");
 
-  const supabase = await createClient();
-  const { data: id, error } = await supabase.rpc("book_appointment", {
-    p_business_id: parsed.data.businessId,
-    p_service_id: parsed.data.serviceId,
-    p_starts_at: parsed.data.startsAt,
-    p_employee_id: parsed.data.employeeId ?? undefined,
-    p_notes: parsed.data.notes,
-  });
-  if (error) return dbFail(error);
-
-  const { data: appt } = await supabase
-    .from("appointments")
-    .select("id, status, starts_at, ends_at, employee:employees(full_name)")
-    .eq("id", id)
-    .single();
-
+  const d = parsed.data;
+  const result = await attempt(() =>
+    db(async (tx) => {
+      const [{ id }] = await tx<{ id: string }[]>`
+        select public.book_appointment(${d.businessId}, ${d.serviceId}, ${d.startsAt}::timestamptz, ${d.employeeId}::uuid, ${d.notes}) as id`;
+      const [appt] = await tx<{ status: AppointmentStatus; starts_at: string; ends_at: string; employee_name: string | null }[]>`
+        select a.status, a.starts_at, a.ends_at, (select e.full_name from public.employees e where e.id = a.employee_id) as employee_name
+        from public.appointments a where a.id = ${id}`;
+      return { id, appt };
+    }),
+  );
+  if (!result.ok) return result.result;
+  const { id, appt } = result.value;
   return {
     ok: true,
     data: {
       id,
       status: appt?.status ?? "pending",
-      startsAt: appt?.starts_at ?? parsed.data.startsAt,
-      endsAt: appt?.ends_at ?? parsed.data.startsAt,
-      employeeName: (appt?.employee as { full_name: string } | null)?.full_name ?? "",
+      startsAt: appt?.starts_at ?? d.startsAt,
+      endsAt: appt?.ends_at ?? d.startsAt,
+      employeeName: appt?.employee_name ?? "",
     },
   };
 }
@@ -65,12 +61,9 @@ const idSchema = z.uuid();
 export async function cancelAppointment(appointmentId: string, reason?: string): Promise<ActionResult> {
   if (!idSchema.safeParse(appointmentId).success) return fail("Cita no válida.");
   if (!(await getCurrentProfile())) return fail("Inicia sesión para continuar.");
-  const supabase = await createClient();
-  const { error } = await supabase.rpc("cancel_appointment", {
-    p_appointment_id: appointmentId,
-    p_reason: reason?.trim().slice(0, 500) || undefined,
-  });
-  if (error) return dbFail(error);
+  const why = reason?.trim().slice(0, 500) || null;
+  const result = await attempt(() => db((tx) => tx`select public.cancel_appointment(${appointmentId}, ${why})`));
+  if (!result.ok) return result.result;
   refresh();
   return { ok: true, message: "Cita cancelada." };
 }
@@ -85,13 +78,11 @@ export async function rescheduleAppointment(
     .safeParse({ id: appointmentId, startsAt, employeeId });
   if (!parsed.success) return fail("Solicitud de cambio no válida.");
   if (!(await getCurrentProfile())) return fail("Inicia sesión para continuar.");
-  const supabase = await createClient();
-  const { error } = await supabase.rpc("reschedule_appointment", {
-    p_appointment_id: parsed.data.id,
-    p_starts_at: parsed.data.startsAt,
-    p_employee_id: parsed.data.employeeId ?? undefined,
-  });
-  if (error) return dbFail(error);
+  const d = parsed.data;
+  const result = await attempt(() =>
+    db((tx) => tx`select public.reschedule_appointment(${d.id}, ${d.startsAt}::timestamptz, ${d.employeeId ?? null}::uuid)`),
+  );
+  if (!result.ok) return result.result;
   refresh();
   return { ok: true, message: "Cita reprogramada." };
 }
@@ -105,13 +96,11 @@ export async function setAppointmentStatus(
   if (!idSchema.safeParse(appointmentId).success || !APPOINTMENT_STATUSES.includes(status)) {
     return fail("Solicitud no válida.");
   }
-  const supabase = await createClient();
-  const { error } = await supabase.rpc("set_appointment_status", {
-    p_appointment_id: appointmentId,
-    p_status: status,
-    p_note: note?.trim().slice(0, 500) || undefined,
-  });
-  if (error) return dbFail(error);
+  const why = note?.trim().slice(0, 500) || null;
+  const result = await attempt(() =>
+    db((tx) => tx`select public.set_appointment_status(${appointmentId}, ${status}::public.appointment_status, ${why})`),
+  );
+  if (!result.ok) return result.result;
   refresh();
   return { ok: true, message: "Estado actualizado." };
 }
@@ -130,16 +119,13 @@ export async function createBusinessAppointment(input: z.input<typeof manualSche
   const parsed = manualSchema.safeParse(input);
   if (!parsed.success) return fail("Completa todos los datos de la reserva.");
   if (!(await assertMember(parsed.data.businessId))) return fail("No tienes acceso a este negocio.");
-  const supabase = await createClient();
-  const { data, error } = await supabase.rpc("create_business_appointment", {
-    p_business_id: parsed.data.businessId,
-    p_customer_id: parsed.data.customerId,
-    p_service_id: parsed.data.serviceId,
-    p_employee_id: parsed.data.employeeId,
-    p_starts_at: parsed.data.startsAt,
-    p_notes: parsed.data.notes,
-  });
-  if (error) return dbFail(error);
+  const d = parsed.data;
+  const result = await attempt(() =>
+    db((tx) => tx<{ id: string }[]>`
+      select public.create_business_appointment(${d.businessId}, ${d.customerId}, ${d.serviceId}, ${d.employeeId},
+                                                ${d.startsAt}::timestamptz, ${d.notes}) as id`),
+  );
+  if (!result.ok) return result.result;
   refresh();
-  return { ok: true, data: { id: data }, message: "Cita creada." };
+  return { ok: true, data: { id: result.value[0].id }, message: "Cita creada." };
 }

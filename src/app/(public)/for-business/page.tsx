@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
+import { Suspense } from "react";
 import Link from "next/link";
+import { connection } from "next/server";
 import { ArrowRight, BarChart3, BellRing, CalendarRange, Clock3, Globe2, ShieldCheck, UsersRound } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { getPlatformPublicSettings } from "@/lib/queries/public";
@@ -18,7 +20,28 @@ const FEATURES = [
   { icon: BarChart3, title: "Conoce tus números", text: "Ingresos, tasas de asistencia y de ausencias, horas pico, servicios populares y rendimiento del equipo." },
 ];
 
-export default async function ForBusinessPage() {
+// Data is read per request (and cached), never at build time: the database
+// is not reachable while the app is being built on Railway.
+export default function ForBusinessPage() {
+  return (
+    <Suspense fallback={<PageFallback />}>
+      <ForBusinessPageContent />
+    </Suspense>
+  );
+}
+
+function PageFallback() {
+  return (
+    <div className="mx-auto max-w-4xl px-4 pt-16 pb-14 sm:px-6 sm:pt-24">
+      <div className="mx-auto h-5 w-40 animate-shimmer rounded-full bg-fill" />
+      <div className="mx-auto mt-4 h-28 animate-shimmer rounded-3xl bg-fill" />
+      <div className="mx-auto mt-8 h-12 w-72 animate-shimmer rounded-full bg-fill" />
+    </div>
+  );
+}
+
+async function ForBusinessPageContent() {
+  await connection();
   const settings = await getPlatformPublicSettings();
   const open = settings?.allow_business_signup ?? true;
   return (

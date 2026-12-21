@@ -4,10 +4,9 @@ import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { refresh, updateTag } from "next/cache";
 import { z } from "@/lib/validation/zod";
-import { ACTIVE_BUSINESS_COOKIE, assertManager, getCurrentProfile, getMemberships } from "@/lib/auth";
-import { dbFail, fail, type ActionResult } from "@/lib/errors";
-import { env } from "@/lib/env";
-import { createClient } from "@/lib/supabase/server";
+import { ACTIVE_BUSINESS_COOKIE, assertManager, db, getCurrentProfile, getMemberships } from "@/lib/auth";
+import { attempt, fail, type ActionResult } from "@/lib/errors";
+import { isOwnMedia } from "@/lib/media";
 import {
   bookingSettingsSchema,
   businessProfileSchema,
@@ -32,14 +31,12 @@ import { localDateTime, startOfLocalDay } from "@/lib/format";
 
 const uuid = z.uuid();
 const invalid = (error: z.ZodError) => fail("Revisa los campos marcados.", z.flattenError(error).fieldErrors);
+const NOT_FOUND = "No encontramos ese elemento.";
+const BAD_IMAGE = "La imagen no es válida.";
 
 function invalidateCatalog(businessId: string) {
   updateTag("catalog");
   updateTag(`business-${businessId}`);
-}
-
-function isBusinessMediaUrl(url: string | null | undefined, businessId: string) {
-  return !url || url.startsWith(`${env.supabaseUrl}/storage/v1/object/public/business-media/${businessId}/`);
 }
 
 async function requireManagerOf(businessId: string) {
@@ -59,21 +56,17 @@ export async function createBusiness(input: CreateBusinessInput): Promise<Action
   if (!Intl.supportedValuesOf("timeZone").includes(parsed.data.timezone) && parsed.data.timezone !== "UTC") {
     return fail("Elige una zona horaria válida.", { timezone: ["Zona horaria desconocida"] });
   }
-  const supabase = await createClient();
-  const { data: id, error } = await supabase.rpc("create_business", {
-    p_name: parsed.data.name,
-    p_slug: parsed.data.slug,
-    p_category_id: parsed.data.categoryId,
-    p_timezone: parsed.data.timezone,
-    p_tagline: parsed.data.tagline || "",
-    p_city: parsed.data.city || "",
-    p_country: parsed.data.country || "",
-    p_currency: parsed.data.currency,
-  });
-  if (error) {
-    if (error.hint === "slug_taken") return fail(error.message, { slug: [error.message] });
-    return dbFail(error);
+  const d = parsed.data;
+  const result = await attempt(() =>
+    db((tx) => tx<{ id: string }[]>`
+      select public.create_business(${d.name}, ${d.slug}, ${d.categoryId}, ${d.timezone},
+                                    ${d.tagline || ""}, ${d.city || ""}, ${d.country || ""}, ${d.currency}) as id`),
+  );
+  if (!result.ok) {
+    if (result.result.ok === false && result.result.code === "slug_taken") return fail(result.result.error, { slug: [result.result.error] });
+    return result.result;
   }
+  const id = result.value[0].id;
   (await cookies()).set(ACTIVE_BUSINESS_COOKIE, id, { path: "/", httpOnly: true, sameSite: "lax", maxAge: 60 * 60 * 24 * 365 });
   updateTag("catalog");
   redirect("/dashboard?welcome=1");
@@ -96,35 +89,32 @@ export async function updateBusinessProfile(
   const parsed = businessProfileSchema.safeParse(input);
   if (!parsed.success) return invalid(parsed.error);
   if (!(await requireManagerOf(businessId))) return fail(NOT_ALLOWED);
-  if (!isBusinessMediaUrl(input.logoUrl, businessId) || !isBusinessMediaUrl(input.coverUrl, businessId)) return fail("La imagen no es válida.");
   const d = parsed.data;
-  const supabase = await createClient();
-  const { error } = await supabase
-    .from("businesses")
-    .update({
-      name: d.name,
-      slug: d.slug,
-      category_id: d.categoryId,
-      tagline: d.tagline || "",
-      description: d.description || "",
-      email: d.email || null,
-      phone: d.phone || null,
-      website: d.website || null,
-      address_line: d.addressLine || "",
-      city: d.city || "",
-      region: d.region || "",
-      postal_code: d.postalCode || "",
-      country: d.country || "",
-      timezone: d.timezone,
-      currency: d.currency.toUpperCase(),
-      logo_url: input.logoUrl || null,
-      cover_url: input.coverUrl || null,
-    })
-    .eq("id", businessId);
-  if (error) {
-    if (error.code === "23505") return fail("Esa dirección web ya está en uso.", { slug: ["Ya está en uso"] });
-    return dbFail(error);
+  const result = await attempt(() =>
+    db(async (tx) => {
+      const imagesOk =
+        (await isOwnMedia(tx, input.logoUrl, "business-media", businessId)) &&
+        (await isOwnMedia(tx, input.coverUrl, "business-media", businessId));
+      if (!imagesOk) return "bad-image" as const;
+      const rows = await tx`
+        update public.businesses set
+          name = ${d.name}, slug = ${d.slug}, category_id = ${d.categoryId}, tagline = ${d.tagline || ""},
+          description = ${d.description || ""}, email = ${d.email || null}, phone = ${d.phone || null},
+          website = ${d.website || null}, address_line = ${d.addressLine || ""}, city = ${d.city || ""},
+          region = ${d.region || ""}, postal_code = ${d.postalCode || ""}, country = ${d.country || ""},
+          timezone = ${d.timezone}, currency = ${d.currency.toUpperCase()},
+          logo_url = ${input.logoUrl || null}, cover_url = ${input.coverUrl || null}
+        where id = ${businessId}
+        returning id`;
+      return rows.length ? ("ok" as const) : ("missing" as const);
+    }),
+  );
+  if (!result.ok) {
+    if (result.result.ok === false && result.result.code === "23505") return fail("Esa dirección web ya está en uso.", { slug: ["Ya está en uso"] });
+    return result.result;
   }
+  if (result.value === "bad-image") return fail(BAD_IMAGE);
+  if (result.value === "missing") return fail(NOT_FOUND);
   invalidateCatalog(businessId);
   return { ok: true, message: "Perfil del negocio guardado." };
 }
@@ -133,14 +123,9 @@ export async function saveOpeningHours(businessId: string, input: OpeningHoursIn
   const parsed = openingHoursSchema.safeParse(input);
   if (!parsed.success) return invalid(parsed.error);
   if (!(await requireManagerOf(businessId))) return fail(NOT_ALLOWED);
-  const supabase = await createClient();
-  const { error } = await supabase.rpc("save_business_hours", {
-    p_business_id: businessId,
-    p_hours: parsed.data.days
-      .filter((d) => d.open)
-      .map((d) => ({ weekday: d.weekday, opens_at: d.opensAt, closes_at: d.closesAt })),
-  });
-  if (error) return dbFail(error);
+  const hours = parsed.data.days.filter((d) => d.open).map((d) => ({ weekday: d.weekday, opens_at: d.opensAt, closes_at: d.closesAt }));
+  const result = await attempt(() => db((tx) => tx`select public.save_business_hours(${businessId}, ${tx.json(hours)})`));
+  if (!result.ok) return result.result;
   invalidateCatalog(businessId);
   return { ok: true, message: "Horario guardado." };
 }
@@ -150,21 +135,18 @@ export async function saveBookingSettings(businessId: string, input: BookingSett
   if (!parsed.success) return invalid(parsed.error);
   if (!(await requireManagerOf(businessId))) return fail(NOT_ALLOWED);
   const d = parsed.data;
-  const supabase = await createClient();
-  const { error } = await supabase
-    .from("business_settings")
-    .update({
-      slot_interval_minutes: d.slotIntervalMinutes,
-      min_notice_minutes: d.minNoticeMinutes,
-      max_advance_days: d.maxAdvanceDays,
-      cancellation_window_hours: d.cancellationWindowHours,
-      reschedule_window_hours: d.rescheduleWindowHours,
-      auto_confirm: d.autoConfirm,
-      allow_any_professional: d.allowAnyProfessional,
-      booking_policy_text: d.bookingPolicyText || "",
-    })
-    .eq("business_id", businessId);
-  if (error) return dbFail(error);
+  const result = await attempt(() =>
+    db((tx) => tx`
+      update public.business_settings set
+        slot_interval_minutes = ${d.slotIntervalMinutes}, min_notice_minutes = ${d.minNoticeMinutes},
+        max_advance_days = ${d.maxAdvanceDays}, cancellation_window_hours = ${d.cancellationWindowHours},
+        reschedule_window_hours = ${d.rescheduleWindowHours}, auto_confirm = ${d.autoConfirm},
+        allow_any_professional = ${d.allowAnyProfessional}, booking_policy_text = ${d.bookingPolicyText || ""}
+      where business_id = ${businessId}
+      returning business_id`),
+  );
+  if (!result.ok) return result.result;
+  if (!result.value.length) return fail(NOT_FOUND);
   invalidateCatalog(businessId);
   return { ok: true, message: "Políticas de reserva guardadas." };
 }
@@ -187,16 +169,12 @@ export async function createScheduleException(businessId: string, input: Excepti
   const endsAt = d.allDay ? at(nextDay(d.endDate)) : at(d.endDate, d.endTime || undefined);
   if (endsAt <= startsAt) return fail("El fin debe ser posterior al inicio.", { endTime: ["El fin debe ser posterior al inicio"] });
 
-  const supabase = await createClient();
-  const { error } = await supabase.from("schedule_exceptions").insert({
-    business_id: businessId,
-    employee_id: d.employeeId || null,
-    kind: d.kind,
-    starts_at: startsAt.toISOString(),
-    ends_at: endsAt.toISOString(),
-    reason: d.reason || "",
-  });
-  if (error) return dbFail(error);
+  const result = await attempt(() =>
+    db((tx) => tx`
+      insert into public.schedule_exceptions (business_id, employee_id, kind, starts_at, ends_at, reason)
+      values (${businessId}, ${d.employeeId || null}, ${d.kind}, ${startsAt.toISOString()}, ${endsAt.toISOString()}, ${d.reason || ""})`),
+  );
+  if (!result.ok) return result.result;
   refresh();
   return { ok: true, message: "Tiempo bloqueado." };
 }
@@ -204,9 +182,10 @@ export async function createScheduleException(businessId: string, input: Excepti
 export async function deleteScheduleException(businessId: string, exceptionId: string): Promise<ActionResult> {
   if (!uuid.safeParse(exceptionId).success) return fail("Solicitud no válida.");
   if (!(await requireManagerOf(businessId))) return fail(NOT_ALLOWED);
-  const supabase = await createClient();
-  const { error } = await supabase.from("schedule_exceptions").delete().eq("id", exceptionId).eq("business_id", businessId);
-  if (error) return dbFail(error);
+  const result = await attempt(() =>
+    db((tx) => tx`delete from public.schedule_exceptions where id = ${exceptionId} and business_id = ${businessId}`),
+  );
+  if (!result.ok) return result.result;
   refresh();
   return { ok: true, message: "Eliminado." };
 }
@@ -220,51 +199,60 @@ export async function saveService(businessId: string, serviceId: string | null, 
   if (serviceId && !uuid.safeParse(serviceId).success) return fail("Servicio no válido.");
   if (!(await requireManagerOf(businessId))) return fail(NOT_ALLOWED);
   const d = parsed.data;
-  const supabase = await createClient();
-  const row = {
-    business_id: businessId,
-    name: d.name,
-    description: d.description || "",
-    category: d.category || "",
-    price_cents: Math.round(d.price * 100),
-    duration_minutes: d.durationMinutes,
-    buffer_minutes: d.bufferMinutes,
-    is_active: d.isActive,
-  };
-  const { data, error } = serviceId
-    ? await supabase.from("services").update(row).eq("id", serviceId).eq("business_id", businessId).select("id").single()
-    : await supabase.from("services").insert(row).select("id").single();
-  if (error) return dbFail(error);
+  const priceCents = Math.round(d.price * 100);
 
-  // Sync which professionals provide this service.
-  const { error: delError } = await supabase.from("employee_services").delete().eq("service_id", data.id);
-  if (delError) return dbFail(delError);
-  if (d.employeeIds.length) {
-    const { error: insError } = await supabase
-      .from("employee_services")
-      .insert(d.employeeIds.map((employee_id) => ({ business_id: businessId, employee_id, service_id: data.id })));
-    if (insError) return dbFail(insError);
-  }
+  // One transaction: the service and who provides it are saved together.
+  const result = await attempt(() =>
+    db(async (tx) => {
+      const [row] = serviceId
+        ? await tx<{ id: string }[]>`
+            update public.services set
+              name = ${d.name}, description = ${d.description || ""}, category = ${d.category || ""},
+              price_cents = ${priceCents}, duration_minutes = ${d.durationMinutes},
+              buffer_minutes = ${d.bufferMinutes}, is_active = ${d.isActive}
+            where id = ${serviceId} and business_id = ${businessId}
+            returning id`
+        : await tx<{ id: string }[]>`
+            insert into public.services (business_id, name, description, category, price_cents, duration_minutes, buffer_minutes, is_active)
+            values (${businessId}, ${d.name}, ${d.description || ""}, ${d.category || ""}, ${priceCents},
+                    ${d.durationMinutes}, ${d.bufferMinutes}, ${d.isActive})
+            returning id`;
+      if (!row) return null;
+      await tx`delete from public.employee_services where service_id = ${row.id}`;
+      if (d.employeeIds.length) {
+        await tx`
+          insert into public.employee_services (business_id, employee_id, service_id)
+          select ${businessId}, unnest(${d.employeeIds}::uuid[]), ${row.id}`;
+      }
+      return row.id;
+    }),
+  );
+  if (!result.ok) return result.result;
+  if (!result.value) return fail(NOT_FOUND);
   invalidateCatalog(businessId);
-  return { ok: true, data: { id: data.id }, message: serviceId ? "Servicio actualizado." : "Servicio creado." };
+  return { ok: true, data: { id: result.value }, message: serviceId ? "Servicio actualizado." : "Servicio creado." };
 }
 
 export async function deleteService(businessId: string, serviceId: string): Promise<ActionResult> {
   if (!uuid.safeParse(serviceId).success) return fail("Servicio no válido.");
   if (!(await requireManagerOf(businessId))) return fail(NOT_ALLOWED);
-  const supabase = await createClient();
-  const { count } = await supabase.from("appointments").select("id", { count: "exact", head: true }).eq("service_id", serviceId);
-  if (count) {
-    // Keep history intact: archive instead of deleting.
-    const { error } = await supabase.from("services").update({ is_active: false }).eq("id", serviceId).eq("business_id", businessId);
-    if (error) return dbFail(error);
-    invalidateCatalog(businessId);
-    return { ok: true, message: "Este servicio tiene reservas, así que se desactivó (oculto para los clientes) en lugar de eliminarse, para conservar su historial." };
-  }
-  const { error } = await supabase.from("services").delete().eq("id", serviceId).eq("business_id", businessId);
-  if (error) return dbFail(error);
+  const result = await attempt(() =>
+    db(async (tx) => {
+      const [{ count }] = await tx<{ count: number }[]>`select count(*) from public.appointments where service_id = ${serviceId}`;
+      if (count) {
+        // Keep history intact: archive instead of deleting.
+        await tx`update public.services set is_active = false where id = ${serviceId} and business_id = ${businessId}`;
+        return "archived" as const;
+      }
+      await tx`delete from public.services where id = ${serviceId} and business_id = ${businessId}`;
+      return "deleted" as const;
+    }),
+  );
+  if (!result.ok) return result.result;
   invalidateCatalog(businessId);
-  return { ok: true, message: "Servicio eliminado." };
+  return result.value === "archived"
+    ? { ok: true, message: "Este servicio tiene reservas, así que se desactivó (oculto para los clientes) en lugar de eliminarse, para conservar su historial." }
+    : { ok: true, message: "Servicio eliminado." };
 }
 
 // -----------------------------------------------------------------------------
@@ -275,63 +263,68 @@ export async function saveEmployee(businessId: string, employeeId: string | null
   if (!parsed.success) return invalid(parsed.error);
   if (employeeId && !uuid.safeParse(employeeId).success) return fail("Miembro del equipo no válido.");
   if (!(await requireManagerOf(businessId))) return fail(NOT_ALLOWED);
-  if (!isBusinessMediaUrl(parsed.data.avatarUrl, businessId)) return fail("La imagen no es válida.");
   const d = parsed.data;
-  const supabase = await createClient();
-  const row = {
-    business_id: businessId,
-    full_name: d.fullName,
-    title: d.title || "",
-    bio: d.bio || "",
-    color: d.color,
-    is_active: d.isActive,
-    avatar_url: d.avatarUrl || null,
-  };
-  const { data, error } = employeeId
-    ? await supabase.from("employees").update(row).eq("id", employeeId).eq("business_id", businessId).select("id").single()
-    : await supabase.from("employees").insert(row).select("id").single();
-  if (error) return dbFail(error);
+  const schedule = d.schedule
+    .filter((s) => s.working)
+    .map((s) => ({
+      weekday: s.weekday,
+      start_time: s.startTime,
+      end_time: s.endTime,
+      break_start: s.hasBreak ? s.breakStart : "",
+      break_end: s.hasBreak ? s.breakEnd : "",
+    }));
 
-  const { error: assignError } = await supabase.rpc("save_employee_assignments", {
-    p_employee_id: data.id,
-    p_service_ids: d.serviceIds,
-    p_schedule: d.schedule
-      .filter((s) => s.working)
-      .map((s) => ({
-        weekday: s.weekday,
-        start_time: s.startTime,
-        end_time: s.endTime,
-        break_start: s.hasBreak ? s.breakStart : "",
-        break_end: s.hasBreak ? s.breakEnd : "",
-      })),
-  });
-  if (assignError) return dbFail(assignError);
+  const result = await attempt(() =>
+    db(async (tx) => {
+      if (!(await isOwnMedia(tx, d.avatarUrl, "business-media", businessId))) return "bad-image" as const;
+      const [row] = employeeId
+        ? await tx<{ id: string }[]>`
+            update public.employees set
+              full_name = ${d.fullName}, title = ${d.title || ""}, bio = ${d.bio || ""}, color = ${d.color},
+              is_active = ${d.isActive}, avatar_url = ${d.avatarUrl || null}
+            where id = ${employeeId} and business_id = ${businessId}
+            returning id`
+        : await tx<{ id: string }[]>`
+            insert into public.employees (business_id, full_name, title, bio, color, is_active, avatar_url)
+            values (${businessId}, ${d.fullName}, ${d.title || ""}, ${d.bio || ""}, ${d.color}, ${d.isActive}, ${d.avatarUrl || null})
+            returning id`;
+      if (!row) return null;
+      await tx`select public.save_employee_assignments(${row.id}, ${d.serviceIds}::uuid[], ${tx.json(schedule)})`;
+      return row.id;
+    }),
+  );
+  if (!result.ok) return result.result;
+  if (result.value === "bad-image") return fail(BAD_IMAGE);
+  if (!result.value) return fail(NOT_FOUND);
   invalidateCatalog(businessId);
-  return { ok: true, data: { id: data.id }, message: employeeId ? "Miembro del equipo actualizado." : "Miembro del equipo añadido." };
+  return { ok: true, data: { id: result.value }, message: employeeId ? "Miembro del equipo actualizado." : "Miembro del equipo añadido." };
 }
 
 export async function deleteEmployee(businessId: string, employeeId: string): Promise<ActionResult> {
   if (!uuid.safeParse(employeeId).success) return fail("Miembro del equipo no válido.");
   if (!(await requireManagerOf(businessId))) return fail(NOT_ALLOWED);
-  const supabase = await createClient();
-  const { count } = await supabase.from("appointments").select("id", { count: "exact", head: true }).eq("employee_id", employeeId);
-  if (count) {
-    const { count: upcoming } = await supabase
-      .from("appointments")
-      .select("id", { count: "exact", head: true })
-      .eq("employee_id", employeeId)
-      .in("status", ["pending", "confirmed"])
-      .gte("starts_at", new Date().toISOString());
-    if (upcoming) return fail(`Este miembro del equipo tiene ${upcoming} citas próximas. Reasígnalas o cancélalas primero.`);
-    const { error } = await supabase.from("employees").update({ is_active: false }).eq("id", employeeId).eq("business_id", businessId);
-    if (error) return dbFail(error);
-    invalidateCatalog(businessId);
-    return { ok: true, message: "Este miembro del equipo tiene reservas anteriores, así que se desactivó en lugar de eliminarse." };
-  }
-  const { error } = await supabase.from("employees").delete().eq("id", employeeId).eq("business_id", businessId);
-  if (error) return dbFail(error);
+  const result = await attempt(() =>
+    db(async (tx) => {
+      const [{ total, upcoming }] = await tx<{ total: number; upcoming: number }[]>`
+        select count(*) as total,
+               count(*) filter (where status in ('pending', 'confirmed') and starts_at >= now()) as upcoming
+        from public.appointments where employee_id = ${employeeId}`;
+      if (upcoming) return { upcoming };
+      if (total) {
+        await tx`update public.employees set is_active = false where id = ${employeeId} and business_id = ${businessId}`;
+        return { archived: true };
+      }
+      await tx`delete from public.employees where id = ${employeeId} and business_id = ${businessId}`;
+      return { deleted: true };
+    }),
+  );
+  if (!result.ok) return result.result;
+  const v = result.value;
+  if ("upcoming" in v) return fail(`Este miembro del equipo tiene ${v.upcoming} citas próximas. Reasígnalas o cancélalas primero.`);
   invalidateCatalog(businessId);
-  return { ok: true, message: "Miembro del equipo eliminado." };
+  return "archived" in v
+    ? { ok: true, message: "Este miembro del equipo tiene reservas anteriores, así que se desactivó en lugar de eliminarse." }
+    : { ok: true, message: "Miembro del equipo eliminado." };
 }
 
 // -----------------------------------------------------------------------------
@@ -343,12 +336,21 @@ export async function saveCustomer(businessId: string, customerId: string | null
   if (customerId && !uuid.safeParse(customerId).success) return fail("Cliente no válido.");
   if (!(await requireManagerOf(businessId))) return fail(NOT_ALLOWED);
   const d = parsed.data;
-  const supabase = await createClient();
-  const row = { business_id: businessId, full_name: d.fullName, email: d.email || null, phone: d.phone || null, notes: d.notes || "" };
-  const { data, error } = customerId
-    ? await supabase.from("customers").update(row).eq("id", customerId).eq("business_id", businessId).select("id").single()
-    : await supabase.from("customers").insert(row).select("id").single();
-  if (error) return dbFail(error);
+  const result = await attempt(() =>
+    db((tx) =>
+      customerId
+        ? tx<{ id: string }[]>`
+            update public.customers set full_name = ${d.fullName}, email = ${d.email || null}, phone = ${d.phone || null}, notes = ${d.notes || ""}
+            where id = ${customerId} and business_id = ${businessId}
+            returning id`
+        : tx<{ id: string }[]>`
+            insert into public.customers (business_id, full_name, email, phone, notes)
+            values (${businessId}, ${d.fullName}, ${d.email || null}, ${d.phone || null}, ${d.notes || ""})
+            returning id`,
+    ),
+  );
+  if (!result.ok) return result.result;
+  if (!result.value.length) return fail(NOT_FOUND);
   refresh();
-  return { ok: true, data: { id: data.id }, message: customerId ? "Cliente actualizado." : "Cliente añadido." };
+  return { ok: true, data: { id: result.value[0].id }, message: customerId ? "Cliente actualizado." : "Cliente añadido." };
 }

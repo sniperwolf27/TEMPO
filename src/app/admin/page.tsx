@@ -13,12 +13,11 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { EmptyState } from "@/components/ui/empty-state";
 import { PageHeader } from "@/components/ui/page-header";
 import { StatCard } from "@/components/ui/stat-card";
-import { requireAdmin } from "@/lib/auth";
+import { db, requireAdmin } from "@/lib/auth";
 import { bucketSeries } from "@/lib/analytics";
 import { pluralize } from "@/lib/utils";
 import { formatMoney, formatNumber, timeAgo } from "@/lib/format";
 import { getAuditLog, getPlatformAnalytics } from "@/lib/queries/admin";
-import { createClient } from "@/lib/supabase/server";
 
 export const metadata: Metadata = { title: "Administración" };
 
@@ -32,16 +31,20 @@ export default function AdminOverviewPage() {
 
 async function Overview() {
   const profile = await requireAdmin();
-  const supabase = await createClient();
   const now = new Date();
   const from = subDays(now, 30);
   const [stats, pending, activity] = await Promise.all([
     getPlatformAnalytics(from, now),
-    supabase
-      .from("businesses")
-      .select("id, name, slug, logo_url, city, created_at, category:business_categories(name), owner:profiles!businesses_owner_id_fkey(full_name, email)")
-      .eq("status", "pending")
-      .order("created_at"),
+    db((tx) => tx<
+      { id: string; name: string; slug: string; logo_url: string | null; city: string; created_at: string;
+        category: { name: string } | null; owner: { full_name: string; email: string } | null }[]
+    >`
+      select b.id, b.name, b.slug, b.logo_url, b.city, b.created_at,
+             (select json_build_object('name', c.name) from public.business_categories c where c.id = b.category_id) as category,
+             (select json_build_object('full_name', p.full_name, 'email', p.email) from public.profiles p where p.id = b.owner_id) as owner
+      from public.businesses b
+      where b.status = 'pending'
+      order by b.created_at`),
     getAuditLog({ limit: 12 }),
   ]);
   const series = bucketSeries(
@@ -52,7 +55,7 @@ async function Overview() {
     stats.daily.map((d) => ({ day: d.day, appointments: d.signups, completed: 0, cancelled: 0, revenue_cents: 0 })),
     "appointments",
   );
-  const queue = pending.data ?? [];
+  const queue = [...pending];
   const otherCurrencies = stats.gmv_by_currency.filter((g) => g.currency !== stats.appointments.currency).length;
 
   return (

@@ -14,7 +14,7 @@ import { Switch } from "@/components/ui/switch";
 import { TIMEZONES } from "@/lib/constants";
 import { CurrencyOptions } from "@/components/ui/currency-options";
 import { applyFieldErrors } from "@/lib/forms";
-import type { Tables } from "@/lib/supabase/database.types";
+import type { Tables } from "@/lib/database.types";
 import { platformSettingsSchema, type PlatformSettingsInput } from "@/lib/validation/admin";
 
 export function PlatformSettingsForm({ settings }: { settings: Tables<"platform_settings"> }) {

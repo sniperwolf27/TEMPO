@@ -5,7 +5,7 @@ import { useState, useTransition } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { CheckCircle2 } from "lucide-react";
-import { updatePassword } from "@/actions/auth";
+import { resetPassword } from "@/actions/auth";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Field } from "@/components/ui/label";
@@ -13,17 +13,17 @@ import { FormAlert } from "@/components/auth/auth-card";
 import { applyFieldErrors } from "@/lib/forms";
 import { resetPasswordSchema, type ResetPasswordInput } from "@/lib/validation/auth";
 
-export function ResetPasswordForm({ redirectTo = "/account" }: { redirectTo?: string }) {
+export function ResetPasswordForm({ token, redirectTo = "/account" }: { token: string; redirectTo?: string }) {
   const [error, setError] = useState<string | null>(null);
   const [done, setDone] = useState(false);
   const [pending, startTransition] = useTransition();
-  const form = useForm<ResetPasswordInput>({ resolver: zodResolver(resetPasswordSchema), defaultValues: { password: "", confirm: "" } });
+  const form = useForm<ResetPasswordInput>({ resolver: zodResolver(resetPasswordSchema), defaultValues: { token, password: "", confirm: "" } });
   const { register, handleSubmit, formState } = form;
 
   const onSubmit = handleSubmit((values) =>
     startTransition(async () => {
       setError(null);
-      const result = await updatePassword(values);
+      const result = await resetPassword({ ...values, token });
       if (result.ok) setDone(true);
       else {
         setError(result.error);

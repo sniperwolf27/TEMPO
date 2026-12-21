@@ -4,8 +4,7 @@ import { Suspense } from "react";
 import { CreateBusinessForm } from "@/components/dashboard/create-business-form";
 import { Logo } from "@/components/logo";
 import { Skeleton } from "@/components/ui/skeleton";
-import { getMemberships, requireUser } from "@/lib/auth";
-import { createClient } from "@/lib/supabase/server";
+import { db, getMemberships, requireUser } from "@/lib/auth";
 
 export const metadata: Metadata = { title: "Configura tu negocio" };
 
@@ -36,10 +35,15 @@ export default function OnboardingPage() {
 
 async function OnboardingForm() {
   const profile = await requireUser("/onboarding");
-  const supabase = await createClient();
-  const [{ data: categories }, { data: settings }, memberships] = await Promise.all([
-    supabase.from("business_categories").select("id, name").eq("is_active", true).order("sort_order"),
-    supabase.from("platform_settings").select("allow_business_signup, require_business_approval, default_timezone, default_currency").single(),
+  const [{ categories, settings }, memberships] = await Promise.all([
+    db(async (tx) => ({
+      categories: await tx<{ id: string; name: string }[]>`
+        select id, name from public.business_categories where is_active order by sort_order, name`,
+      settings: (
+        await tx<{ allow_business_signup: boolean; require_business_approval: boolean; default_timezone: string; default_currency: string }[]>`
+          select allow_business_signup, require_business_approval, default_timezone, default_currency from public.platform_settings limit 1`
+      )[0],
+    })),
     getMemberships(),
   ]);
   if (settings && !settings.allow_business_signup && profile.role !== "admin") {
@@ -58,7 +62,7 @@ async function OnboardingForm() {
         </p>
       )}
       <CreateBusinessForm
-        categories={categories ?? []}
+        categories={[...categories]}
         defaultTimezone={profile.timezone !== "UTC" ? profile.timezone : (settings?.default_timezone ?? "America/New_York")}
         defaultCurrency={settings?.default_currency ?? "USD"}
         requiresApproval={settings?.require_business_approval ?? true}

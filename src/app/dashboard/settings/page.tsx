@@ -3,10 +3,10 @@ import { Suspense } from "react";
 import { BookingPoliciesForm, ClosuresCard, OpeningHoursForm } from "@/components/dashboard/business-settings";
 import { PageSkeleton } from "@/components/layout/page-skeleton";
 import { PageHeader } from "@/components/ui/page-header";
-import { requireBusiness } from "@/lib/auth";
+import { db, requireBusiness } from "@/lib/auth";
 import { todayInZone } from "@/lib/format";
 import { getScheduleExceptions } from "@/lib/queries/business";
-import { createClient } from "@/lib/supabase/server";
+import type { Tables } from "@/lib/database.types";
 
 export const metadata: Metadata = { title: "Ajustes del negocio" };
 
@@ -23,10 +23,12 @@ export default function BusinessSettingsPage() {
 
 async function Settings() {
   const { business, isManager } = await requireBusiness();
-  const supabase = await createClient();
-  const [{ data: hours }, { data: settings }, exceptions] = await Promise.all([
-    supabase.from("business_hours").select("weekday, opens_at, closes_at").eq("business_id", business.id),
-    supabase.from("business_settings").select("*").eq("business_id", business.id).single(),
+  const [{ hours, settings }, exceptions] = await Promise.all([
+    db(async (tx) => ({
+      hours: await tx<{ weekday: number; opens_at: string; closes_at: string }[]>`
+        select weekday, opens_at, closes_at from public.business_hours where business_id = ${business.id}`,
+      settings: (await tx<Tables<"business_settings">[]>`select * from public.business_settings where business_id = ${business.id}`)[0],
+    })),
     getScheduleExceptions(business.id, new Date()),
   ]);
   return (
@@ -34,7 +36,7 @@ async function Settings() {
       {!isManager && (
         <p className="rounded-xl bg-fill/50 px-4 py-3 text-subhead text-secondary-foreground">Tienes acceso de solo lectura. Pide al dueño o a un encargado que haga los cambios.</p>
       )}
-      <OpeningHoursForm businessId={business.id} hours={hours ?? []} canManage={isManager} />
+      <OpeningHoursForm businessId={business.id} hours={[...hours]} canManage={isManager} />
       <ClosuresCard
         businessId={business.id}
         timezone={business.timezone}
