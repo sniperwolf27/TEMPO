@@ -1,0 +1,83 @@
+import type { Metadata } from "next";
+import { Suspense } from "react";
+import { addDays, endOfMonth, endOfWeek, format, isValid, parseISO, startOfMonth, startOfWeek } from "date-fns";
+import { CalendarView } from "@/components/dashboard/calendar/calendar-view";
+import { Skeleton } from "@/components/ui/skeleton";
+import { requireBusiness } from "@/lib/auth";
+import { startOfLocalDay, todayInZone } from "@/lib/format";
+import { getAppointmentsBetween, getScheduleExceptions, getStaffEmployees, getStaffServices } from "@/lib/queries/business";
+import { createClient } from "@/lib/supabase/server";
+
+export const metadata: Metadata = { title: "Calendar" };
+
+export type CalendarMode = "day" | "week" | "month";
+
+export default function CalendarPage(props: PageProps<"/dashboard/calendar">) {
+  return (
+    <Suspense
+      fallback={
+        <div className="grid gap-4">
+          <Skeleton className="h-10 w-72" />
+          <Skeleton className="h-[640px] rounded-2xl" />
+        </div>
+      }
+    >
+      <CalendarContent {...props} />
+    </Suspense>
+  );
+}
+
+async function CalendarContent({ searchParams }: PageProps<"/dashboard/calendar">) {
+  const sp = await searchParams;
+  const one = (k: string) => (typeof sp[k] === "string" ? (sp[k] as string) : undefined);
+  const { business, isManager } = await requireBusiness();
+  const tz = business.timezone;
+  const today = todayInZone(tz);
+  const requested = one("date");
+  const date = requested && /^\d{4}-\d{2}-\d{2}$/.test(requested) && isValid(parseISO(requested)) ? requested : today;
+  const view: CalendarMode = one("view") === "day" || one("view") === "month" ? (one("view") as CalendarMode) : "week";
+  const employee = one("employee");
+
+  const anchor = parseISO(date);
+  const [fromDay, toDayExclusive] =
+    view === "day"
+      ? [date, format(addDays(anchor, 1), "yyyy-MM-dd")]
+      : view === "week"
+        ? [format(startOfWeek(anchor, { weekStartsOn: 1 }), "yyyy-MM-dd"), format(addDays(endOfWeek(anchor, { weekStartsOn: 1 }), 1), "yyyy-MM-dd")]
+        : [
+            format(startOfWeek(startOfMonth(anchor), { weekStartsOn: 1 }), "yyyy-MM-dd"),
+            format(addDays(endOfWeek(endOfMonth(anchor), { weekStartsOn: 1 }), 1), "yyyy-MM-dd"),
+          ];
+  const from = startOfLocalDay(fromDay, tz);
+  const to = startOfLocalDay(toDayExclusive, tz);
+  const supabase = await createClient();
+
+  const [team, services, appointments, exceptions, hours] = await Promise.all([
+    getStaffEmployees(business.id),
+    getStaffServices(business.id),
+    getAppointmentsBetween(business.id, from, to, { statuses: ["pending", "confirmed", "completed", "no_show"] }),
+    getScheduleExceptions(business.id, from, to),
+    supabase.from("business_hours").select("weekday, opens_at, closes_at").eq("business_id", business.id),
+  ]);
+  const employeeFilter = team.some((t) => t.id === employee) ? employee! : null;
+
+  return (
+    <CalendarView
+      key={`${view}-${date}-${employeeFilter}`}
+      view={view}
+      date={date}
+      today={today}
+      fromDay={fromDay}
+      toDayExclusive={toDayExclusive}
+      employeeFilter={employeeFilter}
+      business={{ id: business.id, timezone: tz, currency: business.currency }}
+      canCreateCustomers={isManager}
+      team={team}
+      services={services}
+      appointments={appointments}
+      exceptions={exceptions}
+      hours={hours.data ?? []}
+      nowMs={Date.now()}
+    />
+  );
+}
