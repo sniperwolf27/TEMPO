@@ -75,6 +75,10 @@ export async function signUp(input: SignUpInput): Promise<ActionResult> {
       values (${email}, extensions.crypt(${password}, extensions.gen_salt('bf', ${BCRYPT_COST})),
               ${tx.json({ full_name: fullName, account_type: accountType, timezone: validTz })}, now())
       returning id`;
+    // The platform owner named in ADMIN_EMAIL becomes administrator on sign-up.
+    if (process.env.ADMIN_EMAIL && process.env.ADMIN_EMAIL.trim().toLowerCase() === email) {
+      await tx`update public.profiles set role = 'admin' where id = ${user.id}`;
+    }
     return { id: user.id };
   });
 

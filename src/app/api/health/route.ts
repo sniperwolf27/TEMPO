@@ -30,10 +30,10 @@ export async function GET() {
 async function checkDatabase() {
   try {
     const db = sql();
-    const [{ migrations }] = await db<{ migrations: number }[]>`
-      select case when to_regclass('_migrations.applied') is null then 0
-                  else (select count(*)::int from _migrations.applied) end as migrations`;
-    const [{ tables }] = await db<{ tables: boolean }[]>`select to_regclass('public.businesses') is not null as tables`;
+    const [{ tracked, tables }] = await db<{ tracked: boolean; tables: boolean }[]>`
+      select to_regclass('_migrations.applied') is not null as tracked,
+             to_regclass('public.businesses') is not null as tables`;
+    const migrations = tracked ? (await db<{ n: number }[]>`select count(*)::int as n from _migrations.applied`)[0].n : 0;
     return { status: tables ? ("ok" as const) : ("missing-tables" as const), migrations };
   } catch (error) {
     const e = error as { code?: string; errno?: string };

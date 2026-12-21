@@ -32,6 +32,16 @@ const sql = postgres(url, { max: 1, onnotice: () => {}, connection: { TimeZone: 
 const MIGRATIONS = "db/migrations";
 
 async function migrate() {
+  // One migrator at a time, even if several instances start together.
+  await sql`select pg_advisory_lock(7262311)`;
+  try {
+    await applyMigrations();
+  } finally {
+    await sql`select pg_advisory_unlock(7262311)`;
+  }
+}
+
+async function applyMigrations() {
   await sql`create schema if not exists _migrations`;
   await sql`create table if not exists _migrations.applied (version text primary key, applied_at timestamptz not null default now())`;
   const applied = new Set((await sql`select version from _migrations.applied`).map((r) => r.version));
@@ -49,6 +59,16 @@ async function migrate() {
     count++;
   }
   console.log(count ? `${count} migración(es) aplicada(s).` : "La base de datos ya está al día.");
+  await promoteAdminFromEnv();
+}
+
+/** ADMIN_EMAIL: the account with this email is made administrator (once it exists). */
+async function promoteAdminFromEnv() {
+  const email = process.env.ADMIN_EMAIL?.trim().toLowerCase();
+  if (!email) return;
+  const rows = await sql`update public.profiles set role = 'admin', is_active = true
+                         where email = ${email} and (role <> 'admin' or not is_active) returning id`;
+  if (rows.length) console.log(`${email} ahora es administrador (ADMIN_EMAIL).`);
 }
 
 async function seed() {

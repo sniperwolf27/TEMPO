@@ -35,6 +35,7 @@ En el servicio **TEMPO → Variables**:
 | `DATABASE_URL` | `${{Postgres.DATABASE_URL}}` (referencia al servicio Postgres; Railway la rellena sola) |
 | `AUTH_SECRET` | Un texto aleatorio de 32 caracteres o más (ver abajo). No lo cambies después |
 | `NEXT_PUBLIC_SITE_URL` | `https://${{RAILWAY_PUBLIC_DOMAIN}}`, o tu dominio propio |
+| `ADMIN_EMAIL` | Tu correo: al registrarte con él, tu cuenta será administradora |
 | `NEXT_PUBLIC_SHOW_DEMO_ACCOUNTS` | `false` (o `true` si cargas los datos de demo) |
 | `SMTP_URL`, `EMAIL_FROM` | Opcionales, para los correos de recuperación de contraseña |
 
@@ -52,19 +53,17 @@ Railway sugiere estas mismas variables a partir de `.env.example`. Las sugerenci
 2. En **TEMPO → Settings → Source**, comprueba la rama que se despliega (`main` cuando fusiones el PR).
 3. Despliega.
 
-`railway.json` le indica a Railway qué hacer en cada despliegue:
+En cada despliegue (`railway.json`):
 
-- **compilar** con `npm run build` (no necesita la base de datos);
-- **antes de activar** el despliegue, aplicar las migraciones pendientes con `npm run db:migrate` (es seguro repetirlo: solo aplica lo que falta);
-- **arrancar** con `npm run start`, con un health check en `/api/health`.
+- **Compilación:** `npm run build`. No necesita la base de datos.
+- **Arranque:** `npm run start`.
+  - Primero aplica las migraciones pendientes, que crean o actualizan las tablas. La primera vez crea todo, incluidas 10 categorías base. Después solo aplica lo nuevo, y un bloqueo evita que dos instancias migren a la vez.
+  - Luego arranca la app.
+- **Health check:** `/api/health`. Ábrelo en el navegador para ver si la app llega a la base de datos y cuántas migraciones hay aplicadas (`"database":{"status":"ok","migrations":7}`).
 
 ### 3. Primer administrador
 
-Regístrate en la app con tu correo. Luego, desde tu PC (ver "Comandos de base de datos" más abajo), ejecuta:
-
-```bash
-npm run db:admin -- tu@correo.com
-```
+Pon tu correo en la variable `ADMIN_EMAIL` y regístrate en la app con ese correo: tu cuenta será administradora. Si ya estabas registrado, se aplica en el siguiente arranque. También puedes hacerlo desde tu PC con `npm run db:admin -- tu@correo.com`.
 
 En `/admin/settings` puedes fijar la zona horaria y la moneda que se proponen a los negocios nuevos.
 
@@ -153,6 +152,7 @@ Para ejecutar un comando contra la base de Railway desde tu PC, pon en `DATABASE
 | `DATABASE_URL` | sí | Conexión a PostgreSQL |
 | `AUTH_SECRET` | sí (en producción) | Firma las cookies de sesión. Mínimo 32 caracteres |
 | `NEXT_PUBLIC_SITE_URL` | recomendada | URL pública para enlaces de correos y calendario. En Railway, si falta, se usa el dominio público |
+| `ADMIN_EMAIL` | no | La cuenta con este correo es administradora de la plataforma |
 | `NEXT_PUBLIC_SHOW_DEMO_ACCOUNTS` | no | `true` muestra las cuentas de demo en `/login` |
 | `SMTP_URL`, `EMAIL_FROM` | no | Envío de correos de recuperación de contraseña |
 | `DATABASE_POOL_SIZE` | no | Conexiones simultáneas a Postgres (por defecto 10) |
@@ -217,7 +217,7 @@ db/
   migrations/     esquema, seguridad (RLS), motor de agenda, vistas, auditoría
   seed.sql        datos de demostración
 scripts/db.mjs    migrate / seed / reset / admin
-railway.json      compilación, migraciones antes de desplegar y health check
+railway.json      compilación, arranque y health check
 ```
 
 - **Seguridad en la base de datos.** La app se conecta como dueña de la base de datos. En cada petición abre una transacción, cambia al rol `anon` o `authenticated` y guarda el id del usuario, que las políticas leen con `auth.uid()`. Así las políticas de **Row Level Security** se aplican en cada consulta: un cliente solo ve sus citas y un negocio solo sus datos, aunque hubiera un fallo en el código de la app.
