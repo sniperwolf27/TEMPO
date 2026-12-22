@@ -7,7 +7,9 @@ import { PageHeader } from "@/components/ui/page-header";
 import { requireAdmin } from "@/lib/auth";
 import { db } from "@/lib/auth";
 import type { Tables } from "@/lib/database.types";
+import { EmailLog, type EmailLogRow } from "@/components/admin/email-log";
 import { TestEmailButton } from "@/components/admin/test-email-button";
+import { asSystem } from "@/lib/db";
 import { emailProvider, emailSender } from "@/lib/email";
 
 export const metadata: Metadata = { title: "Configuración · Admin" };
@@ -27,6 +29,15 @@ async function Settings() {
   await requireAdmin();
   const [data] = await db((tx) => tx<Tables<"platform_settings">[]>`select * from public.platform_settings limit 1`);
   const provider = emailProvider();
+  const emailLog = await asSystem((tx) => tx<EmailLogRow[]>`
+    select e.id, e.kind, e.created_at, e.sent_at, e.attempts, e.last_error,
+           b.name as business_name, c.full_name as customer_name, coalesce(c.email, p.email) as customer_email
+    from public.email_events e
+    left join public.appointments a on a.id = e.appointment_id
+    left join public.businesses b on b.id = a.business_id
+    left join public.customers c on c.id = a.customer_id
+    left join public.profiles p on p.id = c.user_id
+    order by e.id desc limit 15`);
   const integrations: { name: string; ok: boolean | null; detail: string; action?: React.ReactNode }[] = [
     { name: "Base de datos PostgreSQL", ok: true, detail: "Conectada" },
     {
@@ -68,6 +79,7 @@ async function Settings() {
           </ul>
         </CardContent>
       </Card>
+      <EmailLog rows={[...emailLog]} />
     </div>
   );
 }

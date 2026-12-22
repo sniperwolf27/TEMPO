@@ -389,6 +389,8 @@ export async function processEmailOutbox(limit = 25) {
         for (const m of messages) {
           const { html, text } = renderEmail(m.content);
           await sendEmail({ to: m.to, subject: m.subject, html, text, replyTo: m.replyTo, attachments: m.attachments, fromName: m.fromName });
+          // Stay under the provider's per-second limit (Resend: 2 requests/second by default).
+          await new Promise((resolve) => setTimeout(resolve, 600));
         }
         await asSystem((tx) => tx`update public.email_events set sent_at = now(), last_error = null where id = ${row.id}`);
         stats.sent++;

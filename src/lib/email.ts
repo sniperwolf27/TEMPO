@@ -88,7 +88,8 @@ async function sendWithResend({ to, subject, html, text, replyTo, attachments, f
       text,
       ...(replyTo ? { reply_to: replyTo } : {}),
       ...(attachments?.length
-        ? { attachments: attachments.map((a) => ({ filename: a.filename, content: Buffer.from(a.content).toString("base64"), content_type: a.contentType })) }
+        ? // Resend infers the type from the file extension (.ics).
+          { attachments: attachments.map((a) => ({ filename: a.filename, content: Buffer.from(a.content).toString("base64") })) }
         : {}),
     }),
     signal: AbortSignal.timeout(10_000),
@@ -98,7 +99,18 @@ async function sendWithResend({ to, subject, html, text, replyTo, attachments, f
   });
   if (!response.ok) {
     const error = (await response.json().catch(() => null)) as { message?: string; name?: string } | null;
-    throw new Error(`Resend rechazó el correo (${response.status}${error?.name ? ` ${error.name}` : ""}): ${error?.message ?? response.statusText}`);
+    const reason = error?.message ?? response.statusText;
+    // The most common one: the test sender only delivers to the Resend account's own address.
+    const hint = /testing emails|own email address|verify a domain/i.test(reason)
+      ? " → Estás usando el remitente de prueba de Resend, que solo entrega a la dirección de tu cuenta de Resend. Verifica tu dominio en resend.com/domains y define EMAIL_FROM con una dirección de ese dominio."
+      : /domain is not verified|not verified/i.test(reason)
+        ? " → El dominio de EMAIL_FROM no está verificado en resend.com/domains."
+        : response.status === 401 || response.status === 403
+          ? " → Revisa que RESEND_API_KEY esté bien copiada y tenga permiso de envío."
+          : response.status === 429
+            ? " → Límite de envíos por segundo de Resend; se reintentará."
+            : "";
+    throw new Error(`Resend rechazó el correo (${response.status}${error?.name ? ` ${error.name}` : ""}): ${reason}${hint}`);
   }
 }
 
