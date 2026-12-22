@@ -742,6 +742,10 @@ export type Database = {
           require_business_approval: boolean;
           support_email: string;
           updated_at: string;
+          plan_price: string;
+          plan_period: string;
+          plan_note: string;
+          sales_whatsapp: string;
         };
         ComputedFields: never;
         Insert: {
@@ -753,6 +757,10 @@ export type Database = {
           require_business_approval?: boolean;
           support_email?: string;
           updated_at?: string;
+          plan_price?: string;
+          plan_period?: string;
+          plan_note?: string;
+          sales_whatsapp?: string;
         };
         Update: {
           allow_business_signup?: boolean;
@@ -763,6 +771,10 @@ export type Database = {
           require_business_approval?: boolean;
           support_email?: string;
           updated_at?: string;
+          plan_price?: string;
+          plan_period?: string;
+          plan_note?: string;
+          sales_whatsapp?: string;
         };
         Relationships: [];
       };

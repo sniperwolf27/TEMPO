@@ -12,18 +12,22 @@ import { Field } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { applyFieldErrors } from "@/lib/forms";
 import { exceptionSchema, type ExceptionInput } from "@/lib/validation/business";
+import { DateField } from "@/components/ui/date-field";
+import { TimeSelect } from "@/components/ui/time-select";
 
 /** Create a holiday / time-off / blocked period for the business or one team member. */
 export function TimeOffForm({
   businessId,
   employeeId,
   today,
+  timezone,
   onDone,
   kinds = ["time_off", "blocked"],
 }: {
   businessId: string;
   employeeId?: string;
   today: string;
+  timezone?: string;
   onDone?: () => void;
   kinds?: ExceptionInput["kind"][];
 }) {
@@ -66,10 +70,18 @@ export function TimeOffForm({
       )}
       <div className="grid grid-cols-2 gap-3">
         <Field label="Desde" htmlFor="ex-start" error={formState.errors.startDate?.message}>
-          <Input id="ex-start" type="date" min={today} {...register("startDate", { onChange: (e) => watch("endDate") < e.target.value && setValue("endDate", e.target.value) })} />
+          <DateField
+            id="ex-start"
+            min={today}
+            value={watch("startDate")}
+            onChange={(v) => {
+              setValue("startDate", v, { shouldDirty: true, shouldValidate: true });
+              if (watch("endDate") < v) setValue("endDate", v, { shouldDirty: true });
+            }}
+          />
         </Field>
         <Field label="Hasta" htmlFor="ex-end" error={formState.errors.endDate?.message}>
-          <Input id="ex-end" type="date" min={startDate} {...register("endDate")} />
+          <DateField id="ex-end" min={startDate} value={watch("endDate")} onChange={(v) => setValue("endDate", v, { shouldDirty: true, shouldValidate: true })} />
         </Field>
       </div>
       <label className="flex items-center justify-between gap-3 text-callout">
@@ -79,10 +91,10 @@ export function TimeOffForm({
       {!allDay && (
         <div className="grid grid-cols-2 gap-3">
           <Field label="Hora de inicio" htmlFor="ex-st">
-            <Input id="ex-st" type="time" step={900} {...register("startTime")} />
+            <TimeSelect id="ex-st" timezone={timezone} {...register("startTime")} />
           </Field>
           <Field label="Hora de fin" htmlFor="ex-et" error={formState.errors.endTime?.message}>
-            <Input id="ex-et" type="time" step={900} {...register("endTime")} />
+            <TimeSelect id="ex-et" timezone={timezone} {...register("endTime")} />
           </Field>
         </div>
       )}

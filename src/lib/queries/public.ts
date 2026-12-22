@@ -135,12 +135,35 @@ export async function getBusinessBySlug(slug: string): Promise<PublicBusiness | 
   });
 }
 
-export async function getPlatformPublicSettings() {
+export type PlatformPublicSettings = {
+  platform_name: string;
+  support_email: string;
+  allow_business_signup: boolean;
+  require_business_approval: boolean;
+  plan_price: string;
+  plan_period: string;
+  plan_note: string;
+  sales_whatsapp: string;
+};
+
+export async function getPlatformPublicSettings(): Promise<PlatformPublicSettings> {
   "use cache";
   cacheTag("platform-settings");
   cacheLife("minutes");
-  const [data] = await asUser(null, (tx) => tx<
-    { platform_name: string; support_email: string; allow_business_signup: boolean; require_business_approval: boolean }[]
-  >`select platform_name, support_email, allow_business_signup, require_business_approval from public.platform_settings limit 1`);
-  return data ?? { platform_name: "Tempo", support_email: "support@tempo.app", allow_business_signup: true, require_business_approval: true };
+  const [data] = await asUser(null, (tx) => tx<PlatformPublicSettings[]>`
+    select platform_name, support_email, allow_business_signup, require_business_approval,
+           plan_price, plan_period, plan_note, sales_whatsapp
+    from public.platform_settings limit 1`);
+  return (
+    data ?? {
+      platform_name: "Tempo",
+      support_email: "support@tempo.app",
+      allow_business_signup: true,
+      require_business_approval: true,
+      plan_price: "",
+      plan_period: "al mes",
+      plan_note: "",
+      sales_whatsapp: "",
+    }
+  );
 }

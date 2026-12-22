@@ -31,6 +31,7 @@ import { useKeyedRequest } from "@/hooks/use-keyed-request";
 import { fetchAvailableDays, fetchSlots, type Slot } from "@/lib/availability";
 import { capitalize, format, formatDuration, formatInZone, formatPrice, tzAbbreviation } from "@/lib/format";
 import { cn } from "@/lib/utils";
+import { Switch } from "@/components/ui/switch";
 
 type Service = {
   id: string;
@@ -441,19 +442,14 @@ export function BookingWizard({
                       className="min-h-20"
                     />
                   </div>
-                  <label className="flex cursor-pointer items-start gap-3 rounded-2xl bg-surface-sunken p-4 ring-1 ring-border-subtle">
-                    <input
-                      type="checkbox"
-                      checked={flexible}
-                      onChange={(e) => setFlexible(e.target.checked)}
-                      className="mt-0.5 size-5 shrink-0 accent-[var(--primary)]"
-                    />
+                  <label className="flex cursor-pointer items-center justify-between gap-4 rounded-2xl bg-surface-sunken p-4 ring-1 ring-border-subtle">
                     <span>
                       <span className="block text-callout font-medium">Mi horario es flexible</span>
                       <span className="block text-footnote text-secondary-foreground">
                         {business.name} podrá mover tu cita a otra hora o profesional si lo necesita. Te avisaremos.
                       </span>
                     </span>
+                    <Switch checked={flexible} onCheckedChange={setFlexible} aria-label="Mi horario es flexible" />
                   </label>
                   <p className="text-footnote text-muted-foreground">
                     Cancelación gratuita hasta {business.cancellationWindowHours} horas antes.{" "}

@@ -19,7 +19,7 @@ export default function OnboardingPage() {
       </header>
       <main className="mx-auto max-w-xl px-4 pt-6 pb-20">
         <div className="mb-8 text-center">
-          <p className="text-subhead font-medium text-primary">Paso 1 de 1</p>
+          <p className="text-subhead font-medium text-primary">Crea tu negocio</p>
           <h1 className="mt-1 text-title-1">Cuéntanos sobre tu negocio</h1>
           <p className="mt-2 text-body text-secondary-foreground">Después podrás añadir servicios, miembros del equipo y el horario.</p>
         </div>

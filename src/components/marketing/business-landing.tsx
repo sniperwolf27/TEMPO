@@ -1,10 +1,9 @@
 import Link from "next/link";
 import {
   ArrowRight,
+  Check,
   BellRing,
   CalendarSync,
-  AtSign,
-  MessageCircle,
   Shuffle,
   Smartphone,
   Star,
@@ -12,6 +11,7 @@ import {
   UsersRound,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { InstagramIcon, WhatsAppIcon } from "@/components/brand-icons";
 
 const FEATURES = [
   {
@@ -25,7 +25,7 @@ const FEATURES = [
     text: "Nombre y teléfono, y listo. Sin descargar apps ni recordar contraseñas: la forma más rápida de que una visita a tu Instagram se convierta en cita.",
   },
   {
-    icon: AtSign,
+    icon: InstagramIcon,
     title: "Tu enlace para Instagram y WhatsApp",
     text: "Una página con tus servicios, precios, fotos, opiniones y horarios libres reales. Ponla en tu bio y compártela por WhatsApp.",
   },
@@ -52,8 +52,46 @@ const STEPS: [string, string][] = [
   ["Recibe reservas 24/7", "Te avisamos por correo de cada reserva. Tus clientes reciben recordatorios automáticos."],
 ];
 
+const SHOTS = [
+  { src: "/landing/business.webp", title: "Tu página de reservas", text: "Con tus servicios, precios, fotos, opiniones y botón de WhatsApp." },
+  { src: "/landing/times.webp", title: "Solo horas libres de verdad", text: "Tus clientes eligen y reservan en segundos, sin crear cuenta." },
+  { src: "/landing/email.webp", title: "Confirmación y recordatorio", text: "Con tu nombre y tu color. Pueden cambiar o cancelar ellos mismos." },
+  { src: "/landing/dashboard.webp", title: "Tu día, de un vistazo", text: "Quién viene ahora, a qué hora y un toque para llamar o escribir." },
+];
+
+const INCLUDED = [
+  "Página de reservas con tu marca",
+  "Reservas sin límite, 24/7",
+  "Confirmaciones y recordatorios por correo",
+  "Calendario para todo tu equipo",
+  "Clientes, opiniones y estadísticas",
+  "Sincronización con Google Calendar e iPhone",
+];
+
+export type LandingPlan = { price: string; period: string; note: string; whatsapp: string; email: string };
+
+function PhoneShot({ src, alt, priority }: { src: string; alt: string; priority?: boolean }) {
+  return (
+    <div className="mx-auto w-full max-w-[260px] rounded-[2.4rem] bg-[#1d1d1f] p-2 shadow-popover ring-1 ring-black/10">
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img
+        src={src}
+        alt={alt}
+        width={390}
+        height={664}
+        loading={priority ? undefined : "lazy"}
+        className="aspect-[390/664] w-full rounded-[1.9rem] bg-surface object-cover object-top"
+      />
+    </div>
+  );
+}
+
 /** Home page: what Tempo does for a business, in its owner's words. */
-export function BusinessLanding({ signupOpen, requireApproval }: { signupOpen: boolean; requireApproval: boolean }) {
+export function BusinessLanding({ signupOpen, requireApproval, plan }: { signupOpen: boolean; requireApproval: boolean; plan: LandingPlan }) {
+  const waDigits = plan.whatsapp.replace(/\D/g, "");
+  const contactHref = waDigits
+    ? `https://wa.me/${waDigits}?text=${encodeURIComponent("Hola, me interesa Tempo para mi negocio.")}`
+    : `mailto:${plan.email}?subject=${encodeURIComponent("Quiero Tempo para mi negocio")}`;
   return (
     <>
       <section className="mx-auto max-w-4xl px-4 pt-14 pb-12 text-center sm:px-6 sm:pt-24 sm:pb-16">
@@ -84,22 +122,38 @@ export function BusinessLanding({ signupOpen, requireApproval }: { signupOpen: b
         )}
         <ul className="mx-auto mt-10 flex max-w-2xl flex-wrap justify-center gap-x-6 gap-y-2 text-subhead text-secondary-foreground">
           <li className="flex items-center gap-1.5"><Smartphone className="size-4 text-primary" /> Pensado para el móvil</li>
-          <li className="flex items-center gap-1.5"><MessageCircle className="size-4 text-primary" /> Botón de WhatsApp</li>
+          <li className="flex items-center gap-1.5"><WhatsAppIcon className="size-4" style={{ color: "#25D366" }} /> Botón de WhatsApp</li>
           <li className="flex items-center gap-1.5"><CalendarSync className="size-4 text-primary" /> Google Calendar</li>
         </ul>
+      </section>
+
+      <section aria-label="Así se ve" className="pb-16">
+        <div className="-mx-4 flex snap-x snap-mandatory gap-5 overflow-x-auto px-6 pb-4 sm:mx-auto sm:grid sm:max-w-6xl sm:grid-cols-2 sm:gap-8 sm:overflow-visible sm:px-6 lg:grid-cols-4">
+          {SHOTS.map((shot, i) => (
+            <figure key={shot.src} className="w-[72%] shrink-0 snap-center sm:w-auto">
+              <PhoneShot src={shot.src} alt={shot.title} priority={i < 2} />
+              <figcaption className="mt-4 text-center">
+                <div className="text-headline">{shot.title}</div>
+                <p className="mx-auto mt-1 max-w-[260px] text-subhead text-secondary-foreground">{shot.text}</p>
+              </figcaption>
+            </figure>
+          ))}
+        </div>
       </section>
 
       <section id="funciones" className="scroll-mt-20 border-y border-border-subtle bg-surface">
         <div className="mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:px-8">
           <h2 className="mx-auto max-w-2xl text-center text-title-1 text-balance">Lo que hace por ti mientras atiendes</h2>
-          <div className="mt-12 grid grid-cols-1 gap-x-10 gap-y-10 sm:grid-cols-2 lg:grid-cols-3">
+          <div className="mt-10 grid grid-cols-1 gap-x-10 gap-y-7 sm:mt-12 sm:grid-cols-2 sm:gap-y-10 lg:grid-cols-3">
             {FEATURES.map((f) => (
-              <div key={f.title}>
-                <span className="flex size-11 items-center justify-center rounded-2xl bg-primary-tint text-primary">
+              <div key={f.title} className="flex gap-4 sm:block">
+                <span className="flex size-11 shrink-0 items-center justify-center rounded-2xl bg-primary-tint text-primary">
                   <f.icon className="size-5" strokeWidth={1.9} />
                 </span>
-                <h3 className="mt-4 text-title-3">{f.title}</h3>
-                <p className="mt-1.5 text-callout text-secondary-foreground">{f.text}</p>
+                <div>
+                  <h3 className="text-headline sm:mt-4 sm:text-title-3">{f.title}</h3>
+                  <p className="mt-1 text-subhead text-secondary-foreground sm:mt-1.5 sm:text-callout">{f.text}</p>
+                </div>
               </div>
             ))}
           </div>
@@ -126,6 +180,51 @@ export function BusinessLanding({ signupOpen, requireApproval }: { signupOpen: b
             </Button>
           </div>
         )}
+      </section>
+      <section id="precio" className="scroll-mt-20 border-t border-border-subtle bg-surface">
+        <div className="mx-auto max-w-5xl px-4 py-16 sm:px-6 sm:py-20">
+          <h2 className="text-center text-title-1">Un solo plan, todo incluido</h2>
+          <p className="mx-auto mt-2 max-w-xl text-center text-callout text-secondary-foreground">
+            Sin comisiones por reserva ni letra pequeña. Te ayudamos a dejarlo configurado.
+          </p>
+          <div className="mx-auto mt-10 max-w-md rounded-3xl bg-background p-8 shadow-popover ring-1 ring-border-subtle">
+            {plan.price ? (
+              <div className="text-center">
+                <div className="text-[2.75rem] leading-none font-semibold tracking-tight">{plan.price}</div>
+                <div className="mt-1 text-callout text-secondary-foreground">{plan.period}</div>
+              </div>
+            ) : (
+              <div className="text-center">
+                <div className="text-title-2">Precio según tu negocio</div>
+                <div className="mt-1 text-callout text-secondary-foreground">Escríbenos y te lo decimos en el día.</div>
+              </div>
+            )}
+            {plan.note && <p className="mt-4 rounded-full bg-primary-tint px-4 py-2 text-center text-subhead font-medium text-primary">{plan.note}</p>}
+            <ul className="mt-6 grid gap-2.5">
+              {INCLUDED.map((item) => (
+                <li key={item} className="flex items-start gap-2.5 text-callout">
+                  <Check className="mt-0.5 size-4 shrink-0 text-success" strokeWidth={2.5} />
+                  {item}
+                </li>
+              ))}
+            </ul>
+            <div className="mt-8 grid gap-2">
+              {signupOpen && (
+                <Button asChild size="xl">
+                  <Link href="/register?type=business">
+                    Crear mi página de reservas <ArrowRight />
+                  </Link>
+                </Button>
+              )}
+              <Button asChild size="xl" variant="secondary">
+                <a href={contactHref} target="_blank" rel="noreferrer">
+                  {waDigits ? <WhatsAppIcon className="size-5" style={{ color: "#25D366" }} /> : null}
+                  {waDigits ? "Escríbenos por WhatsApp" : "Escríbenos"}
+                </a>
+              </Button>
+            </div>
+          </div>
+        </div>
       </section>
     </>
   );

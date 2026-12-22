@@ -65,10 +65,17 @@ export function SidebarNav({ area, onNavigate }: { area: Area; onNavigate?: () =
   );
 }
 
-/** Compact bottom tab bar for phones (first five destinations). */
+/** What gets a tab on phones: the screens used every day (the rest are in the ☰ menu). */
+const MOBILE_TABS: Partial<Record<Area, string[]>> = {
+  business: ["/dashboard", "/dashboard/calendar", "/dashboard/appointments", "/dashboard/customers"],
+  admin: ["/admin", "/admin/businesses", "/admin/users", "/admin/reviews"],
+};
+
+/** Compact bottom tab bar for phones. */
 export function MobileTabBar({ area }: { area: Area }) {
   const pathname = usePathname();
-  const items = NAV[area].slice(0, area === "account" ? 5 : 4);
+  const tabs = MOBILE_TABS[area];
+  const items = tabs ? tabs.map((href) => NAV[area].find((i) => i.href === href)!).filter(Boolean) : NAV[area].slice(0, 5);
   return (
     <nav aria-label="Navegación rápida" className="glass fixed inset-x-0 bottom-0 z-30 border-t border-border-subtle pb-[env(safe-area-inset-bottom)] lg:hidden">
       <ul className="flex">

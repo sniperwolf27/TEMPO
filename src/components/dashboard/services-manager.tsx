@@ -23,6 +23,7 @@ import { applyFieldErrors } from "@/lib/forms";
 import type { StaffEmployee, StaffService } from "@/lib/queries/business";
 import { cn } from "@/lib/utils";
 import { serviceSchema, type ServiceInput } from "@/lib/validation/catalog";
+import { Checkbox } from "@/components/ui/checkbox";
 
 export function ServicesManager({
   businessId,
@@ -270,9 +271,7 @@ function ServiceDialog({
                         checked ? "border-primary bg-primary-tint/50" : "border-border-subtle hover:bg-fill/40",
                       )}
                     >
-                      <input
-                        type="checkbox"
-                        className="size-4 accent-[var(--primary)]"
+                      <Checkbox
                         checked={checked}
                         onChange={(e) =>
                           setValue("employeeIds", e.target.checked ? [...selected, t.id] : selected.filter((id) => id !== t.id), { shouldDirty: true })

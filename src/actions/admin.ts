@@ -114,7 +114,9 @@ export async function savePlatformSettings(input: PlatformSettingsInput): Promis
       update public.platform_settings set
         platform_name = ${d.platformName}, support_email = ${d.supportEmail},
         allow_business_signup = ${d.allowBusinessSignup}, require_business_approval = ${d.requireBusinessApproval},
-        default_timezone = ${d.defaultTimezone}, default_currency = ${d.defaultCurrency.toUpperCase()}
+        default_timezone = ${d.defaultTimezone}, default_currency = ${d.defaultCurrency.toUpperCase()},
+        plan_price = ${d.planPrice}, plan_period = ${d.planPeriod || "al mes"}, plan_note = ${d.planNote},
+        sales_whatsapp = ${d.salesWhatsapp}
       where id = true`),
   );
   if (!result.ok) return result.result;

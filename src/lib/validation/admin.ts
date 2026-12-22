@@ -19,6 +19,14 @@ export const platformSettingsSchema = z.object({
   requireBusinessApproval: z.boolean(),
   defaultTimezone: z.string().min(1),
   defaultCurrency: z.string().trim().toUpperCase().regex(/^[A-Z]{3}$/, "Elige una moneda válida"),
+  planPrice: z.string().trim().max(40),
+  planPeriod: z.string().trim().max(40),
+  planNote: z.string().trim().max(200),
+  salesWhatsapp: z
+    .string()
+    .trim()
+    .max(40)
+    .refine((v) => v === "" || v.replace(/\D/g, "").length >= 8, "Escribe el número con código de país, p. ej. +1 809 555 1234"),
 });
 
 export type PlatformSettingsInput = z.infer<typeof platformSettingsSchema>;

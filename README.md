@@ -78,6 +78,10 @@ Los correos de citas se guardan en una cola (`email_events`) y un proceso del pr
 
 Sin dominio verificado puedes probar dejando `EMAIL_FROM` vacío: se usa `onboarding@resend.dev`, que solo entrega a la dirección de tu cuenta de Resend. Las respuestas de los clientes a los correos de una cita van al correo del negocio.
 
+### Precio en la página de inicio
+
+En **Administración → Configuración → Precio en la página de inicio** pones el precio tal como quieres que se vea (p. ej. `RD$ 1,500`), el periodo, una nota opcional («Primer mes gratis») y tu WhatsApp de ventas. Si dejas el precio vacío, la portada muestra «Precio según tu negocio» con un botón para escribirte. El cobro lo gestionas tú.
+
 ### 3. Primer administrador
 
 Pon tu correo en la variable `ADMIN_EMAIL` y regístrate en la app con ese correo: tu cuenta será administradora. Si ya estabas registrado, se aplica en el siguiente arranque. También puedes hacerlo desde tu PC con `npm run db:admin -- tu@correo.com`.

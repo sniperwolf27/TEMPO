@@ -40,7 +40,7 @@ async function Settings() {
       {!isManager && (
         <p className="rounded-xl bg-fill/50 px-4 py-3 text-subhead text-secondary-foreground">Tienes acceso de solo lectura. Pide al dueño o a un encargado que haga los cambios.</p>
       )}
-      <OpeningHoursForm businessId={business.id} hours={[...hours]} canManage={isManager} />
+      <OpeningHoursForm businessId={business.id} hours={[...hours]} canManage={isManager} timezone={business.timezone} />
       <ClosuresCard
         businessId={business.id}
         timezone={business.timezone}

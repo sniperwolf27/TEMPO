@@ -7,6 +7,7 @@ import { MobileNav } from "./mobile-nav";
 const NAV = [
   { href: "/#funciones", label: "Funciones" },
   { href: "/#como-funciona", label: "Cómo funciona" },
+  { href: "/#precio", label: "Precio" },
   { href: "/businesses", label: "Buscar negocios" },
 ];
 

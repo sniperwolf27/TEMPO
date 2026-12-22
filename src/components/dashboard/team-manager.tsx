@@ -27,6 +27,8 @@ import type { ScheduleException, StaffEmployee, StaffService } from "@/lib/queri
 import { cn } from "@/lib/utils";
 import { employeeSchema, type EmployeeInput } from "@/lib/validation/catalog";
 import { TimeOffForm } from "./time-off-form";
+import { Checkbox } from "@/components/ui/checkbox";
+import { TimeSelect } from "@/components/ui/time-select";
 
 const hm = (t: string | null | undefined) => (t ? t.slice(0, 5) : "");
 
@@ -144,6 +146,7 @@ export function TeamManager({
         <EmployeeDialog
           key={editing === "new" ? "new" : editing.id}
           businessId={businessId}
+          timezone={timezone}
           employee={editing === "new" ? null : editing}
           services={services}
           nextColor={EMPLOYEE_COLORS[team.length % EMPLOYEE_COLORS.length]}
@@ -159,7 +162,7 @@ export function TeamManager({
             </DialogHeader>
             <ExceptionList businessId={businessId} timezone={timezone} items={exceptionsFor(timeOff.id)} />
             <div className="mt-5 border-t border-border-subtle pt-5">
-              <TimeOffForm businessId={businessId} employeeId={timeOff.id} today={today} />
+              <TimeOffForm businessId={businessId} employeeId={timeOff.id} today={today} timezone={timezone} />
             </div>
           </DialogContent>
         </Dialog>
@@ -234,12 +237,14 @@ function EmployeeDialog({
   employee,
   services,
   nextColor,
+  timezone,
   onClose,
 }: {
   businessId: string;
   employee: StaffEmployee | null;
   services: StaffService[];
   nextColor: string;
+  timezone: string;
   onClose: () => void;
 }) {
   const [tab, setTab] = useState<"profile" | "services" | "hours">("profile");
@@ -375,9 +380,7 @@ function EmployeeDialog({
                     const checked = values.serviceIds.includes(s.id);
                     return (
                       <label key={s.id} className={cn("flex cursor-pointer items-center gap-2.5 rounded-xl border px-3 py-2.5", checked ? "border-primary bg-primary-tint/50" : "border-border-subtle hover:bg-fill/40")}>
-                        <input
-                          type="checkbox"
-                          className="size-4 accent-[var(--primary)]"
+                        <Checkbox
                           checked={checked}
                           onChange={(e) =>
                             setValue("serviceIds", e.target.checked ? [...values.serviceIds, s.id] : values.serviceIds.filter((id) => id !== s.id))
@@ -408,9 +411,9 @@ function EmployeeDialog({
                     {day.working ? (
                       <>
                         <div className="flex items-center gap-1.5">
-                          <Input type="time" step={900} aria-label={`${WEEKDAYS[weekday]}: inicio`} className="h-9 w-[8.75rem]" {...register(`schedule.${i}.startTime`)} />
+                          <TimeSelect timezone={timezone} aria-label={`${WEEKDAYS[weekday]}: inicio`} className="h-9 w-[7.75rem]" {...register(`schedule.${i}.startTime`)} />
                           <span className="text-muted-foreground">–</span>
-                          <Input type="time" step={900} aria-label={`${WEEKDAYS[weekday]}: fin`} className="h-9 w-[8.75rem]" {...register(`schedule.${i}.endTime`)} />
+                          <TimeSelect timezone={timezone} aria-label={`${WEEKDAYS[weekday]}: fin`} className="h-9 w-[7.75rem]" {...register(`schedule.${i}.endTime`)} />
                         </div>
                         <label className="ml-auto flex items-center gap-2 text-subhead text-secondary-foreground">
                           Descanso
@@ -424,9 +427,9 @@ function EmployeeDialog({
                   {day.working && day.hasBreak && (
                     <div className="mt-2 flex items-center gap-1.5 pl-[8.5rem] max-sm:pl-0">
                       <span className="w-16 text-footnote text-muted-foreground">Descanso</span>
-                      <Input type="time" step={900} aria-label={`${WEEKDAYS[weekday]}: inicio del descanso`} className="h-9 w-[8.75rem]" {...register(`schedule.${i}.breakStart`)} />
+                      <TimeSelect timezone={timezone} aria-label={`${WEEKDAYS[weekday]}: inicio del descanso`} className="h-9 w-[7.75rem]" {...register(`schedule.${i}.breakStart`)} />
                       <span className="text-muted-foreground">–</span>
-                      <Input type="time" step={900} aria-label={`${WEEKDAYS[weekday]}: fin del descanso`} className="h-9 w-[8.75rem]" {...register(`schedule.${i}.breakEnd`)} />
+                      <TimeSelect timezone={timezone} aria-label={`${WEEKDAYS[weekday]}: fin del descanso`} className="h-9 w-[7.75rem]" {...register(`schedule.${i}.breakEnd`)} />
                     </div>
                   )}
                   {(err?.endTime?.message || err?.breakEnd?.message) && (

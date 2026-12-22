@@ -23,10 +23,11 @@ import {
 } from "@/lib/validation/business";
 import { ExceptionList } from "./team-manager";
 import { TimeOffForm } from "./time-off-form";
+import { TimeSelect } from "@/components/ui/time-select";
 
 const hm = (t: string) => t.slice(0, 5);
 
-export function OpeningHoursForm({ businessId, hours, canManage }: { businessId: string; hours: { weekday: number; opens_at: string; closes_at: string }[]; canManage: boolean }) {
+export function OpeningHoursForm({ businessId, hours, canManage, timezone }: { businessId: string; hours: { weekday: number; opens_at: string; closes_at: string }[]; canManage: boolean; timezone?: string }) {
   const [error, setError] = useState<string | null>(null);
   const [pending, start] = useTransition();
   const form = useForm<OpeningHoursInput>({
@@ -79,9 +80,9 @@ export function OpeningHoursForm({ businessId, hours, canManage }: { businessId:
                     </label>
                     {d.open ? (
                       <div className="flex items-center gap-1.5">
-                        <Input type="time" step={900} className="h-9 w-[8.75rem]" aria-label={`${WEEKDAYS[weekday]}: apertura`} {...register(`days.${weekday}.opensAt`)} />
+                        <TimeSelect timezone={timezone} className="h-9 w-[7.75rem]" aria-label={`${WEEKDAYS[weekday]}: apertura`} {...register(`days.${weekday}.opensAt`)} />
                         <span className="text-muted-foreground">–</span>
-                        <Input type="time" step={900} className="h-9 w-[8.75rem]" aria-label={`${WEEKDAYS[weekday]}: cierre`} {...register(`days.${weekday}.closesAt`)} />
+                        <TimeSelect timezone={timezone} className="h-9 w-[7.75rem]" aria-label={`${WEEKDAYS[weekday]}: cierre`} {...register(`days.${weekday}.closesAt`)} />
                       </div>
                     ) : (
                       <span className="text-subhead text-muted-foreground">Cerrado</span>
@@ -118,7 +119,7 @@ export function ClosuresCard({ businessId, timezone, today, exceptions, canManag
         <ExceptionList businessId={businessId} timezone={timezone} items={exceptions} />
         {adding && (
           <div className="rounded-2xl border border-border-subtle bg-surface-sunken p-4">
-            <TimeOffForm businessId={businessId} today={today} kinds={["holiday", "blocked"]} onDone={() => setAdding(false)} />
+            <TimeOffForm businessId={businessId} today={today} timezone={timezone} kinds={["holiday", "blocked"]} onDone={() => setAdding(false)} />
           </div>
         )}
       </CardContent>

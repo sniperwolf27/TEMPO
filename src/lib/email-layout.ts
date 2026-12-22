@@ -110,14 +110,17 @@ export function renderEmail(c: EmailContent): { html: string; text: string } {
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="color-scheme" content="light">
-<meta name="supported-color-schemes" content="light">
+<meta name="color-scheme" content="light only">
+<meta name="supported-color-schemes" content="light only">
+<style>:root{color-scheme:light only;supported-color-schemes:light only}
+/* Outlook.com dark mode: keep the card white and the text dark. */
+[data-ogsc] .card{background:#ffffff !important}[data-ogsc] h1,[data-ogsc] p{color:#1d1d1f !important}</style>
 <title>${esc(c.title)}</title>
 </head>
 <body style="margin:0;padding:0;background:#f5f5f7;-webkit-text-size-adjust:100%">
 <div style="display:none;max-height:0;overflow:hidden;opacity:0;color:transparent">${esc(c.preheader)}&#8203;&nbsp;&#8203;&nbsp;&#8203;&nbsp;&#8203;&nbsp;&#8203;&nbsp;&#8203;&nbsp;</div>
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f5f5f7"><tr><td align="center" style="padding:24px 12px">
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:520px;background:#ffffff;border-radius:20px">
+<table role="presentation" class="card" width="100%" cellpadding="0" cellspacing="0" bgcolor="#ffffff" style="max-width:520px;background:#ffffff;border-radius:20px">
 <tr><td style="padding:28px 28px 0">
 <table role="presentation" cellpadding="0" cellspacing="0"><tr>
 <td style="padding-right:12px">${logo}</td>

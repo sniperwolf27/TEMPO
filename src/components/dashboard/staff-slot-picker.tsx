@@ -4,11 +4,11 @@ import { addDays, parseISO } from "date-fns";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { TimeSlots } from "@/components/booking/time-slots";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useKeyedRequest } from "@/hooks/use-keyed-request";
 import { fetchSlots, type Slot } from "@/lib/availability";
 import { capitalize, format, formatInZone } from "@/lib/format";
+import { DateField } from "@/components/ui/date-field";
 
 /**
  * Staff availability picker: live slots from the scheduling engine in staff
@@ -66,18 +66,17 @@ export function StaffSlotPicker({
         <Button type="button" variant="secondary" size="icon" aria-label="Día anterior" onClick={() => shift(-1)} disabled={date <= minDate}>
           <ChevronLeft />
         </Button>
-        <Input
-          type="date"
+        <DateField
           aria-label="Fecha"
           value={date}
           min={minDate}
-          onChange={(e) => {
-            if (e.target.value) {
+          onChange={(v) => {
+            if (v) {
               onChange(null);
-              onDateChange(e.target.value);
+              onDateChange(v);
             }
           }}
-          className="flex-1"
+          className="min-w-0 flex-1"
         />
         <Button type="button" variant="secondary" size="icon" aria-label="Día siguiente" onClick={() => shift(1)}>
           <ChevronRight />

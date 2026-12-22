@@ -29,6 +29,10 @@ export function PlatformSettingsForm({ settings }: { settings: Tables<"platform_
       requireBusinessApproval: settings.require_business_approval,
       defaultTimezone: settings.default_timezone,
       defaultCurrency: settings.default_currency,
+      planPrice: settings.plan_price,
+      planPeriod: settings.plan_period,
+      planNote: settings.plan_note,
+      salesWhatsapp: settings.sales_whatsapp,
     },
   });
   const { register, handleSubmit, formState, watch, setValue } = form;
@@ -68,6 +72,31 @@ export function PlatformSettingsForm({ settings }: { settings: Tables<"platform_
             <NativeSelect id="ps-cur" {...register("defaultCurrency")}>
               <CurrencyOptions current={settings.default_currency} />
             </NativeSelect>
+          </Field>
+        </CardContent>
+      </Card>
+      <Card>
+        <CardHeader>
+          <div>
+            <CardTitle>Precio en la página de inicio</CardTitle>
+            <CardDescription>
+              Lo que ven los dueños de negocio antes de registrarse. El cobro lo haces tú (por ejemplo, en efectivo). Si dejas el
+              precio vacío, se muestra «Escríbenos y te damos precio».
+            </CardDescription>
+          </div>
+        </CardHeader>
+        <CardContent className="grid grid-cols-1 gap-5 sm:grid-cols-2">
+          <Field label="Precio" htmlFor="ps-price" optional description="Tal como quieres que se vea, p. ej. RD$ 1,500">
+            <Input id="ps-price" placeholder="RD$ 1,500" {...register("planPrice")} />
+          </Field>
+          <Field label="Periodo" htmlFor="ps-period">
+            <Input id="ps-period" placeholder="al mes" {...register("planPeriod")} />
+          </Field>
+          <Field label="Nota" htmlFor="ps-note" optional className="sm:col-span-2" description="p. ej. «Primer mes gratis» o «Te lo dejamos configurado»">
+            <Input id="ps-note" {...register("planNote")} />
+          </Field>
+          <Field label="WhatsApp de ventas" htmlFor="ps-wa" optional error={formState.errors.salesWhatsapp?.message} className="sm:col-span-2" description="Con código de país. Los interesados te escribirán aquí desde la página de inicio.">
+            <Input id="ps-wa" type="tel" inputMode="tel" placeholder="+1 809 555 1234" {...register("salesWhatsapp")} />
           </Field>
         </CardContent>
       </Card>

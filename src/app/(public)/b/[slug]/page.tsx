@@ -3,7 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { io } from "next/cache";
-import { AtSign, CalendarPlus, Globe, Mail, MapPin, MessageCircle, Navigation, Phone, Star } from "lucide-react";
+import { CalendarPlus, Globe, Mail, MapPin, Navigation, Phone, Star } from "lucide-react";
 import { BusinessCover, BusinessLogo } from "@/components/business/business-cover";
 import { HoursList } from "@/components/business/hours-list";
 import { ServiceList } from "@/components/business/service-list";
@@ -17,6 +17,7 @@ import { getBusinessBySlug } from "@/lib/queries/public";
 import { formatNumber, formatTimeOfDay, inZone, timeAgo, tzAbbreviation } from "@/lib/format";
 import { brandStyle } from "@/lib/constants";
 import { cn } from "@/lib/utils";
+import { InstagramIcon, WhatsAppIcon } from "@/components/brand-icons";
 
 export async function generateMetadata({ params }: PageProps<"/b/[slug]">): Promise<Metadata> {
   const { slug } = await params;
@@ -96,10 +97,10 @@ async function BusinessView({ params }: { params: PageProps<"/b/[slug]">["params
       {(whatsappUrl || b.instagram || mapsUrl || b.phone) && (
         <div className="-mx-4 mt-4 flex gap-2 overflow-x-auto px-6 pb-1 sm:mx-0 sm:px-6">
           {whatsappUrl && (
-            <QuickAction href={whatsappUrl} icon={<MessageCircle />} label="WhatsApp" external />
+            <QuickAction href={whatsappUrl} icon={<WhatsAppIcon style={{ color: "#25D366" }} />} label="WhatsApp" external />
           )}
           {b.instagram && (
-            <QuickAction href={`https://instagram.com/${b.instagram}`} icon={<AtSign />} label="Instagram" external />
+            <QuickAction href={`https://instagram.com/${b.instagram}`} icon={<InstagramIcon style={{ color: "#E4405F" }} />} label="Instagram" external />
           )}
           {mapsUrl && <QuickAction href={mapsUrl} icon={<Navigation />} label="Cómo llegar" external />}
           {b.phone && <QuickAction href={`tel:${b.phone.replace(/\s/g, "")}`} icon={<Phone />} label="Llamar" />}

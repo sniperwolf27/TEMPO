@@ -35,7 +35,8 @@ import { StatCard } from "@/components/ui/stat-card";
 import { StatusBadge } from "@/components/ui/status-badge";
 import { db, requireBusiness } from "@/lib/auth";
 import { bucketSeries } from "@/lib/analytics";
-import { capitalize, format, formatDuration, formatInZone, formatMoney, startOfLocalDay, todayInZone } from "@/lib/format";
+import { capitalize, format, formatDuration, formatInZone, formatMoney, startOfLocalDay, todayInZone, uses24h } from "@/lib/format";
+import { NextAppointmentCard } from "@/components/dashboard/next-appointment-card";
 import {
   change,
   getAppointmentsBetween,
@@ -109,6 +110,11 @@ async function DashboardOverviewContent({
     .filter((a) => a.status !== "no_show")
     .reduce((sum, a) => sum + a.price_cents, 0);
   const pending = pendingCount[0]?.count ?? 0;
+  // The appointment the team should be thinking about right now.
+  const next =
+    remainingToday.find((a) => a.status === "pending" || a.status === "confirmed") ??
+    upcoming.find((a) => a.status === "pending" || a.status === "confirmed") ??
+    null;
   const appointmentsSeries = bucketSeries(analytics.daily, "appointments");
   const revenueSeries = bucketSeries(analytics.daily, "revenue");
   const capacity = analytics.employees.reduce(
@@ -218,44 +224,8 @@ async function DashboardOverviewContent({
         </Card>
       )}
 
-      <section
-        aria-label="Hoy"
-        className="mb-8 grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4"
-      >
-        <StatCard
-          label="Hoy"
-          value={activeToday.length}
-          icon={CalendarCheck2}
-          hint={`${remainingToday.length} por atender`}
-        />
-        <StatCard
-          label="Valor de las citas de hoy"
-          value={formatMoney(todaysRevenue, business.currency)}
-          icon={CircleDollarSign}
-          hint="Sin contar cancelaciones"
-        />
-        <Link
-          href="/dashboard/appointments?status=pending&when=upcoming"
-          className="rounded-2xl focus-visible:ring-4 focus-visible:ring-ring focus-visible:outline-none"
-        >
-          <StatCard
-            label="Por confirmar"
-            value={pending}
-            icon={Hourglass}
-            hint={pending ? "Toca para revisar" : "Todo al día"}
-            className={cn(
-              "h-full transition-shadow hover:shadow-popover",
-              pending > 0 && "ring-1 ring-warning-solid/40",
-            )}
-          />
-        </Link>
-        <StatCard
-          label="Próximos 7 días"
-          value={upcoming.length >= 8 ? "8+" : upcoming.length}
-          icon={CalendarClock}
-          hint="Citas próximas"
-        />
-      </section>
+      {next && <NextAppointmentCard appointment={next} timezone={tz} nowMs={nowMs} />}
+
 
       <div className="mb-10 grid grid-cols-1 gap-6 lg:grid-cols-5">
         <Card className="lg:col-span-3">
@@ -297,9 +267,11 @@ async function DashboardOverviewContent({
                         <div className="text-callout font-semibold">
                           {formatInZone(a.starts_at, tz, "h:mm")}
                         </div>
-                        <div className="text-footnote text-muted-foreground">
-                          {formatInZone(a.starts_at, tz, "a")}
-                        </div>
+                        {!uses24h(tz) && (
+                          <div className="text-footnote text-muted-foreground">
+                            {formatInZone(a.starts_at, tz, "a")}
+                          </div>
+                        )}
                       </div>
                       <span
                         className="h-10 w-1 shrink-0 rounded-full"
@@ -393,6 +365,45 @@ async function DashboardOverviewContent({
           </CardContent>
         </Card>
       </div>
+
+      <section
+        aria-label="Hoy"
+        className="mb-10 grid grid-cols-2 gap-3 xl:grid-cols-4"
+      >
+        <StatCard
+          label="Hoy"
+          value={activeToday.length}
+          icon={CalendarCheck2}
+          hint={`${remainingToday.length} por atender`}
+        />
+        <StatCard
+          label="Valor de las citas de hoy"
+          value={formatMoney(todaysRevenue, business.currency)}
+          icon={CircleDollarSign}
+          hint="Sin contar cancelaciones"
+        />
+        <Link
+          href="/dashboard/appointments?status=pending&when=upcoming"
+          className="rounded-2xl focus-visible:ring-4 focus-visible:ring-ring focus-visible:outline-none"
+        >
+          <StatCard
+            label="Por confirmar"
+            value={pending}
+            icon={Hourglass}
+            hint={pending ? "Toca para revisar" : "Todo al día"}
+            className={cn(
+              "h-full transition-shadow hover:shadow-popover",
+              pending > 0 && "ring-1 ring-warning-solid/40",
+            )}
+          />
+        </Link>
+        <StatCard
+          label="Próximos 7 días"
+          value={upcoming.length >= 8 ? "8+" : upcoming.length}
+          icon={CalendarClock}
+          hint="Citas próximas"
+        />
+      </section>
 
       <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div>

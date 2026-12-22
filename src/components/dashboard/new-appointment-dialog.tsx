@@ -16,6 +16,7 @@ import { searchCustomers } from "@/actions/staff";
 import { cn } from "@/lib/utils";
 import type { TeamOption } from "./staff-reschedule-dialog";
 import { StaffSlotPicker } from "./staff-slot-picker";
+import { Switch } from "@/components/ui/switch";
 
 export type ServiceOption = { id: string; name: string; duration_minutes: number; price_cents: number; is_active: boolean };
 type CustomerOption = { id: string; full_name: string; email: string | null; phone: string | null };
@@ -158,12 +159,12 @@ export function NewAppointmentDialog({
               <Field label="Nota de la reserva" htmlFor="new-appt-notes" optional description="La verán tu equipo y el cliente en la cita.">
                 <Textarea id="new-appt-notes" rows={2} value={notes} onChange={(e) => setNotes(e.target.value)} maxLength={1000} />
               </Field>
-              <label className="flex cursor-pointer items-start gap-3 rounded-xl bg-fill/40 px-4 py-3">
-                <input type="checkbox" checked={flexible} onChange={(e) => setFlexible(e.target.checked)} className="mt-0.5 size-4 shrink-0 accent-[var(--primary)]" />
+              <label className="flex cursor-pointer items-center justify-between gap-4 rounded-xl bg-fill/40 px-4 py-3">
                 <span>
                   <span className="block text-callout font-medium">Horario flexible</span>
                   <span className="block text-footnote text-muted-foreground">El cliente acepta que el negocio mueva la cita si hace falta.</span>
                 </span>
+                <Switch checked={flexible} onCheckedChange={setFlexible} aria-label="Horario flexible" />
               </label>
             </div>
             <StaffSlotPicker

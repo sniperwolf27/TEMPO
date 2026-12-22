@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
-import { CalendarClock, Clock, MapPin, MessageCircle, Phone, Shuffle } from "lucide-react";
+import { CalendarClock, Clock, MapPin, Phone, Shuffle } from "lucide-react";
 import { GuestAppointmentActions } from "@/components/booking/guest-appointment-actions";
 import { ReviewForm } from "@/components/booking/review-form";
 import { AddToCalendarButton } from "@/components/booking/add-to-calendar";
@@ -14,6 +14,7 @@ import { asUser } from "@/lib/db";
 import { capitalize, formatInZone, formatPrice, tzAbbreviation } from "@/lib/format";
 import { brandStyle, type AppointmentStatus } from "@/lib/constants";
 import { requestTime } from "@/lib/clock";
+import { WhatsAppIcon } from "@/components/brand-icons";
 
 // A private link: keep it out of search engines and referrers.
 export const metadata: Metadata = { title: "Tu cita", robots: { index: false, follow: false }, referrer: "no-referrer" };
@@ -115,7 +116,7 @@ async function Content({ params, searchParams }: Pick<PageProps<"/cita/[token]">
         )}
         {a.business.whatsapp && (
           <div className="flex gap-3">
-            <MessageCircle className="mt-0.5 size-4 shrink-0 text-muted-foreground" />
+            <WhatsAppIcon className="mt-0.5 size-4 shrink-0" style={{ color: "#25D366" }} />
             <a className="text-primary hover:underline" href={`https://wa.me/${a.business.whatsapp.replace(/\D/g, "")}`} target="_blank" rel="noreferrer">
               Escribir por WhatsApp
             </a>

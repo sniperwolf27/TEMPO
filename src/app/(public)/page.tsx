@@ -39,7 +39,17 @@ async function HomePageContent() {
 
   return (
     <>
-      <BusinessLanding signupOpen={settings.allow_business_signup} requireApproval={settings.require_business_approval} />
+      <BusinessLanding
+        signupOpen={settings.allow_business_signup}
+        requireApproval={settings.require_business_approval}
+        plan={{
+          price: settings.plan_price,
+          period: settings.plan_period,
+          note: settings.plan_note,
+          whatsapp: settings.sales_whatsapp,
+          email: settings.support_email,
+        }}
+      />
       {featured.length > 0 && (
         <section className="border-t border-border-subtle bg-surface-sunken">
           <div className="mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:px-8">

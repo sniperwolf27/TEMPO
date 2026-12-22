@@ -3,7 +3,7 @@
 import { useKeyedRequest } from "@/hooks/use-keyed-request";
 import { useState } from "react";
 import Link from "next/link";
-import { Clock, Lock, Mail, MessageCircle, MessageSquareText, Phone, Scissors, Shuffle, UserRound } from "lucide-react";
+import { Clock, Lock, Mail, MessageSquareText, Phone, Scissors, Shuffle, UserRound } from "lucide-react";
 import { Avatar } from "@/components/ui/avatar";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -14,6 +14,7 @@ import type { StaffAppointment } from "@/lib/queries/business";
 import { getAppointmentHistory } from "@/actions/staff";
 import { StaffRescheduleDialog, type TeamOption } from "./staff-reschedule-dialog";
 import { StatusActionBar } from "./status-actions";
+import { WhatsAppIcon } from "@/components/brand-icons";
 
 
 export function AppointmentSheet({
@@ -81,7 +82,7 @@ export function AppointmentSheet({
                             `Hola ${a.customer.full_name.split(" ")[0]}, te recordamos tu cita de ${a.service_name} el ${formatInZone(a.starts_at, timezone, "EEEE d 'de' MMMM 'a las' h:mm a")}. ¡Te esperamos!`,
                           )}`}
                         >
-                          <MessageCircle className="size-4" /> Recordar por WhatsApp
+                          <WhatsAppIcon className="size-4" /> Recordar por WhatsApp
                         </a>
                       )}
                     </Row>

@@ -9,6 +9,9 @@ export function Toaster() {
     <Sonner
       theme={(resolvedTheme as "light" | "dark") ?? "light"}
       position="top-center"
+      // Below the sticky header (64px) instead of covering it.
+      offset={{ top: 72 }}
+      mobileOffset={{ top: 68, left: 12, right: 12 }}
       toastOptions={{
         classNames: {
           toast:
