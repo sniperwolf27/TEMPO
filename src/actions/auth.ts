@@ -1,7 +1,6 @@
 "use server";
 
 import { createHash, randomBytes } from "node:crypto";
-import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { asSystem } from "@/lib/db";
 import { emailConfigured, emailLayout, sendEmail } from "@/lib/email";
@@ -25,12 +24,6 @@ import { z } from "@/lib/validation/zod";
 const BCRYPT_COST = 10;
 const RESET_TTL_MINUTES = 60;
 
-async function origin() {
-  const h = await headers();
-  const host = h.get("x-forwarded-host") ?? h.get("host");
-  const proto = h.get("x-forwarded-proto") ?? "http";
-  return host ? `${proto}://${host}` : env.siteUrl;
-}
 
 const tokenHash = (token: string) => createHash("sha256").update(token).digest("hex");
 
@@ -115,7 +108,9 @@ export async function requestPasswordReset(input: ForgotPasswordInput): Promise<
 
   if (issued === "throttled") return fail("Demasiados intentos. Espera unos minutos y vuelve a intentarlo.");
   if (issued) {
-    const link = `${await origin()}/reset-password?token=${token}`;
+    // Always the configured site URL, never the request's Host header: a forged
+    // host would email the victim a reset link pointing at the attacker's site.
+    const link = `${env.siteUrl}/reset-password?token=${token}`;
     if (emailConfigured()) {
       try {
         await sendEmail({
@@ -132,6 +127,8 @@ export async function requestPasswordReset(input: ForgotPasswordInput): Promise<
         });
       } catch (error) {
         console.error("[auth.reset] email failed", error);
+        // The link never arrived: don't let it count against the 3-per-15-minutes limit.
+        await asSystem((tx) => tx`delete from auth.password_resets where token_hash = ${tokenHash(token)}`);
         return fail("No pudimos enviar el correo. Inténtalo de nuevo en unos minutos.");
       }
     } else {
