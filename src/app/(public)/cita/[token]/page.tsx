@@ -5,6 +5,8 @@ import { Suspense } from "react";
 import { CalendarClock, Clock, MapPin, MessageCircle, Phone, Shuffle } from "lucide-react";
 import { GuestAppointmentActions } from "@/components/booking/guest-appointment-actions";
 import { ReviewForm } from "@/components/booking/review-form";
+import { AddToCalendarButton } from "@/components/booking/add-to-calendar";
+import { calendarFileUrl } from "@/lib/calendar-link";
 import { BusinessLogo } from "@/components/business/business-cover";
 import { Skeleton } from "@/components/ui/skeleton";
 import { StatusBadge } from "@/components/ui/status-badge";
@@ -141,6 +143,20 @@ async function Content({ params, searchParams }: Pick<PageProps<"/cita/[token]">
         <ReviewForm token={token} existing={a.review} initialRating={rating >= 1 && rating <= 5 ? rating : 0} businessName={a.business.name} />
       )}
 
+      {upcoming && (
+        <AddToCalendarButton
+          className="mt-6 w-full"
+          size="xl"
+          icsUrl={calendarFileUrl(a.id)}
+          event={{
+            title: `${a.service_name} — ${a.business.name}`,
+            start: a.starts_at,
+            end: a.ends_at,
+            location: address || undefined,
+            details: a.employee_name ? `Con ${a.employee_name}` : undefined,
+          }}
+        />
+      )}
       {upcoming ? (
         <GuestAppointmentActions
           token={token}

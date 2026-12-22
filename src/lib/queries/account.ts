@@ -1,4 +1,5 @@
 import "server-only";
+import { calendarFileUrl } from "@/lib/calendar-link";
 import { db } from "@/lib/auth";
 import type { AppointmentStatus } from "@/lib/constants";
 
@@ -16,6 +17,8 @@ export type MyAppointment = {
   customer_notes: string;
   cancellation_reason: string | null;
   is_flexible: boolean;
+  /** Signed link to this appointment's .ics file. */
+  calendar_url: string;
   business: {
     name: string;
     slug: string;
@@ -51,5 +54,5 @@ export async function getMyAppointments(scope: "upcoming" | "past" | "all", limi
     order by case when ${scope} = 'upcoming' then a.starts_at end asc,
              a.starts_at desc
     limit ${limit}`);
-  return [...rows];
+  return rows.map((r) => ({ ...r, calendar_url: calendarFileUrl(r.id) }));
 }

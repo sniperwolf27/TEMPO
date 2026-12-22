@@ -4,6 +4,7 @@ import { refresh } from "next/cache";
 import { z } from "@/lib/validation/zod";
 import { assertMember, db, getCurrentProfile } from "@/lib/auth";
 import { asUser } from "@/lib/db";
+import { calendarFileUrl } from "@/lib/calendar-link";
 import { sendEmailsSoon } from "@/lib/send-soon";
 import { env } from "@/lib/env";
 import { attempt, fail, type ActionResult } from "@/lib/errors";
@@ -26,6 +27,8 @@ export type BookedAppointment = {
   employeeName: string;
   /** Guests only: the private link to view, change or cancel the booking. */
   manageUrl?: string;
+  /** Signed link to the appointment's .ics file (opens Calendar on iPhone). */
+  calendarUrl: string;
 };
 
 
@@ -60,6 +63,7 @@ export async function bookAppointment(input: z.input<typeof bookSchema>): Promis
       startsAt: appt?.starts_at ?? d.startsAt,
       endsAt: appt?.ends_at ?? d.startsAt,
       employeeName: appt?.employee_name ?? "",
+      calendarUrl: calendarFileUrl(id),
     },
   };
 }
@@ -109,6 +113,7 @@ export async function bookAppointmentAsGuest(input: z.input<typeof guestSchema>)
       startsAt: info.starts_at,
       endsAt: info.ends_at,
       employeeName: info.employee_name ?? "",
+      calendarUrl: calendarFileUrl(appointment_id),
       manageUrl,
     },
   };

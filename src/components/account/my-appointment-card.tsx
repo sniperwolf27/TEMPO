@@ -14,10 +14,11 @@ import { Textarea } from "@/components/ui/input";
 import { StatusBadge } from "@/components/ui/status-badge";
 import type { MyAppointment } from "@/lib/queries/account";
 import { formatDuration, formatInZone, formatPrice, tzAbbreviation } from "@/lib/format";
-import { buildIcs, downloadIcs } from "@/lib/ics";
+import { AddToCalendarDialog } from "@/components/booking/add-to-calendar";
 
 export function MyAppointmentCard({ appointment: a, nowMs }: { appointment: MyAppointment; nowMs: number }) {
   const [cancelOpen, setCancelOpen] = useState(false);
+  const [calendarOpen, setCalendarOpen] = useState(false);
   const [rescheduleOpen, setRescheduleOpen] = useState(false);
   const [reason, setReason] = useState("");
   const [pending, start] = useTransition();
@@ -97,14 +98,7 @@ export function MyAppointmentCard({ appointment: a, nowMs }: { appointment: MyAp
                 </Button>
               </DropdownMenuTrigger>
               <DropdownMenuContent>
-                <DropdownMenuItem
-                  onSelect={() =>
-                    downloadIcs(
-                      "cita.ics",
-                      buildIcs({ uid: a.id, title: `${a.service_name} — ${a.business?.name ?? ""}`, start: a.starts_at, end: a.ends_at, location: address }),
-                    )
-                  }
-                >
+                <DropdownMenuItem onSelect={() => setCalendarOpen(true)}>
                   <CalendarPlus /> Añadir al calendario
                 </DropdownMenuItem>
                 <DropdownMenuItem destructive disabled={!canCancel} onSelect={() => setCancelOpen(true)}>
@@ -112,6 +106,18 @@ export function MyAppointmentCard({ appointment: a, nowMs }: { appointment: MyAp
                 </DropdownMenuItem>
               </DropdownMenuContent>
             </DropdownMenu>
+            <AddToCalendarDialog
+              open={calendarOpen}
+              onOpenChange={setCalendarOpen}
+              icsUrl={a.calendar_url}
+              event={{
+                title: `${a.service_name} — ${a.business?.name ?? ""}`,
+                start: a.starts_at,
+                end: a.ends_at,
+                location: address || undefined,
+                details: a.employee?.full_name ? `Con ${a.employee.full_name}` : undefined,
+              }}
+            />
           </>
         ) : (
           a.business && (

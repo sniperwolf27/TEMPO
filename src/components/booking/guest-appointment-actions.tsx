@@ -39,7 +39,7 @@ export function GuestAppointmentActions({
 
   return (
     <>
-      <div className="mt-6 grid gap-2">
+      <div className="mt-2 grid gap-2">
         <Button size="xl" variant="secondary" disabled={!canReschedule} onClick={() => setRescheduleOpen(true)}>
           <CalendarClock /> Cambiar fecha u hora
         </Button>

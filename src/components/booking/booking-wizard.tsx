@@ -7,7 +7,6 @@ import { addDays, parseISO } from "date-fns";
 import {
   ArrowLeft,
   CalendarCheck2,
-  CalendarPlus,
   Check,
   ChevronRight,
   Clock,
@@ -18,6 +17,7 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import { bookAppointment, bookAppointmentAsGuest, type BookedAppointment } from "@/actions/appointments";
+import { AddToCalendarButton } from "@/components/booking/add-to-calendar";
 import { MonthCalendar } from "@/components/booking/month-calendar";
 import { TimeSlots } from "@/components/booking/time-slots";
 import { Avatar } from "@/components/ui/avatar";
@@ -30,7 +30,6 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { useKeyedRequest } from "@/hooks/use-keyed-request";
 import { fetchAvailableDays, fetchSlots, type Slot } from "@/lib/availability";
 import { capitalize, format, formatDuration, formatInZone, formatPrice, tzAbbreviation } from "@/lib/format";
-import { buildIcs, downloadIcs } from "@/lib/ics";
 import { cn } from "@/lib/utils";
 
 type Service = {
@@ -708,28 +707,19 @@ function Confirmation({ business, service, booked }: { business: WizardBusiness;
         <Button asChild size="lg" className="sm:flex-1">
           {booked.manageUrl ? <a href={booked.manageUrl}>Ver mi cita</a> : <Link href="/account/appointments">Ver mis citas</Link>}
         </Button>
-        <Button
-          size="lg"
-          variant="secondary"
+        <AddToCalendarButton
           className="sm:flex-1"
-          onClick={() =>
-            downloadIcs(
-              `${business.slug}-cita.ics`,
-              buildIcs({
-                uid: booked.id,
-                title: `${service.name} — ${business.name}`,
-                start: booked.startsAt,
-                end: booked.endsAt,
-                location: business.address,
-                description: [booked.employeeName && `Con ${booked.employeeName}`, booked.manageUrl && `Gestiona tu cita: ${booked.manageUrl}`]
-                  .filter(Boolean)
-                  .join("\n") || undefined,
-              }),
-            )
-          }
-        >
-          <CalendarPlus /> Añadir al calendario
-        </Button>
+          icsUrl={booked.calendarUrl}
+          event={{
+            title: `${service.name} — ${business.name}`,
+            start: booked.startsAt,
+            end: booked.endsAt,
+            location: business.address || undefined,
+            details: [booked.employeeName && `Con ${booked.employeeName}`, booked.manageUrl && `Gestiona tu cita: ${booked.manageUrl}`]
+              .filter(Boolean)
+              .join("\n"),
+          }}
+        />
       </div>
     </motion.div>
   );

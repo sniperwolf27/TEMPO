@@ -69,13 +69,3 @@ export function googleCalendarUrl(e: { title: string; start: string; end: string
   if (e.description) p.set("details", e.description);
   return `https://calendar.google.com/calendar/render?${p}`;
 }
-
-export function downloadIcs(filename: string, content: string) {
-  const blob = new Blob([content], { type: "text/calendar;charset=utf-8" });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement("a");
-  a.href = url;
-  a.download = filename;
-  a.click();
-  URL.revokeObjectURL(url);
-}
