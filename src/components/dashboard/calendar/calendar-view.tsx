@@ -350,7 +350,7 @@ export function CalendarView({
       ) : (
         <div className="overflow-hidden rounded-2xl border border-border-subtle bg-surface shadow-card">
           <div ref={scrollRef} className="max-h-[calc(100dvh-230px)] min-h-[420px] overflow-auto">
-            <div className="grid" style={{ gridTemplateColumns: `56px repeat(${columns.length}, minmax(${view === "day" ? 160 : 110}px, 1fr))`, minWidth: 56 + columns.length * (view === "day" ? 160 : 110) }}>
+            <div className="grid" style={{ gridTemplateColumns: `56px repeat(${columns.length}, minmax(${view === "day" ? 144 : 110}px, 1fr))`, minWidth: 56 + columns.length * (view === "day" ? 144 : 110) }}>
               {/* Header */}
               <div className="sticky top-0 left-0 z-30 border-b border-border-subtle bg-surface" />
               {columns.map((col) => {

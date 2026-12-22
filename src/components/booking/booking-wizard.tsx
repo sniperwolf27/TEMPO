@@ -11,7 +11,7 @@ import {
   Check,
   ChevronRight,
   Clock,
-  Loader2,
+  Hourglass,
   MapPin,
   RefreshCw,
   Users,
@@ -497,10 +497,10 @@ export function BookingWizard({
                       <p className="text-callout font-medium">Este negocio pide una cuenta para reservar</p>
                       <p className="text-subhead text-secondary-foreground">Inicia sesión o crea una cuenta; guardaremos tu selección.</p>
                       <div className="mt-2 flex flex-col gap-2 sm:flex-row">
-                        <Button asChild size="lg" className="flex-1">
+                        <Button asChild size="lg" className="sm:flex-1">
                           <Link href={`/login?next=${encodeURIComponent(currentHref)}`}>Iniciar sesión</Link>
                         </Button>
-                        <Button asChild size="lg" variant="outline" className="flex-1">
+                        <Button asChild size="lg" variant="outline" className="sm:flex-1">
                           <Link href={`/register?next=${encodeURIComponent(currentHref)}`}>Crear cuenta</Link>
                         </Button>
                       </div>
@@ -686,13 +686,13 @@ function Confirmation({ business, service, booked }: { business: WizardBusiness;
           pending ? "bg-warning-tint text-warning" : "bg-success-solid text-white",
         )}
       >
-        {pending ? <Loader2 className="size-8 animate-[spin_3s_linear_infinite]" /> : <Check className="size-8" strokeWidth={3} />}
+        {pending ? <Hourglass className="size-8" /> : <Check className="size-8" strokeWidth={3} />}
       </motion.div>
       <h2 className="mt-5 text-title-2">{pending ? "Solicitud enviada" : "¡Cita reservada!"}</h2>
       <p className="mt-1.5 text-callout text-secondary-foreground">
         {pending
           ? `${business.name} confirmará tu cita en breve. Te avisaremos.`
-          : `Guardamos tu cita en ${business.name}.`}
+          : `Guardamos tu cita en ${business.name}${business.name.endsWith(".") ? "" : "."}`}
       </p>
       <div className="mt-6 rounded-2xl bg-surface-sunken p-5 text-left ring-1 ring-border-subtle">
         <div className="flex items-center justify-between gap-2">
@@ -705,13 +705,13 @@ function Confirmation({ business, service, booked }: { business: WizardBusiness;
       </div>
       {booked.manageUrl && <ManageLink url={booked.manageUrl} />}
       <div className="mt-6 flex flex-col gap-2 sm:flex-row">
-        <Button asChild size="lg" className="flex-1">
+        <Button asChild size="lg" className="sm:flex-1">
           {booked.manageUrl ? <a href={booked.manageUrl}>Ver mi cita</a> : <Link href="/account/appointments">Ver mis citas</Link>}
         </Button>
         <Button
           size="lg"
           variant="secondary"
-          className="flex-1"
+          className="sm:flex-1"
           onClick={() =>
             downloadIcs(
               `${business.slug}-cita.ics`,

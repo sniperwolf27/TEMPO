@@ -1,12 +1,17 @@
 import "server-only";
 import { cache } from "react";
 import { cookies } from "next/headers";
+import { connection } from "next/server";
 import { SESSION_COOKIE, SESSION_DAYS, signSession, verifySession } from "@/lib/session-token";
 
 /** The signed-in user's id for this request, or null. */
 export const getSessionUserId = cache(async () => {
   const store = await cookies();
-  return verifySession(store.get(SESSION_COOKIE)?.value);
+  const token = store.get(SESSION_COOKIE)?.value;
+  if (!token) return null;
+  // Checking the token's expiry reads the clock: mark this as request-time work.
+  await connection();
+  return verifySession(token);
 });
 
 export async function startSession(userId: string) {

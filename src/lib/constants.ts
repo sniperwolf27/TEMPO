@@ -139,7 +139,7 @@ export const BRAND_COLORS = [
   { name: "Verde", value: "#2b7a3d", dark: "#75a981" },
   { name: "Esmeralda", value: "#0b7a5a", dark: "#60a994" },
   { name: "Turquesa", value: "#0b7285", dark: "#60a3b0" },
-  { name: "Grafito", value: "#3a3a3c", dark: "#939394" },
+  { name: "Grafito", value: "#3a3a3c", dark: "#e5e5ea" },
   { name: "Café", value: "#7a4e2d", dark: "#a98c76" },
 ] as const;
 
