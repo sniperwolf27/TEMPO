@@ -140,6 +140,8 @@ export function BookingPoliciesForm({ businessId, settings, canManage }: { busin
       autoConfirm: settings.auto_confirm,
       allowAnyProfessional: settings.allow_any_professional,
       allowGuestBooking: settings.allow_guest_booking,
+      reminderHours: settings.reminder_hours,
+      emailNewBookings: settings.email_new_bookings,
       bookingPolicyText: settings.booking_policy_text,
     },
   });
@@ -191,6 +193,9 @@ export function BookingPoliciesForm({ businessId, settings, canManage }: { busin
               <Field label="Cambiar hasta (horas antes)" htmlFor="bs-resched" error={formState.errors.rescheduleWindowHours?.message}>
                 <Input id="bs-resched" type="number" min={0} {...register("rescheduleWindowHours", num)} />
               </Field>
+              <Field label="Recordatorio (horas antes)" htmlFor="bs-reminder" error={formState.errors.reminderHours?.message} description="Correo al cliente antes de su cita. 0 = sin recordatorio.">
+                <Input id="bs-reminder" type="number" min={0} max={168} {...register("reminderHours", num)} />
+              </Field>
             </div>
             <div className="grid gap-2">
               <label className="flex items-center justify-between gap-4 rounded-xl bg-fill/40 px-4 py-3">
@@ -213,6 +218,13 @@ export function BookingPoliciesForm({ businessId, settings, canManage }: { busin
                   <span className="block text-footnote text-muted-foreground">Los clientes reservan solo con nombre y teléfono, y gestionan su cita con un enlace privado.</span>
                 </span>
                 <Switch checked={v.allowGuestBooking} onCheckedChange={(x) => setValue("allowGuestBooking", x, { shouldDirty: true })} />
+              </label>
+              <label className="flex items-center justify-between gap-4 rounded-xl bg-fill/40 px-4 py-3">
+                <span>
+                  <span className="block text-callout font-medium">Avisarme por correo de cada reserva</span>
+                  <span className="block text-footnote text-muted-foreground">El dueño y los gerentes reciben un correo con cada reserva nueva. Las cancelaciones y cambios se avisan siempre.</span>
+                </span>
+                <Switch checked={v.emailNewBookings} onCheckedChange={(x) => setValue("emailNewBookings", x, { shouldDirty: true })} />
               </label>
             </div>
             <Field label="Política visible para los clientes" htmlFor="bs-policy" optional description="Se muestra en tu página de reservas y antes de confirmar.">

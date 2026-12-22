@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useState, useTransition } from "react";
 import { useSearchParams } from "next/navigation";
 import { useForm } from "react-hook-form";
@@ -23,7 +24,7 @@ export function RegisterForm() {
     resolver: zodResolver(signUpSchema),
     defaultValues: {
       fullName: "",
-      email: "",
+      email: params.get("email") ?? "",
       password: "",
       accountType: params.get("type") === "business" ? "business" : "customer",
       next,
@@ -96,6 +97,11 @@ export function RegisterForm() {
       <Button type="submit" size="lg" className="mt-2 w-full" loading={pending}>
         {accountType === "business" ? "Continuar con la configuración del negocio" : "Crear cuenta"}
       </Button>
+      <p className="text-center text-footnote text-muted-foreground">
+        Al crear tu cuenta aceptas los{" "}
+        <Link href="/terminos" target="_blank" className="text-primary hover:underline">Términos de uso</Link> y la{" "}
+        <Link href="/privacidad" target="_blank" className="text-primary hover:underline">Política de privacidad</Link>.
+      </p>
       <p className="text-center text-footnote text-muted-foreground">
         Al continuar aceptas los términos y la política de privacidad de Tempo.
       </p>

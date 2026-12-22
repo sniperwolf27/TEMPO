@@ -2,14 +2,15 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
-import { CalendarClock, Clock, MapPin, Phone, Shuffle } from "lucide-react";
+import { CalendarClock, Clock, MapPin, MessageCircle, Phone, Shuffle } from "lucide-react";
 import { GuestAppointmentActions } from "@/components/booking/guest-appointment-actions";
+import { ReviewForm } from "@/components/booking/review-form";
 import { BusinessLogo } from "@/components/business/business-cover";
 import { Skeleton } from "@/components/ui/skeleton";
 import { StatusBadge } from "@/components/ui/status-badge";
 import { asUser } from "@/lib/db";
 import { capitalize, formatInZone, formatPrice, tzAbbreviation } from "@/lib/format";
-import type { AppointmentStatus } from "@/lib/constants";
+import { brandStyle, type AppointmentStatus } from "@/lib/constants";
 import { requestTime } from "@/lib/clock";
 
 // A private link: keep it out of search engines and referrers.
@@ -29,6 +30,7 @@ type GuestAppointment = {
   cancellation_reason: string | null;
   is_flexible: boolean;
   customer_name: string;
+  review: { rating: number; comment: string } | null;
   employee_name: string | null;
   business: {
     id: string;
@@ -40,23 +42,26 @@ type GuestAppointment = {
     city: string;
     region: string;
     phone: string | null;
+    whatsapp: string | null;
+    brand_color: string | null;
     cancellation_window_hours: number;
     reschedule_window_hours: number;
   };
 };
 
-export default function GuestAppointmentPage({ params }: PageProps<"/cita/[token]">) {
+export default function GuestAppointmentPage({ params, searchParams }: PageProps<"/cita/[token]">) {
   return (
     <div className="mx-auto max-w-lg px-4 py-8 sm:py-12">
       <Suspense fallback={<Skeleton className="h-96 rounded-3xl" />}>
-        <Content params={params} />
+        <Content params={params} searchParams={searchParams} />
       </Suspense>
     </div>
   );
 }
 
-async function Content({ params }: { params: PageProps<"/cita/[token]">["params"] }) {
+async function Content({ params, searchParams }: Pick<PageProps<"/cita/[token]">, "params" | "searchParams">) {
   const { token } = await params;
+  const rating = Number((await searchParams).valorar);
   if (!/^[0-9a-f]{48}$/.test(token)) notFound();
   const [row] = await asUser(null, (tx) => tx<{ data: GuestAppointment | null }[]>`select public.guest_appointment(${token}) as data`);
   const a = row?.data;
@@ -69,9 +74,9 @@ async function Content({ params }: { params: PageProps<"/cita/[token]">["params"
   const address = [a.business.address_line, a.business.city, a.business.region].filter(Boolean).join(", ");
 
   return (
-    <div className="rounded-3xl border border-border-subtle bg-surface p-6 shadow-card sm:p-8">
+    <div data-brand={a.business.brand_color ? "" : undefined} style={brandStyle(a.business.brand_color)} className="rounded-3xl border border-border-subtle bg-surface p-6 shadow-card sm:p-8">
       <Link href={`/b/${a.business.slug}`} className="flex items-center gap-3">
-        <BusinessLogo name={a.business.name} src={a.business.logo_url} size="sm" />
+        <BusinessLogo name={a.business.name} src={a.business.logo_url} color={a.business.brand_color} size="sm" />
         <span className="text-headline">{a.business.name}</span>
       </Link>
       <div className="mt-6 flex items-start justify-between gap-3">
@@ -106,6 +111,14 @@ async function Content({ params }: { params: PageProps<"/cita/[token]">["params"
             </a>
           </div>
         )}
+        {a.business.whatsapp && (
+          <div className="flex gap-3">
+            <MessageCircle className="mt-0.5 size-4 shrink-0 text-muted-foreground" />
+            <a className="text-primary hover:underline" href={`https://wa.me/${a.business.whatsapp.replace(/\D/g, "")}`} target="_blank" rel="noreferrer">
+              Escribir por WhatsApp
+            </a>
+          </div>
+        )}
         {a.business.phone && (
           <div className="flex gap-3">
             <Phone className="mt-0.5 size-4 shrink-0 text-muted-foreground" />
@@ -122,6 +135,10 @@ async function Content({ params }: { params: PageProps<"/cita/[token]">["params"
 
       {a.status === "cancelled" && a.cancellation_reason && (
         <p className="mt-5 rounded-xl bg-fill/60 px-4 py-3 text-subhead">Motivo de cancelación: {a.cancellation_reason}</p>
+      )}
+
+      {a.status === "completed" && (
+        <ReviewForm token={token} existing={a.review} initialRating={rating >= 1 && rating <= 5 ? rating : 0} businessName={a.business.name} />
       )}
 
       {upcoming ? (

@@ -1,5 +1,6 @@
 import "server-only";
 import nodemailer from "nodemailer";
+import { renderEmail } from "@/lib/email-layout";
 
 /**
  * Transactional email.
@@ -29,7 +30,26 @@ export function emailSender() {
   return process.env.EMAIL_FROM || (emailProvider() === "resend" ? RESEND_TEST_SENDER : "");
 }
 
-type Email = { to: string; subject: string; html: string; text: string; replyTo?: string };
+export type EmailAttachment = { filename: string; content: string; contentType: string };
+export type Email = {
+  to: string;
+  subject: string;
+  html: string;
+  text: string;
+  replyTo?: string;
+  attachments?: EmailAttachment[];
+  /** Display name for the sender, e.g. the business ("Atelier Barber Co."); the address stays EMAIL_FROM's. */
+  fromName?: string;
+};
+
+/** EMAIL_FROM with another display name: "Atelier Barber Co. <citas@tudominio.com>". */
+function senderFor(fromName?: string) {
+  const sender = emailSender();
+  if (!fromName) return sender;
+  const address = /<([^>]+)>/.exec(sender)?.[1] ?? sender;
+  const name = fromName.replace(/["<>\r\n]/g, "").slice(0, 70);
+  return `"${name}" <${address}>`;
+}
 
 let transport: ReturnType<typeof nodemailer.createTransport> | undefined;
 
@@ -39,20 +59,38 @@ export async function sendEmail(email: Email): Promise<void> {
   if (provider === "resend") return sendWithResend(email);
   if (provider === "smtp") {
     transport ??= nodemailer.createTransport(process.env.SMTP_URL);
-    await transport.sendMail({ from: emailSender(), to: email.to, subject: email.subject, html: email.html, text: email.text, replyTo: email.replyTo });
+    await transport.sendMail({
+      from: senderFor(email.fromName),
+      to: email.to,
+      subject: email.subject,
+      html: email.html,
+      text: email.text,
+      replyTo: email.replyTo,
+      attachments: email.attachments?.map((a) => ({ filename: a.filename, content: a.content, contentType: a.contentType })),
+    });
     return;
   }
   throw new Error("El correo no está configurado (RESEND_API_KEY o SMTP_URL)");
 }
 
-async function sendWithResend({ to, subject, html, text, replyTo }: Email) {
+async function sendWithResend({ to, subject, html, text, replyTo, attachments, fromName }: Email) {
   const response = await fetch("https://api.resend.com/emails", {
     method: "POST",
     headers: {
       Authorization: `Bearer ${process.env.RESEND_API_KEY}`,
       "Content-Type": "application/json",
     },
-    body: JSON.stringify({ from: emailSender(), to: [to], subject, html, text, ...(replyTo ? { reply_to: replyTo } : {}) }),
+    body: JSON.stringify({
+      from: senderFor(fromName),
+      to: [to],
+      subject,
+      html,
+      text,
+      ...(replyTo ? { reply_to: replyTo } : {}),
+      ...(attachments?.length
+        ? { attachments: attachments.map((a) => ({ filename: a.filename, content: Buffer.from(a.content).toString("base64"), content_type: a.contentType })) }
+        : {}),
+    }),
     signal: AbortSignal.timeout(10_000),
     cache: "no-store",
   }).catch((error: unknown) => {
@@ -64,21 +102,15 @@ async function sendWithResend({ to, subject, html, text, replyTo }: Email) {
   }
 }
 
-/** Simple branded layout shared by every email. */
+/** Platform emails (password reset, test email) in the shared layout. */
 export function emailLayout({ title, body, cta, href, note }: { title: string; body: string; cta: string; href: string; note: string }) {
-  const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
-  return `<!doctype html>
-<html lang="es">
-  <body style="margin:0;padding:32px 16px;background:#f5f5f7;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif;color:#1d1d1f">
-    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:480px;margin:0 auto;background:#ffffff;border-radius:18px;padding:32px">
-      <tr><td>
-        <p style="margin:0 0 24px;font-size:17px;font-weight:600">Tempo</p>
-        <h1 style="margin:0 0 12px;font-size:22px;font-weight:600">${esc(title)}</h1>
-        <p style="margin:0 0 24px;font-size:15px;line-height:1.5;color:#424245">${esc(body)}</p>
-        <p style="margin:0 0 24px"><a href="${esc(href)}" style="display:inline-block;background:#0071e3;color:#ffffff;text-decoration:none;font-size:15px;font-weight:500;padding:12px 22px;border-radius:980px">${esc(cta)}</a></p>
-        <p style="margin:0;font-size:13px;line-height:1.5;color:#86868b">${esc(note)}</p>
-      </td></tr>
-    </table>
-  </body>
-</html>`;
+  return renderEmail({
+    brand: { name: "Tempo" },
+    preheader: body,
+    title,
+    intro: body,
+    primary: { label: cta, href },
+    note,
+    footer: "Recibes este correo por una acción en tu cuenta de Tempo.",
+  }).html;
 }

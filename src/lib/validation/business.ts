@@ -1,3 +1,4 @@
+import { BRAND_COLOR_VALUES } from "@/lib/constants";
 import { z } from "./zod";
 
 const optionalText = (max: number) => z.string().trim().max(max).optional().or(z.literal(""));
@@ -42,6 +43,19 @@ export const businessProfileSchema = z.object({
   country: optionalText(80),
   timezone: z.string().min(1),
   currency: z.string().trim().toUpperCase().regex(/^[A-Z]{3}$/, "Elige una moneda válida"),
+  brandColor: z.enum(BRAND_COLOR_VALUES).optional().or(z.literal("")),
+  whatsapp: z
+    .string()
+    .trim()
+    .max(40)
+    .refine((v) => v === "" || v.replace(/\D/g, "").length >= 8, "Escribe el número con código de país, p. ej. +52 55 1234 5678")
+    .optional(),
+  instagram: z
+    .string()
+    .trim()
+    .transform((v) => v.replace(/^@/, "").replace(/^https?:\/\/(www\.)?instagram\.com\//, "").replace(/\/.*$/, ""))
+    .refine((v) => v === "" || /^[A-Za-z0-9._]{1,30}$/.test(v), "Escribe tu usuario, p. ej. @tunegocio")
+    .optional(),
 });
 
 export const openingHoursSchema = z.object({
@@ -68,6 +82,8 @@ export const bookingSettingsSchema = z.object({
   autoConfirm: z.boolean(),
   allowAnyProfessional: z.boolean(),
   allowGuestBooking: z.boolean(),
+  reminderHours: z.number({ message: "Introduce un número" }).int().min(0, "Mínimo 0").max(168, "Máximo 168 horas (7 días)"),
+  emailNewBookings: z.boolean(),
   bookingPolicyText: optionalText(2000),
 });
 

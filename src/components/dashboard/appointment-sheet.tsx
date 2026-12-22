@@ -3,12 +3,12 @@
 import { useKeyedRequest } from "@/hooks/use-keyed-request";
 import { useState } from "react";
 import Link from "next/link";
-import { Clock, Lock, Mail, MessageSquareText, Phone, Scissors, Shuffle, UserRound } from "lucide-react";
+import { Clock, Lock, Mail, MessageCircle, MessageSquareText, Phone, Scissors, Shuffle, UserRound } from "lucide-react";
 import { Avatar } from "@/components/ui/avatar";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { Skeleton } from "@/components/ui/skeleton";
 import { StatusBadge } from "@/components/ui/status-badge";
-import { APPOINTMENT_STATUS, type AppointmentStatus } from "@/lib/constants";
+import { APPOINTMENT_STATUS } from "@/lib/constants";
 import { capitalize, formatDuration, formatInZone, formatMoney, timeAgo } from "@/lib/format";
 import type { StaffAppointment } from "@/lib/queries/business";
 import { getAppointmentHistory } from "@/actions/staff";
@@ -72,6 +72,18 @@ export function AppointmentSheet({
                   {a.customer?.phone && (
                     <Row icon={Phone} label="Teléfono">
                       <a className="text-primary hover:underline" href={`tel:${a.customer.phone}`}>{a.customer.phone}</a>
+                      {(a.status === "pending" || a.status === "confirmed") && (
+                        <a
+                          className="mt-1 flex items-center gap-1.5 text-subhead font-medium text-success hover:underline"
+                          target="_blank"
+                          rel="noreferrer"
+                          href={`https://wa.me/${a.customer.phone.replace(/\D/g, "")}?text=${encodeURIComponent(
+                            `Hola ${a.customer.full_name.split(" ")[0]}, te recordamos tu cita de ${a.service_name} el ${formatInZone(a.starts_at, timezone, "EEEE d 'de' MMMM 'a las' h:mm a")}. ¡Te esperamos!`,
+                          )}`}
+                        >
+                          <MessageCircle className="size-4" /> Recordar por WhatsApp
+                        </a>
+                      )}
                     </Row>
                   )}
                   {a.customer?.email && (

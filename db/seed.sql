@@ -551,3 +551,37 @@ where action in ('category.insert', 'settings.updated');
 
 -- About half of the demo bookings are flexible, so staff can move them.
 update public.appointments set is_flexible = true where random() < 0.5;
+
+-- Brand colours, WhatsApp and Instagram for the demo businesses.
+update public.businesses b set brand_color = v.color, whatsapp = coalesce(b.phone, v.wa), instagram = v.ig
+from (values
+  ('atelier-barber-co', '#3a3a3c', null, 'atelierbarber.mx'),
+  ('studio-lumen',      '#b4471f', null, 'estudiolumen'),
+  ('glow-brow-bar',     '#c2255c', null, 'glowbrowbar'),
+  ('forge-strength',    '#c92a2a', null, 'forge.entrena'),
+  ('maison-belle-salon','#7e3fbf', null, 'maisonbelle'),
+  ('lotus-nail-spa',    '#0b7a5a', null, 'lotusnailspa'),
+  ('brightline-dental', '#0b7285', null, null),
+  ('clearwater-therapy','#2b7a3d', null, null)
+) as v(slug, color, wa, ig)
+where b.slug = v.slug;
+
+-- Reviews for some completed demo appointments.
+insert into public.reviews (business_id, appointment_id, author_name, service_name, rating, comment, created_at)
+select a.business_id, a.id,
+       split_part(c.full_name, ' ', 1) || coalesce(' ' || nullif(left(split_part(c.full_name, ' ', 2), 1), '') || '.', ''),
+       a.service_name,
+       (array[5, 5, 5, 4, 5, 4, 5, 3, 5, 4])[1 + (row_number() over (order by a.starts_at) % 10)::int],
+       (array['Súper puntuales y muy amables. Repetiré seguro.', '', 'El mejor servicio que he probado en la zona.',
+              'Todo bien, aunque tuve que esperar unos minutos.', 'Reservar fue facilísimo y me llegó el recordatorio.', '',
+              'Muy profesionales, el lugar impecable.', 'Correcto, pero algo caro para lo que es.', '¡Me encantó el resultado!', ''])
+         [1 + (row_number() over (order by a.starts_at desc) % 10)::int],
+       a.ends_at + interval '3 hours'
+from public.appointments a
+join public.customers c on c.id = a.customer_id
+where a.status = 'completed' and a.starts_at > now() - interval '60 days' and random() < 0.12
+on conflict (appointment_id) do nothing;
+
+-- Demo data must not trigger emails or reminders.
+delete from public.email_events;
+update public.appointments set reminder_sent_at = now() where starts_at > now();

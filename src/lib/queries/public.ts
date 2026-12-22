@@ -25,16 +25,20 @@ export async function getCategories(): Promise<Category[]> {
 
 export type BusinessCard = Pick<
   Tables<"businesses">,
-  "id" | "slug" | "name" | "tagline" | "city" | "region" | "logo_url" | "cover_url" | "currency"
+  "id" | "slug" | "name" | "tagline" | "city" | "region" | "logo_url" | "cover_url" | "currency" | "brand_color"
 > & {
   category: Pick<Tables<"business_categories">, "name" | "slug" | "icon"> | null;
   service_count: number;
+  rating_average: number | null;
+  rating_total: number;
   min_price_cents: number | null;
 };
 
 /** Business card columns plus active-service stats; visibility comes from RLS. */
 const CARD_COLUMNS = `
-  b.id, b.slug, b.name, b.tagline, b.city, b.region, b.logo_url, b.cover_url, b.currency,
+  b.id, b.slug, b.name, b.tagline, b.city, b.region, b.logo_url, b.cover_url, b.currency, b.brand_color,
+  (select round(avg(r.rating)::numeric, 1) from public.reviews r where r.business_id = b.id and not r.is_hidden) as rating_average,
+  (select count(*) from public.reviews r where r.business_id = b.id and not r.is_hidden)::int as rating_total,
   (select json_build_object('name', c.name, 'slug', c.slug, 'icon', c.icon)
      from public.business_categories c where c.id = b.category_id) as category,
   (select count(*) from public.services s where s.business_id = b.id and s.is_active) as service_count,
@@ -79,6 +83,9 @@ export type PublicBusiness = Tables<"businesses"> & {
   hours: Pick<Tables<"business_hours">, "weekday" | "opens_at" | "closes_at">[];
   services: PublicService[];
   employees: PublicEmployee[];
+  photos: { id: string; url: string }[];
+  rating: { average: number | null; total: number };
+  reviews: { id: string; author_name: string; service_name: string; rating: number; comment: string; created_at: string }[];
 };
 
 export async function getBusinessBySlug(slug: string): Promise<PublicBusiness | null> {
@@ -107,7 +114,24 @@ export async function getBusinessBySlug(slug: string): Promise<PublicBusiness | 
       where e.business_id = ${business.id} and e.is_active
       order by e.sort_order`;
 
-    return { ...business, settings: settings ?? null, hours: [...hours], services: [...services], employees: [...employees] };
+    const photos = await tx<PublicBusiness["photos"]>`
+      select id, url from public.business_photos where business_id = ${business.id} order by sort_order, created_at`;
+    const [rating] = await tx<PublicBusiness["rating"][]>`select * from public.business_rating(${business.id})`;
+    const reviews = await tx<PublicBusiness["reviews"]>`
+      select id, author_name, service_name, rating, comment, created_at from public.reviews
+      where business_id = ${business.id} and not is_hidden
+      order by (comment <> '') desc, created_at desc limit 6`;
+
+    return {
+      ...business,
+      settings: settings ?? null,
+      hours: [...hours],
+      services: [...services],
+      employees: [...employees],
+      photos: [...photos],
+      rating: rating ?? { average: null, total: 0 },
+      reviews: [...reviews],
+    };
   });
 }
 

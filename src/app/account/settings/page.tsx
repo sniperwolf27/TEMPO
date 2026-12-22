@@ -4,6 +4,7 @@ import type { Metadata } from "next";
 import { LogOut } from "lucide-react";
 import { signOut } from "@/actions/auth";
 import { ChangePasswordForm } from "@/components/account/change-password-form";
+import { DeleteAccountCard } from "@/components/account/delete-account-card";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { Button } from "@/components/ui/button";
 import {
@@ -60,9 +61,8 @@ async function SettingsPageContent() {
           <div>
             <CardTitle>Notificaciones</CardTitle>
             <CardDescription>
-              Las confirmaciones, cambios y recordatorios de tus reservas aparecen
-              en el menú de la campana. El envío por correo requiere que la
-              plataforma configure un proveedor de correo.
+              Te enviamos por correo a {profile.email} la confirmación de cada reserva, los cambios que haga el negocio y un
+              recordatorio antes de la cita. También los verás en la campana de notificaciones.
             </CardDescription>
           </div>
         </CardHeader>
@@ -80,6 +80,7 @@ async function SettingsPageContent() {
           </form>
         </CardHeader>
       </Card>
+      {profile.role !== "admin" && <DeleteAccountCard />}
     </div>
   );
 }

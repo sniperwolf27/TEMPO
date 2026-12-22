@@ -5,11 +5,9 @@ import { HeaderAccount, HeaderAccountSkeleton } from "./header-account";
 import { MobileNav } from "./mobile-nav";
 
 const NAV = [
-  { href: "/businesses", label: "Explorar" },
-  { href: "/businesses?category=barbershop", label: "Barberías" },
-  { href: "/businesses?category=nails-spa", label: "Spas" },
-  { href: "/businesses?category=medical", label: "Salud" },
-  { href: "/for-business", label: "Para negocios" },
+  { href: "/#funciones", label: "Funciones" },
+  { href: "/#como-funciona", label: "Cómo funciona" },
+  { href: "/businesses", label: "Buscar negocios" },
 ];
 
 export function SiteHeader() {

@@ -1,7 +1,7 @@
 import Link from "next/link";
-import { MapPin } from "lucide-react";
+import { MapPin, Star } from "lucide-react";
 import type { BusinessCard as BusinessCardData } from "@/lib/queries/public";
-import { formatPrice } from "@/lib/format";
+import { formatNumber, formatPrice } from "@/lib/format";
 import { BusinessCover, BusinessLogo } from "./business-cover";
 
 export function BusinessCard({ business }: { business: BusinessCardData }) {
@@ -14,15 +14,20 @@ export function BusinessCard({ business }: { business: BusinessCardData }) {
         <BusinessCover
           name={business.name}
           src={business.cover_url}
-          icon={business.category?.icon}
+          color={business.brand_color}
           className="transition-transform duration-500 group-hover:scale-[1.03]"
         />
       </div>
       <div className="flex gap-3 p-4">
-        <BusinessLogo name={business.name} src={business.logo_url} size="sm" className="relative -mt-9 size-12 shadow-card" />
+        <BusinessLogo name={business.name} src={business.logo_url} color={business.brand_color} size="sm" className="relative -mt-9 size-12 shadow-card ring-2 ring-surface" />
         <div className="min-w-0 flex-1">
           <div className="flex items-start justify-between gap-2">
             <h3 className="truncate text-headline">{business.name}</h3>
+            {business.rating_total > 0 && (
+              <span className="inline-flex shrink-0 items-center gap-0.5 text-footnote font-medium" aria-label={`${business.rating_average} de 5, ${business.rating_total} opiniones`}>
+                <Star className="size-3.5 fill-warning-solid text-warning-solid" /> {formatNumber(business.rating_average ?? 0)}
+              </span>
+            )}
           </div>
           <p className="mt-0.5 line-clamp-1 text-subhead text-secondary-foreground">{business.tagline || business.category?.name}</p>
           <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-footnote text-muted-foreground">

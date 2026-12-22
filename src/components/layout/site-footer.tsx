@@ -28,7 +28,7 @@ export function SiteFooter() {
         <FooterCol
           title="Para negocios"
           links={[
-            ["/for-business", "Por qué Tempo"],
+            ["/#funciones", "Por qué Tempo"],
             ["/register?type=business", "Registra tu negocio"],
             ["/dashboard", "Panel del negocio"],
           ]}
@@ -43,8 +43,10 @@ export function SiteFooter() {
         />
       </div>
       <div className="border-t border-border-subtle">
-        <div className="mx-auto max-w-7xl px-4 py-5 text-footnote text-muted-foreground sm:px-6 lg:px-8">
-          Tempo es una plataforma de reservas de demostración.
+        <div className="mx-auto flex max-w-7xl flex-wrap items-center gap-x-5 gap-y-2 px-4 py-5 text-footnote text-muted-foreground sm:px-6 lg:px-8">
+          <span>© Tempo</span>
+          <Link href="/terminos" className="hover:text-foreground">Términos de uso</Link>
+          <Link href="/privacidad" className="hover:text-foreground">Privacidad</Link>
         </div>
       </div>
     </footer>

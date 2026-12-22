@@ -6,6 +6,7 @@ import { io } from "next/cache";
 import { ArrowLeft } from "lucide-react";
 import { BookingWizard } from "@/components/booking/booking-wizard";
 import { BusinessLogo } from "@/components/business/business-cover";
+import { brandStyle } from "@/lib/constants";
 import { Skeleton } from "@/components/ui/skeleton";
 import { getCurrentProfile } from "@/lib/auth";
 import { getBusinessBySlug } from "@/lib/queries/public";
@@ -39,10 +40,10 @@ async function Booking({ params, searchParams }: Pick<Props, "params" | "searchP
   const address = [b.address_line, b.city, b.region].filter(Boolean).join(", ");
 
   return (
-    <>
+    <div data-brand={b.brand_color ? "" : undefined} style={brandStyle(b.brand_color)}>
       <Link href={`/b/${b.slug}`} className="mb-6 inline-flex items-center gap-3 rounded-xl focus-ring">
         <ArrowLeft className="size-4 text-secondary-foreground" />
-        <BusinessLogo name={b.name} src={b.logo_url} size="sm" />
+        <BusinessLogo name={b.name} src={b.logo_url} color={b.brand_color} size="sm" />
         <span>
           <span className="block text-footnote text-muted-foreground">Reservando en</span>
           <span className="block text-headline">{b.name}</span>
@@ -82,7 +83,7 @@ async function Booking({ params, searchParams }: Pick<Props, "params" | "searchP
         initial={{ serviceId: str(sp.service), employeeId: str(sp.employee), date: str(sp.date), slot: str(sp.slot) }}
         user={profile ? { name: profile.full_name || profile.email, email: profile.email } : null}
       />
-    </>
+    </div>
   );
 }
 

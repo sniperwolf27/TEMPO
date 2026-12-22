@@ -2,25 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import {
-  Activity,
-  BarChart3,
-  Building2,
-  CalendarDays,
-  CalendarRange,
-  ClipboardList,
-  History,
-  LayoutGrid,
-  ListChecks,
-  Scissors,
-  Settings,
-  Shapes,
-  Store,
-  User,
-  Users,
-  UsersRound,
-  type LucideIcon,
-} from "lucide-react";
+import { Activity, BarChart3, Building2, CalendarDays, CalendarRange, ClipboardList, History, LayoutGrid, ListChecks, Scissors, Settings, Shapes, Star, Store, type LucideIcon, User, Users, UsersRound } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 export type Area = "account" | "business" | "admin";
@@ -40,6 +22,7 @@ const NAV: Record<Area, { href: string; label: string; icon: LucideIcon; exact?:
     { href: "/dashboard/services", label: "Servicios", icon: Scissors },
     { href: "/dashboard/employees", label: "Equipo", icon: UsersRound },
     { href: "/dashboard/customers", label: "Clientes", icon: Users },
+    { href: "/dashboard/reviews", label: "Opiniones", icon: Star },
     { href: "/dashboard/analytics", label: "Estadísticas", icon: BarChart3 },
     { href: "/dashboard/profile", label: "Perfil del negocio", icon: Store },
     { href: "/dashboard/settings", label: "Ajustes", icon: Settings },
@@ -49,6 +32,7 @@ const NAV: Record<Area, { href: string; label: string; icon: LucideIcon; exact?:
     { href: "/admin/businesses", label: "Negocios", icon: Building2 },
     { href: "/admin/users", label: "Usuarios", icon: Users },
     { href: "/admin/categories", label: "Categorías", icon: Shapes },
+    { href: "/admin/reviews", label: "Opiniones", icon: Star },
     { href: "/admin/analytics", label: "Estadísticas", icon: BarChart3 },
     { href: "/admin/activity", label: "Actividad", icon: Activity },
     { href: "/admin/settings", label: "Configuración", icon: ListChecks },

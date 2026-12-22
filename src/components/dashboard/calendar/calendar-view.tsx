@@ -12,7 +12,7 @@ import { Button } from "@/components/ui/button";
 import { NativeSelect } from "@/components/ui/input";
 import { Segmented } from "@/components/ui/segmented";
 import { APPOINTMENT_STATUS } from "@/lib/constants";
-import { capitalize, format, formatInZone, localDateTime, startOfLocalDay } from "@/lib/format";
+import { capitalize, format, formatInZone, localDateTime, startOfLocalDay, uses24h } from "@/lib/format";
 import type { ScheduleException, StaffAppointment, StaffEmployee, StaffService } from "@/lib/queries/business";
 import { cn } from "@/lib/utils";
 import { AppointmentSheet } from "../appointment-sheet";
@@ -373,7 +373,7 @@ export function CalendarView({
               <div className="sticky left-0 z-10 bg-surface" style={{ height: totalHeight }}>
                 {hourMarks.slice(0, -1).map((m) => (
                   <div key={m} className="absolute right-2 -translate-y-1/2 text-caption text-muted-foreground tabular" style={{ top: (m - gridStart) * PX }}>
-                    {m === gridStart ? "" : format(new Date(2000, 0, 1, m / 60), "h a")}
+                    {m === gridStart ? "" : format(new Date(2000, 0, 1, m / 60), uses24h(tz) ? "HH:mm" : "h a")}
                   </div>
                 ))}
               </div>

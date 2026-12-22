@@ -257,3 +257,21 @@
     transition-duration: 0.01ms !important;
   }
 }
+
+/* A business's brand colour, set with brandStyle() on a wrapper that has data-brand. */
+[data-brand] {
+  --primary: var(--brand);
+  --primary-hover: color-mix(in srgb, var(--brand) 88%, white);
+  --primary-pressed: color-mix(in srgb, var(--brand) 88%, black);
+  --primary-foreground: #ffffff;
+  --primary-tint: color-mix(in srgb, var(--brand) 11%, transparent);
+  --ring: color-mix(in srgb, var(--brand) 40%, transparent);
+}
+.dark [data-brand] {
+  --primary: var(--brand-dark);
+  --primary-hover: color-mix(in srgb, var(--brand-dark) 85%, white);
+  --primary-pressed: color-mix(in srgb, var(--brand-dark) 85%, black);
+  --primary-foreground: #000000;
+  --primary-tint: color-mix(in srgb, var(--brand-dark) 18%, transparent);
+  --ring: color-mix(in srgb, var(--brand-dark) 50%, transparent);
+}

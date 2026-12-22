@@ -4,6 +4,8 @@ import { BookingPoliciesForm, ClosuresCard, OpeningHoursForm } from "@/component
 import { PageSkeleton } from "@/components/layout/page-skeleton";
 import { PageHeader } from "@/components/ui/page-header";
 import { db, requireBusiness } from "@/lib/auth";
+import { asSystem } from "@/lib/db";
+import { CalendarSyncCard } from "@/components/dashboard/calendar-sync";
 import { todayInZone } from "@/lib/format";
 import { getScheduleExceptions } from "@/lib/queries/business";
 import type { Tables } from "@/lib/database.types";
@@ -22,7 +24,7 @@ export default function BusinessSettingsPage() {
 }
 
 async function Settings() {
-  const { business, isManager } = await requireBusiness();
+  const { business, isManager, profile } = await requireBusiness();
   const [{ hours, settings }, exceptions] = await Promise.all([
     db(async (tx) => ({
       hours: await tx<{ weekday: number; opens_at: string; closes_at: string }[]>`
@@ -31,6 +33,8 @@ async function Settings() {
     })),
     getScheduleExceptions(business.id, new Date()),
   ]);
+  const [{ has_feed: hasFeed }] = await asSystem((tx) => tx<{ has_feed: boolean }[]>`
+    select exists (select 1 from public.calendar_feeds where business_id = ${business.id} and user_id = ${profile.id}) as has_feed`);
   return (
     <div className="grid gap-6">
       {!isManager && (
@@ -45,6 +49,7 @@ async function Settings() {
         canManage={isManager}
       />
       {settings && <BookingPoliciesForm businessId={business.id} settings={settings} canManage={isManager} />}
+      <CalendarSyncCard businessId={business.id} hasFeed={hasFeed} />
     </div>
   );
 }

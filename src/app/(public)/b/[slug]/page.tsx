@@ -3,7 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { io } from "next/cache";
-import { CalendarPlus, Globe, Mail, MapPin, Phone } from "lucide-react";
+import { AtSign, CalendarPlus, Globe, Mail, MapPin, MessageCircle, Navigation, Phone, Star } from "lucide-react";
 import { BusinessCover, BusinessLogo } from "@/components/business/business-cover";
 import { HoursList } from "@/components/business/hours-list";
 import { ServiceList } from "@/components/business/service-list";
@@ -14,7 +14,9 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { getBusinessBySlug } from "@/lib/queries/public";
-import { tzAbbreviation } from "@/lib/format";
+import { formatNumber, formatTimeOfDay, inZone, timeAgo, tzAbbreviation } from "@/lib/format";
+import { brandStyle } from "@/lib/constants";
+import { cn } from "@/lib/utils";
 
 export async function generateMetadata({ params }: PageProps<"/b/[slug]">): Promise<Metadata> {
   const { slug } = await params;
@@ -39,16 +41,19 @@ async function BusinessView({ params }: { params: PageProps<"/b/[slug]">["params
 
   const address = [b.address_line, b.city, [b.region, b.postal_code].filter(Boolean).join(" "), b.country].filter(Boolean).join(", ");
   const policy = b.settings;
+  const today = b.hours.find((h) => h.weekday === inZone(new Date(), b.timezone).getDay());
+  const mapsUrl = address ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(address)}` : null;
+  const whatsappUrl = b.whatsapp ? `https://wa.me/${b.whatsapp.replace(/\D/g, "")}` : null;
 
   return (
-    <div className="mx-auto max-w-6xl px-4 pt-4 pb-28 sm:px-6 sm:pt-8 lg:px-8">
-      <div className="relative h-44 overflow-hidden rounded-3xl sm:h-64">
-        <BusinessCover name={b.name} src={b.cover_url} icon={b.category?.icon} />
+    <div data-brand={b.brand_color ? "" : undefined} style={brandStyle(b.brand_color)} className="mx-auto max-w-6xl px-4 pt-4 pb-28 sm:px-6 sm:pt-8 lg:px-8">
+      <div className={b.cover_url ? "relative h-44 overflow-hidden rounded-3xl sm:h-64" : "relative h-32 overflow-hidden rounded-3xl sm:h-44"}>
+        <BusinessCover name={b.name} src={b.cover_url} color={b.brand_color} />
       </div>
       <div className="relative -mt-10 flex flex-col gap-4 px-2 sm:-mt-12 sm:flex-row sm:items-end sm:justify-between sm:px-6">
         <div className="flex items-end gap-4">
-          <BusinessLogo name={b.name} src={b.logo_url} size="lg" className="shadow-popover ring-4 ring-background" />
-          <div className="pb-1">
+          <BusinessLogo name={b.name} src={b.logo_url} color={b.brand_color} size="lg" className="shadow-popover ring-4 ring-background" />
+          <div className="min-w-0 pb-1">
             <h1 className="text-title-1">{b.name}</h1>
           </div>
         </div>
@@ -66,8 +71,63 @@ async function BusinessView({ params }: { params: PageProps<"/b/[slug]">["params
             </Badge>
           </Link>
         )}
-        {b.tagline && <p className="text-[1.0625rem] text-secondary-foreground">{b.tagline}</p>}
+        {b.rating.total > 0 && (
+          <a href="#opiniones" className="inline-flex items-center gap-1 text-subhead hover:underline">
+            <Star className="size-4 fill-warning-solid text-warning-solid" />
+            <span className="font-semibold">{formatNumber(b.rating.average ?? 0)}</span>
+            <span className="text-secondary-foreground">· {b.rating.total} {b.rating.total === 1 ? "opinión" : "opiniones"}</span>
+          </a>
+        )}
+        {b.tagline && <p className="w-full text-[1.0625rem] text-secondary-foreground">{b.tagline}</p>}
       </div>
+      <p className="mt-2 px-2 text-subhead sm:px-6">
+        {today ? (
+          <>
+            <span className="font-medium text-success">Abierto hoy</span>{" "}
+            <span className="text-secondary-foreground tabular">
+              · {formatTimeOfDay(today.opens_at, b.timezone)} – {formatTimeOfDay(today.closes_at, b.timezone)}
+            </span>
+          </>
+        ) : (
+          <span className="text-secondary-foreground">Cerrado hoy</span>
+        )}
+      </p>
+
+      {(whatsappUrl || b.instagram || mapsUrl || b.phone) && (
+        <div className="-mx-4 mt-4 flex gap-2 overflow-x-auto px-6 pb-1 sm:mx-0 sm:px-6">
+          {whatsappUrl && (
+            <QuickAction href={whatsappUrl} icon={<MessageCircle />} label="WhatsApp" external />
+          )}
+          {b.instagram && (
+            <QuickAction href={`https://instagram.com/${b.instagram}`} icon={<AtSign />} label="Instagram" external />
+          )}
+          {mapsUrl && <QuickAction href={mapsUrl} icon={<Navigation />} label="Cómo llegar" external />}
+          {b.phone && <QuickAction href={`tel:${b.phone.replace(/\s/g, "")}`} icon={<Phone />} label="Llamar" />}
+        </div>
+      )}
+
+      {b.photos.length > 0 && (
+        <section aria-label="Fotos" className="mt-6">
+          <div className="-mx-4 flex snap-x snap-mandatory gap-2 overflow-x-auto px-4 sm:mx-0 sm:grid sm:grid-cols-4 sm:overflow-visible sm:px-0">
+            {b.photos.map((p, i) => (
+              <a
+                key={p.id}
+                href={p.url}
+                target="_blank"
+                rel="noreferrer"
+                className={cn(
+                  "relative block aspect-[4/3] w-[72%] shrink-0 snap-start overflow-hidden rounded-2xl bg-fill sm:w-auto",
+                  i === 0 && "sm:col-span-2 sm:row-span-2 sm:aspect-auto",
+                  i > 4 && "sm:hidden",
+                )}
+              >
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={p.url} alt={`Foto ${i + 1} de ${b.name}`} loading={i > 1 ? "lazy" : undefined} className="size-full object-cover" />
+              </a>
+            ))}
+          </div>
+        </section>
+      )}
 
       <div className="mt-10 grid grid-cols-1 gap-10 lg:grid-cols-[1fr_340px]">
         <div className="grid min-w-0 gap-12">
@@ -104,6 +164,35 @@ async function BusinessView({ params }: { params: PageProps<"/b/[slug]">["params
             </section>
           )}
 
+          {b.reviews.length > 0 && (
+            <section aria-labelledby="opiniones-title" id="opiniones" className="scroll-mt-24">
+              <div className="mb-4 flex items-baseline gap-2">
+                <h2 id="opiniones-title" className="text-title-2">Opiniones</h2>
+                <span className="text-subhead text-secondary-foreground">
+                  ★ {formatNumber(b.rating.average ?? 0)} · {b.rating.total}
+                </span>
+              </div>
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                {b.reviews.map((r) => (
+                  <figure key={r.id} className="rounded-2xl border border-border-subtle bg-surface p-4 shadow-card">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="flex gap-0.5" aria-label={`${r.rating} de 5`}>
+                        {[1, 2, 3, 4, 5].map((n) => (
+                          <Star key={n} className={cn("size-3.5", n <= r.rating ? "fill-warning-solid text-warning-solid" : "text-border")} />
+                        ))}
+                      </span>
+                      <span className="text-footnote text-muted-foreground">{timeAgo(r.created_at)}</span>
+                    </div>
+                    {r.comment && <blockquote className="mt-2 text-callout">“{r.comment}”</blockquote>}
+                    <figcaption className="mt-2 text-footnote text-secondary-foreground">
+                      {r.author_name} · {r.service_name}
+                    </figcaption>
+                  </figure>
+                ))}
+              </div>
+            </section>
+          )}
+
           {b.description && (
             <section aria-labelledby="about">
               <h2 id="about" className="mb-3 text-title-2">Acerca de</h2>
@@ -119,7 +208,7 @@ async function BusinessView({ params }: { params: PageProps<"/b/[slug]">["params
               <span className="text-footnote text-muted-foreground">{tzAbbreviation(b.timezone)}</span>
             </CardHeader>
             <CardContent>
-              <HoursList hours={b.hours} />
+              <HoursList hours={b.hours} timezone={b.timezone} />
             </CardContent>
           </Card>
           <Card>
@@ -179,6 +268,19 @@ async function BusinessView({ params }: { params: PageProps<"/b/[slug]">["params
         </Button>
       </div>
     </div>
+  );
+}
+
+function QuickAction({ href, icon, label, external }: { href: string; icon: React.ReactNode; label: string; external?: boolean }) {
+  return (
+    <a
+      href={href}
+      {...(external ? { target: "_blank", rel: "noreferrer" } : {})}
+      className="inline-flex h-10 shrink-0 items-center gap-2 rounded-full bg-surface px-4 text-subhead font-medium shadow-card ring-1 ring-border-subtle transition-colors hover:bg-fill/60 [&_svg]:size-4 [&_svg]:text-primary"
+    >
+      {icon}
+      {label}
+    </a>
   );
 }
 

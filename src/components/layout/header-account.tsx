@@ -11,11 +11,11 @@ export async function HeaderAccount({ compact = false }: { compact?: boolean }) 
     return (
       <div className="flex items-center gap-1.5">
         <Button asChild variant="ghost" size="sm">
-          <Link href="/login">Iniciar sesión</Link>
+          <Link href="/login">Entrar</Link>
         </Button>
         {!compact && (
-          <Button asChild size="sm">
-            <Link href="/register">Empezar</Link>
+          <Button asChild size="sm" className="hidden sm:inline-flex">
+            <Link href="/register?type=business">Registra tu negocio</Link>
           </Button>
         )}
       </div>

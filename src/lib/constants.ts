@@ -122,3 +122,32 @@ export const EMPLOYEE_COLORS = [
   "#FF3B30",
   "#A2845E",
 ] as const;
+
+/**
+ * Brand colours a business can pick for its booking page and emails. Each
+ * keeps white text readable (≥ 4.5:1) in light mode; `dark` is a lighter shade
+ * for dark mode, where buttons use black text.
+ */
+export const BRAND_COLORS = [
+  { name: "Azul", value: "#0066cc", dark: "#599cde" },
+  { name: "Índigo", value: "#4f46e5", dark: "#8d87ee" },
+  { name: "Violeta", value: "#7e3fbf", dark: "#ab82d5" },
+  { name: "Rosa", value: "#c2255c", dark: "#d77195" },
+  { name: "Rojo", value: "#c92a2a", dark: "#dc7575" },
+  { name: "Terracota", value: "#b4471f", dark: "#ce876d" },
+  { name: "Dorado", value: "#8a6100", dark: "#b39859" },
+  { name: "Verde", value: "#2b7a3d", dark: "#75a981" },
+  { name: "Esmeralda", value: "#0b7a5a", dark: "#60a994" },
+  { name: "Turquesa", value: "#0b7285", dark: "#60a3b0" },
+  { name: "Grafito", value: "#3a3a3c", dark: "#939394" },
+  { name: "Café", value: "#7a4e2d", dark: "#a98c76" },
+] as const;
+
+export const BRAND_COLOR_VALUES = BRAND_COLORS.map((c) => c.value) as unknown as [string, ...string[]];
+
+/** CSS variables that re-theme a subtree with a business's brand colour (see `[data-brand]` in globals.css). */
+export function brandStyle(color: string | null | undefined): React.CSSProperties | undefined {
+  const brand = BRAND_COLORS.find((c) => c.value === color);
+  if (!brand) return undefined;
+  return { "--brand": brand.value, "--brand-dark": brand.dark } as React.CSSProperties;
+}

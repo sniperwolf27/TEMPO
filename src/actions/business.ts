@@ -6,6 +6,7 @@ import { refresh, updateTag } from "next/cache";
 import { z } from "@/lib/validation/zod";
 import { ACTIVE_BUSINESS_COOKIE, assertManager, db, getCurrentProfile, getMemberships } from "@/lib/auth";
 import { attempt, fail, type ActionResult } from "@/lib/errors";
+import { env } from "@/lib/env";
 import { isOwnMedia } from "@/lib/media";
 import {
   bookingSettingsSchema,
@@ -103,7 +104,8 @@ export async function updateBusinessProfile(
           website = ${d.website || null}, address_line = ${d.addressLine || ""}, city = ${d.city || ""},
           region = ${d.region || ""}, postal_code = ${d.postalCode || ""}, country = ${d.country || ""},
           timezone = ${d.timezone}, currency = ${d.currency.toUpperCase()},
-          logo_url = ${input.logoUrl || null}, cover_url = ${input.coverUrl || null}
+          logo_url = ${input.logoUrl || null}, cover_url = ${input.coverUrl || null},
+          brand_color = ${d.brandColor || null}, whatsapp = ${d.whatsapp || null}, instagram = ${d.instagram || null}
         where id = ${businessId}
         returning id`;
       return rows.length ? ("ok" as const) : ("missing" as const);
@@ -142,6 +144,7 @@ export async function saveBookingSettings(businessId: string, input: BookingSett
         max_advance_days = ${d.maxAdvanceDays}, cancellation_window_hours = ${d.cancellationWindowHours},
         reschedule_window_hours = ${d.rescheduleWindowHours}, auto_confirm = ${d.autoConfirm},
         allow_any_professional = ${d.allowAnyProfessional}, allow_guest_booking = ${d.allowGuestBooking},
+        reminder_hours = ${d.reminderHours}, email_new_bookings = ${d.emailNewBookings},
         booking_policy_text = ${d.bookingPolicyText || ""}
       where business_id = ${businessId}
       returning business_id`),
@@ -354,4 +357,83 @@ export async function saveCustomer(businessId: string, customerId: string | null
   if (!result.value.length) return fail(NOT_FOUND);
   refresh();
   return { ok: true, data: { id: result.value[0].id }, message: customerId ? "Cliente actualizado." : "Cliente añadido." };
+}
+
+/** Adds an uploaded image (already in this business's media folder) to the public gallery. */
+export async function addBusinessPhoto(businessId: string, url: string): Promise<ActionResult> {
+  if (!(await requireManagerOf(businessId))) return fail(NOT_ALLOWED);
+  const result = await attempt(() =>
+    db(async (tx) => {
+      if (!url || !(await isOwnMedia(tx, url, "business-media", businessId))) return "bad-image" as const;
+      await tx`insert into public.business_photos (business_id, url, sort_order)
+               values (${businessId}, ${url}, (select coalesce(max(sort_order), 0) + 1 from public.business_photos where business_id = ${businessId}))`;
+      return "ok" as const;
+    }),
+  );
+  if (!result.ok) return result.result;
+  if (result.value === "bad-image") return fail(BAD_IMAGE);
+  invalidateCatalog(businessId);
+  refresh();
+  return { ok: true, message: "Foto añadida." };
+}
+
+export async function removeBusinessPhoto(businessId: string, photoId: string): Promise<ActionResult> {
+  if (!(await requireManagerOf(businessId))) return fail(NOT_ALLOWED);
+  const result = await attempt(() =>
+    db((tx) => tx`delete from public.business_photos where id = ${photoId} and business_id = ${businessId} returning id`),
+  );
+  if (!result.ok) return result.result;
+  invalidateCatalog(businessId);
+  refresh();
+  return { ok: true, message: "Foto quitada." };
+}
+
+/** Creates (or replaces) the signed-in member's private calendar feed URL. */
+export async function resetCalendarFeed(businessId: string): Promise<ActionResult<{ url: string }>> {
+  const result = await attempt(() => db((tx) => tx<{ token: string }[]>`select public.reset_calendar_feed(${businessId}) as token`));
+  if (!result.ok) return result.result;
+  return { ok: true, data: { url: `${env.siteUrl}/api/calendar/${result.value[0].token}.ics` } };
+}
+
+const importRowSchema = z.object({
+  fullName: z.string().trim().min(1).max(120),
+  email: z.string().trim().toLowerCase().max(254).optional().default(""),
+  phone: z.string().trim().max(40).optional().default(""),
+  notes: z.string().trim().max(4000).optional().default(""),
+});
+
+/** Imports customers from a spreadsheet; rows whose email or phone already exists are skipped. */
+export async function importCustomers(
+  businessId: string,
+  rows: z.input<typeof importRowSchema>[],
+): Promise<ActionResult<{ created: number; skipped: number }>> {
+  if (!(await requireManagerOf(businessId))) return fail(NOT_ALLOWED);
+  if (!Array.isArray(rows) || rows.length === 0) return fail("El archivo no tiene clientes.");
+  if (rows.length > 2000) return fail("Importa como máximo 2000 clientes a la vez.");
+  const valid = rows
+    .map((r) => importRowSchema.safeParse(r))
+    .filter((r) => r.success)
+    .map((r) => r.data)
+    .map((r) => ({ ...r, email: /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(r.email) ? r.email : "" }));
+  const result = await attempt(() =>
+    db(async (tx) => {
+      const inserted = await tx<{ id: string }[]>`
+        insert into public.customers (business_id, full_name, email, phone, notes)
+        select ${businessId}::uuid, r.full_name, nullif(r.email, ''), nullif(r.phone, ''), r.notes
+        from jsonb_to_recordset(${tx.json(valid.map((r) => ({ full_name: r.fullName, email: r.email, phone: r.phone, notes: r.notes })))})
+             as r(full_name text, email text, phone text, notes text)
+        where not exists (
+          select 1 from public.customers c
+          where c.business_id = ${businessId}
+            and ((nullif(r.email, '') is not null and lower(c.email) = r.email)
+                 or (length(regexp_replace(r.phone, '\\D', '', 'g')) >= 7
+                     and regexp_replace(coalesce(c.phone, ''), '\\D', '', 'g') = regexp_replace(r.phone, '\\D', '', 'g'))))
+        returning id`;
+      return inserted.length;
+    }),
+  );
+  if (!result.ok) return result.result;
+  refresh();
+  const created = result.value;
+  return { ok: true, data: { created, skipped: rows.length - created }, message: `${created} clientes importados.` };
 }

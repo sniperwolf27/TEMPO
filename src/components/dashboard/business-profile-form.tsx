@@ -4,7 +4,7 @@ import { useState, useTransition } from "react";
 import Link from "next/link";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { ExternalLink } from "lucide-react";
+import { Check, ExternalLink } from "lucide-react";
 import { toast } from "sonner";
 import { updateBusinessProfile } from "@/actions/business";
 import { FormAlert } from "@/components/auth/auth-card";
@@ -13,8 +13,9 @@ import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle }
 import { ImageUpload } from "@/components/ui/image-upload";
 import { Input, NativeSelect, Textarea } from "@/components/ui/input";
 import { Field } from "@/components/ui/label";
-import { TIMEZONES } from "@/lib/constants";
+import { BRAND_COLORS, TIMEZONES } from "@/lib/constants";
 import { CurrencyOptions } from "@/components/ui/currency-options";
+import { cn } from "@/lib/utils";
 import { applyFieldErrors } from "@/lib/forms";
 import type { Tables } from "@/lib/database.types";
 import { businessProfileSchema, type BusinessProfileInput } from "@/lib/validation/business";
@@ -50,9 +51,13 @@ export function BusinessProfileForm({
       country: business.country,
       timezone: business.timezone,
       currency: business.currency,
+      brandColor: (business.brand_color ?? "") as BusinessProfileInput["brandColor"],
+      whatsapp: business.whatsapp ?? "",
+      instagram: business.instagram ?? "",
     },
   });
-  const { register, handleSubmit, formState, watch } = form;
+  const { register, handleSubmit, formState, watch, setValue } = form;
+  const brandColor = watch("brandColor");
   const slug = watch("slug");
   const timezone = watch("timezone");
   const timezones = (TIMEZONES as readonly string[]).includes(business.timezone) ? TIMEZONES : [business.timezone, ...TIMEZONES];
@@ -79,8 +84,8 @@ export function BusinessProfileForm({
         <Card>
           <CardHeader>
             <div>
-              <CardTitle>Imagen</CardTitle>
-              <CardDescription>Se muestran en tu página de reservas y en los resultados de búsqueda. JPG, PNG o WebP de hasta 5 MB.</CardDescription>
+              <CardTitle>Imagen y color</CardTitle>
+              <CardDescription>Se muestran en tu página de reservas, en los correos a tus clientes y en los resultados de búsqueda. JPG, PNG o WebP de hasta 5 MB.</CardDescription>
             </div>
           </CardHeader>
           <CardContent className="grid grid-cols-1 gap-5 sm:grid-cols-[auto_1fr]">
@@ -91,6 +96,33 @@ export function BusinessProfileForm({
             <div className="min-w-0">
               <div className="mb-2 text-subhead font-medium">Foto de portada</div>
               <ImageUpload bucket="business-media" folder={business.id} value={cover} onChange={setCover} aspect="wide" label="Portada" className="w-full" />
+            </div>
+            <div className="sm:col-span-2">
+              <div className="mb-1 text-subhead font-medium">Color de tu marca</div>
+              <p className="mb-3 text-footnote text-muted-foreground">Botones y detalles de tu página de reservas y de los correos.</p>
+              <div role="radiogroup" aria-label="Color de tu marca" className="flex flex-wrap gap-2.5">
+                {BRAND_COLORS.map((c) => {
+                  const selected = (brandColor || BRAND_COLORS[0].value) === c.value;
+                  return (
+                    <button
+                      key={c.value}
+                      type="button"
+                      role="radio"
+                      aria-checked={selected}
+                      aria-label={c.name}
+                      title={c.name}
+                      onClick={() => setValue("brandColor", c.value as BusinessProfileInput["brandColor"], { shouldDirty: true })}
+                      className={cn(
+                        "grid size-10 cursor-pointer place-items-center rounded-full ring-offset-2 ring-offset-surface transition-transform active:scale-90",
+                        selected && "ring-2 ring-foreground",
+                      )}
+                      style={{ background: c.value }}
+                    >
+                      {selected && <Check className="size-4 text-white" />}
+                    </button>
+                  );
+                })}
+              </div>
             </div>
           </CardContent>
         </Card>
@@ -138,7 +170,13 @@ export function BusinessProfileForm({
           </CardHeader>
           <CardContent className="grid grid-cols-1 gap-5 sm:grid-cols-2">
             <Field label="Teléfono" htmlFor="bp-phone" optional><Input id="bp-phone" type="tel" {...register("phone")} /></Field>
-            <Field label="Correo" htmlFor="bp-email" optional error={formState.errors.email?.message}><Input id="bp-email" type="email" {...register("email")} /></Field>
+            <Field label="Correo" htmlFor="bp-email" optional error={formState.errors.email?.message} description="Las respuestas de tus clientes a los correos de sus citas llegan aquí."><Input id="bp-email" type="email" {...register("email")} /></Field>
+            <Field label="WhatsApp" htmlFor="bp-whatsapp" optional error={formState.errors.whatsapp?.message} description="Con código de país. Aparece como botón en tu página y en los correos.">
+              <Input id="bp-whatsapp" type="tel" inputMode="tel" placeholder="+52 55 1234 5678" {...register("whatsapp")} />
+            </Field>
+            <Field label="Instagram" htmlFor="bp-instagram" optional error={formState.errors.instagram?.message}>
+              <Input id="bp-instagram" placeholder="@tunegocio" {...register("instagram")} />
+            </Field>
             <Field label="Sitio web" htmlFor="bp-website" optional error={formState.errors.website?.message} className="sm:col-span-2"><Input id="bp-website" type="url" placeholder="https://" {...register("website")} /></Field>
             <Field label="Dirección" htmlFor="bp-address" optional className="sm:col-span-2"><Input id="bp-address" {...register("addressLine")} /></Field>
             <Field label="Ciudad" htmlFor="bp-city" optional><Input id="bp-city" {...register("city")} /></Field>

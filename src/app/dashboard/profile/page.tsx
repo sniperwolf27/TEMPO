@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { BusinessProfileForm } from "@/components/dashboard/business-profile-form";
+import { PhotoGalleryManager } from "@/components/dashboard/photo-gallery-manager";
 import { PageSkeleton } from "@/components/layout/page-skeleton";
 import { PageHeader } from "@/components/ui/page-header";
 import { db, requireBusiness } from "@/lib/auth";
@@ -22,5 +23,12 @@ async function Profile() {
   const { business, isManager } = await requireBusiness();
   const categories = await db((tx) => tx<{ id: string; name: string }[]>`
     select id, name from public.business_categories where is_active order by sort_order, name`);
-  return <BusinessProfileForm key={business.updated_at} business={business} categories={[...categories]} canManage={isManager} />;
+  const photos = await db((tx) => tx<{ id: string; url: string }[]>`
+    select id, url from public.business_photos where business_id = ${business.id} order by sort_order, created_at`);
+  return (
+    <div className="grid gap-6">
+      <BusinessProfileForm key={business.updated_at} business={business} categories={[...categories]} canManage={isManager} />
+      <PhotoGalleryManager businessId={business.id} photos={[...photos]} canManage={isManager} />
+    </div>
+  );
 }

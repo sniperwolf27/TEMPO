@@ -481,6 +481,10 @@ export function BookingWizard({
                         <p className="text-center text-footnote text-muted-foreground">Reservando como {user.name} ({user.email})</p>
                       ) : (
                         <p className="text-center text-footnote text-muted-foreground">
+                          Al reservar aceptas los{" "}
+                          <Link href="/terminos" target="_blank" className="text-primary hover:underline">Términos</Link> y la{" "}
+                          <Link href="/privacidad" target="_blank" className="text-primary hover:underline">Política de privacidad</Link>.
+                          <br />
                           No necesitas cuenta. ¿Ya tienes una?{" "}
                           <Link href={`/login?next=${encodeURIComponent(currentHref)}`} className="font-medium text-primary hover:underline">
                             Inicia sesión

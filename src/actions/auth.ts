@@ -1,13 +1,14 @@
 "use server";
 
 import { createHash, randomBytes } from "node:crypto";
+import { headers } from "next/headers";
 import { redirect } from "next/navigation";
-import { asSystem } from "@/lib/db";
+import { asSystem, asUser } from "@/lib/db";
 import { emailConfigured, emailLayout, sendEmail } from "@/lib/email";
 import { env } from "@/lib/env";
-import { fail, type ActionResult } from "@/lib/errors";
+import { attempt, fail, type ActionResult } from "@/lib/errors";
 import { homeFor } from "@/lib/auth";
-import { endSession, startSession } from "@/lib/session";
+import { endSession, getSessionUserId, startSession } from "@/lib/session";
 import { safeRedirectPath } from "@/lib/utils";
 import {
   forgotPasswordSchema,
@@ -22,6 +23,12 @@ import {
 import { z } from "@/lib/validation/zod";
 
 const BCRYPT_COST = 10;
+
+/** The visitor's IP as seen by Railway's proxy (first hop of X-Forwarded-For). */
+async function clientIp() {
+  const h = await headers();
+  return (h.get("x-forwarded-for")?.split(",")[0] ?? h.get("x-real-ip") ?? "unknown").trim().slice(0, 64);
+}
 const RESET_TTL_MINUTES = 60;
 
 
@@ -31,6 +38,17 @@ export async function signIn(input: SignInInput): Promise<ActionResult> {
   const parsed = signInSchema.safeParse(input);
   if (!parsed.success) return fail("Revisa los campos marcados.", z.flattenError(parsed.error).fieldErrors);
   const { email, password } = parsed.data;
+  const ip = await clientIp();
+
+  // Brute-force protection: 5 failures per account or 30 per IP in 15 minutes.
+  const [limits] = await asSystem((tx) => tx<{ by_email: number; by_ip: number }[]>`
+    select count(*) filter (where email = ${email}) as by_email,
+           count(*) filter (where ip = ${ip}) as by_ip
+    from auth.login_attempts
+    where not success and created_at > now() - interval '15 minutes' and (email = ${email} or ip = ${ip})`);
+  if (limits.by_email >= 5 || limits.by_ip >= 30) {
+    return fail("Demasiados intentos fallidos. Espera 15 minutos o restablece tu contraseña.");
+  }
 
   const account = await asSystem(async (tx) => {
     const [row] = await tx<{ id: string; ok: boolean; role: "customer" | "business_owner" | "admin"; is_active: boolean }[]>`
@@ -40,6 +58,7 @@ export async function signIn(input: SignInInput): Promise<ActionResult> {
     // Spend the same time hashing when the email is unknown.
     if (!row) await tx`select extensions.crypt(${password}, extensions.gen_salt('bf', ${BCRYPT_COST}))`;
     if (row?.ok && row.is_active) await tx`update auth.users set last_sign_in_at = now() where id = ${row.id}`;
+    await tx`insert into auth.login_attempts (email, ip, success) values (${email}, ${ip}, ${Boolean(row?.ok)})`;
     return row;
   });
 
@@ -166,4 +185,17 @@ export async function resetPassword(input: ResetPasswordInput): Promise<ActionRe
 export async function signOut() {
   await endSession();
   redirect("/");
+}
+
+/** The signed-in person deletes their own account after re-entering their password. */
+export async function deleteAccount(password: string): Promise<ActionResult> {
+  const userId = await getSessionUserId();
+  if (!userId) return fail("Inicia sesión de nuevo.");
+  const [check] = await asSystem((tx) => tx<{ ok: boolean }[]>`
+    select encrypted_password = extensions.crypt(${String(password ?? "")}, encrypted_password) as ok from auth.users where id = ${userId}`);
+  if (!check?.ok) return fail("La contraseña no es correcta.");
+  const result = await attempt(() => asUser(userId, (tx) => tx`select public.delete_my_account()`));
+  if (!result.ok) return result.result;
+  await endSession();
+  redirect("/?cuenta=eliminada");
 }

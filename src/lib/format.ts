@@ -62,8 +62,18 @@ export function inZone(date: string | number | Date, tz: string) {
   return new TZDate(new Date(date).getTime(), tz);
 }
 
+/** Europe writes times on a 24-hour clock ("15:30"); the Americas mostly use 12 hours ("3:30 PM"). */
+export function uses24h(tz: string | null | undefined) {
+  return Boolean(tz && (tz.startsWith("Europe/") || tz.startsWith("Atlantic/")));
+}
+
+/** Rewrites 12-hour tokens ("h:mm a", "h a") as 24-hour ones for time zones that use them. */
+function clockPattern(pattern: string, tz: string) {
+  return uses24h(tz) ? pattern.replace(/\bh:mm( a)?/g, "HH:mm").replace(/\bh a\b/g, "HH:mm") : pattern;
+}
+
 export function formatInZone(date: string | number | Date, tz: string, pattern: string) {
-  return format(inZone(date, tz), pattern);
+  return format(inZone(date, tz), clockPattern(pattern, tz));
 }
 
 export function formatTime(date: string | Date, tz: string) {
@@ -116,8 +126,9 @@ export function formatPercent(value: number) {
   return `${Math.round(value * 100)}%`;
 }
 
-export function formatTimeOfDay(time: string) {
+export function formatTimeOfDay(time: string, tz?: string) {
   const [h, m] = time.split(":").map(Number);
+  if (uses24h(tz)) return `${String(h).padStart(2, "0")}:${String(m).padStart(2, "0")}`;
   const suffix = h >= 12 ? "PM" : "AM";
   const hour = h % 12 === 0 ? 12 : h % 12;
   return `${hour}:${String(m).padStart(2, "0")} ${suffix}`;

@@ -1,35 +1,42 @@
-import { CategoryIcon } from "@/components/category-icon";
 import { cn, hueFor } from "@/lib/utils";
 
-/** Cover image with a calm, tinted fallback derived from the business name. */
+/** Fallback colour: the brand colour, else a hue derived from the name. */
+function baseColor(name: string, color?: string | null) {
+  return color || `hsl(${hueFor(name)} 42% 42%)`;
+}
+
+/**
+ * Cover image. Without one, a soft gradient in the business's colour, so the
+ * page looks deliberate rather than unfinished.
+ */
 export function BusinessCover({
   name,
   src,
-  icon,
+  color,
   className,
 }: {
   name: string;
   src?: string | null;
+  /** Unused since the gradient replaced the category icon; kept for callers. */
   icon?: string | null;
+  color?: string | null;
   className?: string;
 }) {
   if (src) {
     // eslint-disable-next-line @next/next/no-img-element
     return <img src={src} alt="" className={cn("h-full w-full object-cover", className)} />;
   }
-  const hue = hueFor(name);
+  const base = baseColor(name, color);
   return (
     <div
       aria-hidden
-      className={cn("relative flex h-full w-full items-center justify-center overflow-hidden", className)}
-      style={{ backgroundColor: `hsl(${hue} 45% 92%)` }}
-    >
-      <div className="absolute inset-0 hidden dark:block" style={{ backgroundColor: `hsl(${hue} 25% 16%)` }} />
-      <CategoryIcon
-        name={icon}
-        className="relative size-14 opacity-80"
-      />
-    </div>
+      className={cn("h-full w-full", className)}
+      style={{
+        background: `radial-gradient(120% 140% at 0% 0%, color-mix(in srgb, ${base} 55%, white) 0%, transparent 55%),
+                     radial-gradient(90% 120% at 100% 100%, color-mix(in srgb, ${base} 70%, black) 0%, transparent 60%),
+                     ${base}`,
+      }}
+    />
   );
 }
 
@@ -37,10 +44,12 @@ export function BusinessLogo({
   name,
   src,
   size = "md",
+  color,
   className,
 }: {
   name: string;
   src?: string | null;
+  color?: string | null;
   size?: "sm" | "md" | "lg";
   className?: string;
 }) {
@@ -49,7 +58,6 @@ export function BusinessLogo({
     // eslint-disable-next-line @next/next/no-img-element
     return <img src={src} alt="" className={cn("shrink-0 bg-surface object-cover ring-1 ring-border-subtle", dims, className)} />;
   }
-  const hue = hueFor(name);
   const letters = name
     .split(/\s+/)
     .filter((w) => /^[\p{L}\p{N}]/u.test(w))
@@ -60,8 +68,8 @@ export function BusinessLogo({
   return (
     <span
       aria-hidden
-      className={cn("inline-flex shrink-0 items-center justify-center bg-surface font-semibold ring-1 ring-border-subtle", dims, className)}
-      style={{ color: `hsl(${hue} 55% 42%)` }}
+      className={cn("inline-flex shrink-0 items-center justify-center font-semibold text-white", dims, className)}
+      style={{ background: baseColor(name, color), color: "#ffffff" }}
     >
       {letters}
     </span>

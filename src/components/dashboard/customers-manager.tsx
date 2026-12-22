@@ -1,5 +1,6 @@
 "use client";
 
+import { ImportCustomers } from "./import-customers";
 import { useKeyedRequest } from "@/hooks/use-keyed-request";
 import { useMemo, useState, useTransition } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
@@ -20,7 +21,6 @@ import { PageHeader } from "@/components/ui/page-header";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { Skeleton } from "@/components/ui/skeleton";
 import { StatusBadge } from "@/components/ui/status-badge";
-import type { AppointmentStatus } from "@/lib/constants";
 import { formatInZone, formatMoney } from "@/lib/format";
 import { applyFieldErrors } from "@/lib/forms";
 import type { BusinessCustomer } from "@/lib/queries/business";
@@ -80,7 +80,14 @@ export function CustomersManager({
       <PageHeader
         title="Clientes"
         description={`${pluralize(customers.length, "cliente")} · datos de contacto, historial de visitas y notas privadas.`}
-        actions={canManage && <Button onClick={() => setEditing("new")}><Plus /> Añadir cliente</Button>}
+        actions={
+          canManage && (
+            <div className="flex gap-2">
+              <ImportCustomers businessId={businessId} />
+              <Button onClick={() => setEditing("new")}><Plus /> Añadir cliente</Button>
+            </div>
+          )
+        }
       />
       <div className="mb-5 flex flex-col gap-3 sm:flex-row">
         <div className="relative flex-1">

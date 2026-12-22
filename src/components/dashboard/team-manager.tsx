@@ -30,13 +30,13 @@ import { TimeOffForm } from "./time-off-form";
 
 const hm = (t: string | null | undefined) => (t ? t.slice(0, 5) : "");
 
-function scheduleSummary(e: StaffEmployee) {
+function scheduleSummary(e: StaffEmployee, tz?: string) {
   if (e.schedules.length === 0) return "Sin horario laboral";
   const days = WEEKDAY_ORDER.filter((d) => e.schedules.some((s) => s.weekday === d));
   const first = e.schedules.find((s) => s.weekday === days[0])!;
   const same = e.schedules.every((s) => s.start_time === first.start_time && s.end_time === first.end_time);
   const dayText = days.map((d) => WEEKDAYS_SHORT[d]).join(", ");
-  return same ? `${dayText} · ${formatTimeOfDay(first.start_time)}–${formatTimeOfDay(first.end_time)}` : `${dayText} · horario variable`;
+  return same ? `${dayText} · ${formatTimeOfDay(first.start_time, tz)}–${formatTimeOfDay(first.end_time, tz)}` : `${dayText} · horario variable`;
 }
 
 export function TeamManager({
@@ -109,7 +109,7 @@ export function TeamManager({
                 <dl className="mt-4 grid gap-2 text-subhead">
                   <div>
                     <dt className="text-footnote text-muted-foreground">Horario</dt>
-                    <dd className={cn(e.schedules.length === 0 && "text-warning")}>{scheduleSummary(e)}</dd>
+                    <dd className={cn(e.schedules.length === 0 && "text-warning")}>{scheduleSummary(e, timezone)}</dd>
                   </div>
                   <div>
                     <dt className="text-footnote text-muted-foreground">Servicios</dt>

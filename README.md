@@ -63,11 +63,17 @@ En cada despliegue (`railway.json`):
 
 ### Correos con Resend
 
-Tempo envía tres correos: recuperar contraseña, confirmación de una reserva sin cuenta (con el enlace para gestionarla) y aviso cuando el negocio mueve una cita flexible de alguien sin cuenta.
+Tempo envía estos correos, con el logo, el color y el nombre del negocio:
+
+- **Al cliente:** confirmación de la reserva (con archivo de calendario y botón de Google Calendar), confirmación cuando el negocio acepta una solicitud, **recordatorio** antes de la cita (por defecto 24 h; se cambia en *Ajustes → Políticas de reserva*), aviso si el negocio mueve o cancela la cita, y petición de opinión después de la visita.
+- **Al negocio** (dueño y gerentes): cada reserva nueva (se puede desactivar), y las cancelaciones y cambios que hagan los clientes.
+- **De la plataforma:** recuperar contraseña e invitaciones al equipo.
+
+Los correos de citas se guardan en una cola (`email_events`) y un proceso del propio servidor los envía cada minuto, con reintentos. No hace falta configurar nada más en Railway.
 
 1. En [resend.com/domains](https://resend.com/domains), añade tu dominio y crea los registros DNS que te indica. Espera a que aparezca como *Verified*.
 2. En [resend.com/api-keys](https://resend.com/api-keys), crea una API key con permiso *Sending access*.
-3. En Railway, añade `RESEND_API_KEY` con esa clave y `EMAIL_FROM` con un remitente de tu dominio, por ejemplo `Tempo <citas@tudominio.com>`.
+3. En Railway, añade `RESEND_API_KEY` con esa clave y `EMAIL_FROM` con un remitente de tu dominio, por ejemplo `Tempo <citas@tudominio.com>`. El nombre que ve el cliente es el del negocio.
 4. Tras el despliegue, entra en **Administración → Configuración** y pulsa **Enviar correo de prueba**. Si algo falla, verás el motivo que da Resend.
 
 Sin dominio verificado puedes probar dejando `EMAIL_FROM` vacío: se usa `onboarding@resend.dev`, que solo entrega a la dirección de tu cuenta de Resend. Las respuestas de los clientes a los correos de una cita van al correo del negocio.
@@ -168,6 +174,7 @@ Para ejecutar un comando contra la base de Railway desde tu PC, pon en `DATABASE
 | `RESEND_API_KEY` | no | Envía los correos con Resend |
 | `EMAIL_FROM` | no | Remitente, p. ej. `Tempo <citas@tudominio.com>`, de un dominio verificado en Resend |
 | `SMTP_URL` | no | Alternativa a Resend: cualquier servidor SMTP (necesita `EMAIL_FROM`) |
+| `DISABLE_EMAIL_WORKER` | no | `true` desactiva el envío automático cada minuto (si usas varias réplicas, déjalo activo solo en una; aunque dos a la vez no duplican correos) |
 | `DATABASE_POOL_SIZE` | no | Conexiones simultáneas a Postgres (por defecto 10) |
 
 Las variables `NEXT_PUBLIC_*` se incrustan al compilar: si las cambias, vuelve a desplegar.
@@ -176,7 +183,7 @@ Las variables `NEXT_PUBLIC_*` se incrustan al compilar: si las cambias, vuelve a
 
 ## Qué incluye
 
-**Público:** inicio, directorio con búsqueda y categorías, página de cada negocio y servicio, flujo de reserva y `/for-business`.
+**Público:** página de inicio para negocios, directorio con búsqueda y categorías, página de cada negocio (fotos, opiniones, WhatsApp, Instagram, cómo llegar, color de marca), flujo de reserva, términos de uso y política de privacidad.
 
 **Reserva:** servicio → profesional (o *cualquiera disponible*) → fecha → hora → confirmación, con descarga `.ics`.
 
@@ -185,7 +192,7 @@ Las variables `NEXT_PUBLIC_*` se incrustan al compilar: si las cambias, vuelve a
 - **Sin cuenta:** el cliente reserva solo con nombre y teléfono (correo opcional). Recibe un enlace privado `/cita/…` para ver, cambiar o cancelar su cita; si deja correo y hay SMTP, también se lo enviamos. Solo se guarda el hash del enlace. Hay límites anti abuso (3 citas próximas por cliente invitado y negocio) y cada negocio puede desactivarlo en *Ajustes → Políticas de reserva*.
 - **Horario flexible:** al reservar, el cliente puede marcar «Mi horario es flexible». Solo entonces el negocio puede mover la cita a otra hora o profesional, y el cliente recibe un aviso. Las citas de horario fijo llevan un candado en el calendario y solo el cliente puede cambiarlas. La regla se aplica en la base de datos, no solo en la interfaz.
 
-**Cuentas:** registro, inicio de sesión y recuperación de contraseña por correo con enlaces de un solo uso. También cambio de contraseña y perfil con foto.
+**Cuentas:** registro, inicio de sesión (con límite de intentos fallidos) y recuperación de contraseña por correo con enlaces de un solo uso. También cambio de contraseña, perfil con foto y eliminación de la cuenta.
 
 **Cliente (`/account`):** citas próximas y pasadas, cambiar o cancelar dentro de los plazos del negocio, y notificaciones.
 
@@ -193,14 +200,17 @@ Las variables `NEXT_PUBLIC_*` se incrustan al compilar: si las cambias, vuelve a
 
 - Resumen y citas.
 - Calendario (día, semana o mes; en el móvil abre en vista de día; arrastrar para mover las citas flexibles, clic para reservar).
-- Servicios, equipo (horarios, descansos, ausencias), clientes con notas privadas y estadísticas.
-- Perfil con logo, portada y moneda; ajustes de horario, cierres y políticas.
+- Servicios, equipo (horarios, descansos, ausencias), clientes con notas privadas e importación desde CSV, opiniones y estadísticas.
+- Acceso al panel para el equipo por invitación (gerente o equipo) y sincronización con Google Calendar, iPhone u Outlook mediante un enlace privado.
+- Botón «Recordar por WhatsApp» con el mensaje ya escrito.
+- Perfil con logo, portada, fotos, color de marca, WhatsApp, Instagram y moneda; ajustes de horario, cierres, políticas y recordatorios.
+- Se puede instalar en el móvil como una app (Añadir a pantalla de inicio).
 
 **Administración (`/admin`):**
 
 - Aprobación y moderación de negocios (se avisa al dueño).
 - Usuarios: rol, y activar o desactivar cuentas (una cuenta desactivada pierde el acceso al instante).
-- Categorías y estadísticas por moneda.
+- Categorías, moderación de opiniones y estadísticas por moneda.
 - Registro de actividad y configuración.
 
 ## Monedas
@@ -244,7 +254,9 @@ railway.json      compilación, arranque y health check
 
 ## Limitaciones conocidas
 
-- **Correos:** solo se envía el de recuperación de contraseña, y solo si configuras SMTP. Las notificaciones de reservas aparecen dentro de la app (la campana). No hay verificación del correo al registrarse.
-- **Pagos:** no se procesan. Los precios se muestran y se usan en las estadísticas.
+- **Correos:** necesitan Resend (o SMTP). Sin ellos, las notificaciones solo aparecen dentro de la app. No hay verificación del correo al registrarse.
+- **WhatsApp:** hay botones y enlaces de WhatsApp, pero no envío automático de mensajes (requiere la API de WhatsApp Business de Meta, con coste por mensaje).
+- **Pagos y facturación:** no se procesan pagos ni depósitos, y no hay planes de suscripción para los negocios. Los precios se muestran y se usan en las estadísticas.
+- **Textos legales:** los términos y la política de privacidad son una base general; revísalos con un abogado para tu país antes de vender.
 - **Conversión de divisas:** no hay. Los totales de distintas monedas se muestran por separado.
 - **Imágenes:** viven en Postgres, lo cual es adecuado para logos y fotos de perfil (máximo 2–5 MB cada una). Si algún día guardas muchas imágenes grandes, conviene moverlas a un almacenamiento de objetos.

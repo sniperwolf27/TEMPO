@@ -113,6 +113,7 @@ export type Database = {
           updated_at: string;
           is_flexible: boolean;
           manage_token_hash: string | null;
+          reminder_sent_at: string | null;
         };
         ComputedFields: never;
         Insert: {
@@ -135,6 +136,7 @@ export type Database = {
           updated_at?: string;
           is_flexible?: boolean;
           manage_token_hash?: string | null;
+          reminder_sent_at?: string | null;
         };
         Update: {
           blocked_until?: string;
@@ -156,6 +158,7 @@ export type Database = {
           updated_at?: string;
           is_flexible?: boolean;
           manage_token_hash?: string | null;
+          reminder_sent_at?: string | null;
         };
         Relationships: [
           {
@@ -354,6 +357,8 @@ export type Database = {
           slot_interval_minutes: number;
           updated_at: string;
           allow_guest_booking: boolean;
+          reminder_hours: number;
+          email_new_bookings: boolean;
         };
         ComputedFields: never;
         Insert: {
@@ -368,6 +373,8 @@ export type Database = {
           slot_interval_minutes?: number;
           updated_at?: string;
           allow_guest_booking?: boolean;
+          reminder_hours?: number;
+          email_new_bookings?: boolean;
         };
         Update: {
           allow_any_professional?: boolean;
@@ -381,6 +388,8 @@ export type Database = {
           slot_interval_minutes?: number;
           updated_at?: string;
           allow_guest_booking?: boolean;
+          reminder_hours?: number;
+          email_new_bookings?: boolean;
         };
         Relationships: [
           {
@@ -417,6 +426,9 @@ export type Database = {
           timezone: string;
           updated_at: string;
           website: string | null;
+          brand_color: string | null;
+          whatsapp: string | null;
+          instagram: string | null;
         };
         ComputedFields: never;
         Insert: {
@@ -443,6 +455,9 @@ export type Database = {
           timezone?: string;
           updated_at?: string;
           website?: string | null;
+          brand_color?: string | null;
+          whatsapp?: string | null;
+          instagram?: string | null;
         };
         Update: {
           address_line?: string;
@@ -468,6 +483,9 @@ export type Database = {
           timezone?: string;
           updated_at?: string;
           website?: string | null;
+          brand_color?: string | null;
+          whatsapp?: string | null;
+          instagram?: string | null;
         };
         Relationships: [
           {

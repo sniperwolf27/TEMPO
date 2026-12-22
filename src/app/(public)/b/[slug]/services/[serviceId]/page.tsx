@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { ArrowLeft, CalendarPlus, Clock, Tag } from "lucide-react";
 import { BusinessLogo } from "@/components/business/business-cover";
+import { brandStyle } from "@/lib/constants";
 import { Avatar } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -36,13 +37,13 @@ async function ServiceView({ params }: { params: Props["params"] }) {
   const pros = b.employees.filter((e) => e.service_ids.includes(s.id));
 
   return (
-    <div className="mx-auto max-w-3xl px-4 py-8 sm:px-6 sm:py-12">
+    <div data-brand={b.brand_color ? "" : undefined} style={brandStyle(b.brand_color)} className="mx-auto max-w-3xl px-4 py-8 sm:px-6 sm:py-12">
       <Link href={`/b/${b.slug}`} className="inline-flex items-center gap-1.5 text-subhead text-secondary-foreground hover:text-foreground">
         <ArrowLeft className="size-4" /> {b.name}
       </Link>
       <div className="mt-6 rounded-3xl border border-border-subtle bg-surface p-6 shadow-card sm:p-10">
         <div className="flex items-center gap-3">
-          <BusinessLogo name={b.name} src={b.logo_url} size="sm" />
+          <BusinessLogo name={b.name} src={b.logo_url} color={b.brand_color} size="sm" />
           <span className="text-subhead text-secondary-foreground">{b.name}</span>
         </div>
         <h1 className="mt-5 text-large-title">{s.name}</h1>
