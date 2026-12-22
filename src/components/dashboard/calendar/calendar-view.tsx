@@ -4,7 +4,7 @@ import { useEffect, useMemo, useRef, useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { addDays, addMonths, eachDayOfInterval, parseISO } from "date-fns";
-import { ChevronLeft, ChevronRight, GripVertical } from "lucide-react";
+import { ChevronLeft, ChevronRight, GripVertical, Lock } from "lucide-react";
 import { toast } from "sonner";
 import { rescheduleAppointment } from "@/actions/appointments";
 import { Avatar } from "@/components/ui/avatar";
@@ -198,10 +198,12 @@ export function CalendarView({
   }, []);
 
   // ---- Drag to reschedule -------------------------------------------------
+  // Staff may only move upcoming bookings the customer marked as flexible.
+  const canMove = (a: StaffAppointment) => MOVABLE.has(a.status) && a.is_flexible && new Date(a.starts_at).getTime() >= now;
   const onPointerDown = (e: React.PointerEvent, a: StaffAppointment, colKey: string) => {
     if (e.button !== 0) return;
     e.stopPropagation();
-    if (!MOVABLE.has(a.status) || new Date(a.starts_at).getTime() < now) {
+    if (!canMove(a)) {
       setDrag({ id: a.id, pointerId: e.pointerId, startX: e.clientX, startY: e.clientY, deltaMin: 0, colKey, moved: false });
       return;
     }
@@ -209,7 +211,7 @@ export function CalendarView({
     setDrag({ id: a.id, pointerId: e.pointerId, startX: e.clientX, startY: e.clientY, deltaMin: 0, colKey, moved: false });
   };
   const onPointerMove = (e: React.PointerEvent, a: StaffAppointment) => {
-    if (!drag || drag.id !== a.id || !MOVABLE.has(a.status)) return;
+    if (!drag || drag.id !== a.id || !canMove(a)) return;
     const dy = e.clientY - drag.startY;
     const dx = e.clientX - drag.startX;
     if (!drag.moved && Math.hypot(dx, dy) < 6) return;
@@ -430,7 +432,8 @@ export function CalendarView({
                           width={`calc(${100 / lane.of}% - 6px)`}
                           dragging={drag?.id === a.id && drag.moved && !movedAway}
                           ghosted={movedAway}
-                          movable={MOVABLE.has(a.status) && new Date(a.starts_at).getTime() >= now}
+                          movable={canMove(a)}
+                          fixed={MOVABLE.has(a.status) && !a.is_flexible && new Date(a.starts_at).getTime() >= now}
                           showEmployee={view === "week" && !employeeFilter}
                           onPointerDown={(e) => onPointerDown(e, a, col.key)}
                           onPointerMove={(e) => onPointerMove(e, a)}
@@ -463,7 +466,7 @@ export function CalendarView({
       )}
 
       <p className="mt-3 hidden text-footnote text-muted-foreground sm:block">
-        Arrastra una cita próxima para moverla (también entre miembros del equipo en la vista de día). Haz clic en un hueco libre para reservar. Horarios en {tz.replace(/_/g, " ")}.
+        Arrastra una cita flexible para moverla (también entre miembros del equipo en la vista de día); las de horario fijo llevan un candado. Haz clic en un hueco libre para reservar. Horarios en {tz.replace(/_/g, " ")}.
       </p>
 
       <AppointmentSheet
@@ -504,6 +507,7 @@ function AppointmentBlock({
   dragging,
   ghosted,
   movable,
+  fixed,
   showEmployee,
   onPointerDown,
   onPointerMove,
@@ -519,6 +523,7 @@ function AppointmentBlock({
   dragging: boolean;
   ghosted?: boolean;
   movable: boolean;
+  fixed: boolean;
   showEmployee: boolean;
   onPointerDown: (e: React.PointerEvent) => void;
   onPointerMove: (e: React.PointerEvent) => void;
@@ -539,8 +544,9 @@ function AppointmentBlock({
       onPointerUp={onPointerUp}
       onPointerCancel={onPointerUp}
       className={cn(
-        "group absolute z-10 cursor-pointer touch-none overflow-hidden rounded-lg border-l-[3px] px-2 py-1 text-left text-footnote shadow-sm transition-shadow select-none hover:shadow-md focus-visible:ring-4 focus-visible:ring-ring focus-visible:outline-none",
-        movable && "active:cursor-grabbing",
+        "group absolute z-10 cursor-pointer overflow-hidden rounded-lg border-l-[3px] px-2 py-1 text-left text-footnote shadow-sm transition-shadow select-none hover:shadow-md focus-visible:ring-4 focus-visible:ring-ring focus-visible:outline-none",
+        // Only draggable blocks capture touch; the rest let the page scroll.
+        movable && "touch-none active:cursor-grabbing",
         dragging && "z-30 opacity-90 shadow-popover ring-2 ring-primary",
         ghosted && "opacity-35",
         a.status === "pending" && "outline-1 outline-offset-[-1px] outline-dashed",
@@ -561,6 +567,7 @@ function AppointmentBlock({
         <span className="truncate">{a.customer?.full_name}</span>
         {a.status === "no_show" && <span className="shrink-0 text-destructive">· no asistió</span>}
         {movable && <GripVertical className="ml-auto size-3 shrink-0 opacity-0 transition-opacity group-hover:opacity-60" aria-hidden />}
+        {fixed && <Lock className="ml-auto size-3 shrink-0 text-muted-foreground" aria-label="Horario fijo" />}
       </div>
       {!compact && (
         <>

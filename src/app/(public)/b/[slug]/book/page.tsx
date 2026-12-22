@@ -57,6 +57,7 @@ async function Booking({ params, searchParams }: Pick<Props, "params" | "searchP
           currency: b.currency,
           address,
           allowAnyProfessional: b.settings?.allow_any_professional ?? true,
+          allowGuestBooking: b.settings?.allow_guest_booking ?? true,
           maxAdvanceDays: b.settings?.max_advance_days ?? 60,
           cancellationWindowHours: b.settings?.cancellation_window_hours ?? 24,
           policyText: b.settings?.booking_policy_text ?? "",

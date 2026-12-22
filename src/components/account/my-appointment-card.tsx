@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useState, useTransition } from "react";
-import { CalendarClock, CalendarPlus, Clock, MapPin, MoreHorizontal, RotateCcw, XCircle } from "lucide-react";
+import { CalendarClock, CalendarPlus, Clock, MapPin, MoreHorizontal, RotateCcw, Shuffle, XCircle } from "lucide-react";
 import { toast } from "sonner";
 import { cancelAppointment } from "@/actions/appointments";
 import { BusinessLogo } from "@/components/business/business-cover";
@@ -69,6 +69,11 @@ export function MyAppointmentCard({ appointment: a, nowMs }: { appointment: MyAp
           </span>
           {address && <span className="inline-flex items-center gap-1"><MapPin className="size-3" /> {address}</span>}
           <span>{formatPrice(a.price_cents, a.currency)}</span>
+          {upcoming && a.is_flexible && (
+            <span className="inline-flex items-center gap-1" title="El negocio puede moverla si lo necesita">
+              <Shuffle className="size-3" /> Flexible
+            </span>
+          )}
         </div>
         {a.status === "cancelled" && a.cancellation_reason && (
           <p className="mt-1.5 text-footnote text-muted-foreground">Motivo: {a.cancellation_reason}</p>

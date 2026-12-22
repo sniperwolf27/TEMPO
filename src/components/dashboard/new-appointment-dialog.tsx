@@ -62,6 +62,7 @@ export function NewAppointmentDialog({
   const [date, setDate] = useState(defaultDate && defaultDate >= today ? defaultDate : today);
   const [slot, setSlot] = useState<Slot | null>(null);
   const [notes, setNotes] = useState("");
+  const [flexible, setFlexible] = useState(false);
   const [pending, start] = useTransition();
 
   const activeServices = services.filter((s) => s.is_active);
@@ -77,6 +78,7 @@ export function NewAppointmentDialog({
     setDate(defaultDate && defaultDate >= today ? defaultDate : today);
     setSlot(null);
     setNotes("");
+    setFlexible(false);
   };
 
   const chosenEmployee = slot ? (employeeId || slot.employeeIds[0]) : null;
@@ -91,6 +93,7 @@ export function NewAppointmentDialog({
         employeeId: chosenEmployee,
         startsAt: slot.start,
         notes,
+        flexible,
       });
       if (result.ok) {
         toast.success("Cita reservada", {
@@ -155,6 +158,13 @@ export function NewAppointmentDialog({
               <Field label="Nota de la reserva" htmlFor="new-appt-notes" optional description="La verán tu equipo y el cliente en la cita.">
                 <Textarea id="new-appt-notes" rows={2} value={notes} onChange={(e) => setNotes(e.target.value)} maxLength={1000} />
               </Field>
+              <label className="flex cursor-pointer items-start gap-3 rounded-xl bg-fill/40 px-4 py-3">
+                <input type="checkbox" checked={flexible} onChange={(e) => setFlexible(e.target.checked)} className="mt-0.5 size-4 shrink-0 accent-[var(--primary)]" />
+                <span>
+                  <span className="block text-callout font-medium">Horario flexible</span>
+                  <span className="block text-footnote text-muted-foreground">El cliente acepta que el negocio mueva la cita si hace falta.</span>
+                </span>
+              </label>
             </div>
             <StaffSlotPicker
               preferredTime={defaultTime}

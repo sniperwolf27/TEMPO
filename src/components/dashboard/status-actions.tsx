@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { Check, CheckCheck, UserX, X } from "lucide-react";
+import { Check, CheckCheck, Lock, UserX, X } from "lucide-react";
 import { toast } from "sonner";
 import { cancelAppointment, setAppointmentStatus } from "@/actions/appointments";
 import { Button } from "@/components/ui/button";
@@ -64,6 +64,7 @@ export function StatusActionBar({
   status,
   startsAt,
   nowMs,
+  flexible = true,
   onReschedule,
   onDone,
 }: {
@@ -71,6 +72,8 @@ export function StatusActionBar({
   status: AppointmentStatus;
   startsAt: string;
   nowMs: number;
+  /** Only flexible bookings can be moved by the business. */
+  flexible?: boolean;
   onReschedule?: () => void;
   onDone?: () => void;
 }) {
@@ -117,7 +120,7 @@ export function StatusActionBar({
             Restaurar cita
           </Button>
         )}
-        {a.reschedule && onReschedule && (
+        {a.reschedule && onReschedule && flexible && (
           <Button variant="secondary" onClick={onReschedule}>
             Reprogramar
           </Button>
@@ -128,6 +131,12 @@ export function StatusActionBar({
           </Button>
         )}
       </div>
+      {a.reschedule && onReschedule && !flexible && (
+        <p className="mt-3 flex items-start gap-2 rounded-xl bg-fill/50 px-3 py-2.5 text-footnote text-secondary-foreground">
+          <Lock className="mt-0.5 size-3.5 shrink-0" />
+          Horario fijo: el cliente no la marcó como flexible, así que solo él puede cambiarla. Puedes contactarle o cancelarla.
+        </p>
+      )}
       <Dialog open={cancelOpen} onOpenChange={setCancelOpen}>
         <DialogContent>
           <DialogHeader>

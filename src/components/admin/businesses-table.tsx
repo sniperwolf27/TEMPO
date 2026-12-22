@@ -88,7 +88,7 @@ export function BusinessesTable({ rows, focusId }: { rows: AdminBusiness[]; focu
               <th className="px-3 py-3 font-medium">Dueño</th>
               <th className="hidden px-3 py-3 text-right font-medium lg:table-cell">Próximas</th>
               <th className="hidden px-3 py-3 font-medium lg:table-cell">Alta</th>
-              <th className="px-3 py-3 font-medium">Estado</th>
+              <th className="hidden px-3 py-3 font-medium sm:table-cell">Estado</th>
               <th className="w-12 px-3 py-3"><span className="sr-only">Acciones</span></th>
             </tr>
           </thead>
@@ -107,6 +107,7 @@ export function BusinessesTable({ rows, focusId }: { rows: AdminBusiness[]; focu
                     <div className="min-w-0">
                       <div className="truncate font-medium">{b.name}</div>
                       <div className="truncate text-footnote text-muted-foreground">{b.category?.name ?? "Sin categoría"}{b.city ? ` · ${b.city}` : ""}</div>
+                      <div className="mt-1.5 sm:hidden"><Badge tone={BUSINESS_STATUS[b.status].tone} dot>{BUSINESS_STATUS[b.status].label}</Badge></div>
                     </div>
                   </div>
                 </td>
@@ -116,7 +117,7 @@ export function BusinessesTable({ rows, focusId }: { rows: AdminBusiness[]; focu
                 </td>
                 <td className="hidden px-3 py-3 text-right tabular lg:table-cell">{b.upcoming}</td>
                 <td className="hidden px-3 py-3 whitespace-nowrap lg:table-cell">{date(b.created_at)}</td>
-                <td className="px-3 py-3"><Badge tone={BUSINESS_STATUS[b.status].tone} dot>{BUSINESS_STATUS[b.status].label}</Badge></td>
+                <td className="hidden px-3 py-3 sm:table-cell"><Badge tone={BUSINESS_STATUS[b.status].tone} dot>{BUSINESS_STATUS[b.status].label}</Badge></td>
                 <td className="px-3 py-3 text-right">{menu(b)}</td>
               </tr>
             ))}

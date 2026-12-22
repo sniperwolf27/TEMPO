@@ -17,7 +17,7 @@ import {
   Users,
 } from "lucide-react";
 import { toast } from "sonner";
-import { bookAppointment, type BookedAppointment } from "@/actions/appointments";
+import { bookAppointment, bookAppointmentAsGuest, type BookedAppointment } from "@/actions/appointments";
 import { MonthCalendar } from "@/components/booking/month-calendar";
 import { TimeSlots } from "@/components/booking/time-slots";
 import { Avatar } from "@/components/ui/avatar";
@@ -51,6 +51,7 @@ export type WizardBusiness = {
   currency: string;
   address: string;
   allowAnyProfessional: boolean;
+  allowGuestBooking: boolean;
   maxAdvanceDays: number;
   cancellationWindowHours: number;
   policyText: string;
@@ -102,6 +103,9 @@ export function BookingWizard({
     return "time";
   });
   const [notes, setNotes] = useState("");
+  const [flexible, setFlexible] = useState(false);
+  const [guest, setGuest] = useState({ fullName: "", phone: "", email: "" });
+  const [guestErrors, setGuestErrors] = useState<Record<string, string | undefined>>({});
   const [booked, setBooked] = useState<BookedAppointment | null>(null);
   const [submitting, startSubmit] = useTransition();
 
@@ -213,13 +217,16 @@ export function BookingWizard({
   const confirm = () =>
     startSubmit(async () => {
       if (!service || !slot || !employeeId) return;
-      const result = await bookAppointment({
+      const booking = {
         businessId: business.id,
         serviceId: service.id,
         employeeId: employeeId === ANY ? null : employeeId,
         startsAt: slot.start,
         notes,
-      });
+        flexible,
+      };
+      setGuestErrors({});
+      const result = user ? await bookAppointment(booking) : await bookAppointmentAsGuest({ ...booking, ...guest });
       if (result.ok && result.data) {
         setBooked(result.data);
         setStep("done");
@@ -227,6 +234,9 @@ export function BookingWizard({
         return;
       }
       if (!result.ok) {
+        if (result.fieldErrors) {
+          setGuestErrors(Object.fromEntries(Object.entries(result.fieldErrors).map(([k, v]) => [k, v?.[0]])));
+        }
         toast.error(result.error);
         if (result.code === "slot_unavailable") {
           setSlot(null);
@@ -423,7 +433,7 @@ export function BookingWizard({
                     <ReviewRow label="Precio" value={formatPrice(service.price_cents, business.currency)} detail="Pagas en el negocio" />
                   </dl>
                   <div className="grid gap-1.5">
-                    <Label htmlFor="notes">Notes for {business.name}</Label>
+                    <Label htmlFor="notes">Nota para {business.name}</Label>
                     <Textarea
                       id="notes"
                       value={notes}
@@ -432,18 +442,56 @@ export function BookingWizard({
                       className="min-h-20"
                     />
                   </div>
+                  <label className="flex cursor-pointer items-start gap-3 rounded-2xl bg-surface-sunken p-4 ring-1 ring-border-subtle">
+                    <input
+                      type="checkbox"
+                      checked={flexible}
+                      onChange={(e) => setFlexible(e.target.checked)}
+                      className="mt-0.5 size-5 shrink-0 accent-[var(--primary)]"
+                    />
+                    <span>
+                      <span className="block text-callout font-medium">Mi horario es flexible</span>
+                      <span className="block text-footnote text-secondary-foreground">
+                        {business.name} podrá mover tu cita a otra hora o profesional si lo necesita. Te avisaremos.
+                      </span>
+                    </span>
+                  </label>
                   <p className="text-footnote text-muted-foreground">
                     Cancelación gratuita hasta {business.cancellationWindowHours} horas antes.{" "}
                     {business.policyText}
                   </p>
-                  {user ? (
-                    <Button size="xl" onClick={confirm} loading={submitting} className="w-full">
-                      {submitting ? "Reservando…" : "Confirmar reserva"}
-                    </Button>
+                  {!user && business.allowGuestBooking && (
+                    <div className="grid gap-3">
+                      <div className="text-headline">Tus datos</div>
+                      <GuestField id="guest-name" label="Nombre" autoComplete="name" value={guest.fullName} error={guestErrors.fullName}
+                        onChange={(v) => setGuest({ ...guest, fullName: v })} />
+                      <GuestField id="guest-phone" label="Teléfono" type="tel" inputMode="tel" autoComplete="tel" value={guest.phone} error={guestErrors.phone}
+                        onChange={(v) => setGuest({ ...guest, phone: v })} />
+                      <GuestField id="guest-email" label="Correo (opcional)" type="email" inputMode="email" autoComplete="email" value={guest.email} error={guestErrors.email}
+                        hint="Te enviaremos la confirmación y el enlace para gestionar tu cita."
+                        onChange={(v) => setGuest({ ...guest, email: v })} />
+                    </div>
+                  )}
+                  {user || business.allowGuestBooking ? (
+                    <>
+                      <Button size="xl" onClick={confirm} loading={submitting} className="w-full">
+                        {submitting ? "Reservando…" : "Confirmar reserva"}
+                      </Button>
+                      {user ? (
+                        <p className="text-center text-footnote text-muted-foreground">Reservando como {user.name} ({user.email})</p>
+                      ) : (
+                        <p className="text-center text-footnote text-muted-foreground">
+                          No necesitas cuenta. ¿Ya tienes una?{" "}
+                          <Link href={`/login?next=${encodeURIComponent(currentHref)}`} className="font-medium text-primary hover:underline">
+                            Inicia sesión
+                          </Link>
+                        </p>
+                      )}
+                    </>
                   ) : (
                     <div className="grid gap-2 rounded-2xl bg-primary-tint p-4">
-                      <p className="text-callout font-medium">Inicia sesión para confirmar tu reserva</p>
-                      <p className="text-subhead text-secondary-foreground">Guardaremos tu selección.</p>
+                      <p className="text-callout font-medium">Este negocio pide una cuenta para reservar</p>
+                      <p className="text-subhead text-secondary-foreground">Inicia sesión o crea una cuenta; guardaremos tu selección.</p>
                       <div className="mt-2 flex flex-col gap-2 sm:flex-row">
                         <Button asChild size="lg" className="flex-1">
                           <Link href={`/login?next=${encodeURIComponent(currentHref)}`}>Iniciar sesión</Link>
@@ -454,7 +502,6 @@ export function BookingWizard({
                       </div>
                     </div>
                   )}
-                  {user && <p className="text-center text-footnote text-muted-foreground">Booking as {user.name} ({user.email})</p>}
                 </div>
               )}
             </motion.div>
@@ -509,16 +556,89 @@ function ChoiceButton({ selected, onClick, children }: { selected: boolean; onCl
 
 function ReviewRow({ label, value, detail, onEdit }: { label: string; value: string; detail?: string; onEdit?: () => void }) {
   return (
-    <div className="flex items-center gap-4 px-4 py-3.5">
-      <dt className="w-24 shrink-0 text-subhead text-muted-foreground">{label}</dt>
-      <dd className="min-w-0 flex-1">
-        <div className="text-callout font-medium">{value}</div>
-        {detail && <div className="text-footnote text-secondary-foreground">{detail}</div>}
-      </dd>
+    <div className="flex items-center gap-3 px-4 py-3.5">
+      <div className="min-w-0 flex-1 sm:flex sm:items-center sm:gap-4">
+        <dt className="text-footnote text-muted-foreground sm:w-24 sm:shrink-0 sm:text-subhead">{label}</dt>
+        <dd className="min-w-0 flex-1">
+          <div className="text-callout font-medium">{value}</div>
+          {detail && <div className="text-footnote text-secondary-foreground">{detail}</div>}
+        </dd>
+      </div>
       {onEdit && (
-        <button type="button" onClick={onEdit} className="cursor-pointer text-subhead font-medium text-primary hover:underline">
+        <button type="button" onClick={onEdit} className="-mr-2 min-h-11 shrink-0 cursor-pointer rounded-lg px-2 text-subhead font-medium text-primary hover:underline">
           Cambiar
         </button>
+      )}
+    </div>
+  );
+}
+
+function ManageLink({ url }: { url: string }) {
+  const [copied, setCopied] = useState(false);
+  return (
+    <div className="mt-4 rounded-2xl bg-primary-tint p-4 text-left">
+      <div className="text-callout font-medium">Guarda el enlace de tu cita</div>
+      <p className="mt-0.5 text-footnote text-secondary-foreground">
+        Con él puedes ver, cambiar o cancelar tu cita sin cuenta. Si dejaste tu correo, también te lo enviamos.
+      </p>
+      <div className="mt-3 flex gap-2">
+        <input readOnly value={url} aria-label="Enlace de tu cita" onFocus={(e) => e.target.select()}
+          className="h-10 min-w-0 flex-1 rounded-lg border border-border bg-surface px-3 text-footnote" />
+        <Button
+          type="button"
+          size="md"
+          variant="secondary"
+          onClick={async () => {
+            try {
+              if (navigator.share) await navigator.share({ title: "Mi cita", url });
+              else {
+                await navigator.clipboard.writeText(url);
+                setCopied(true);
+              }
+            } catch {
+              /* user dismissed the share sheet */
+            }
+          }}
+        >
+          {copied ? "Copiado" : "Guardar"}
+        </Button>
+      </div>
+    </div>
+  );
+}
+
+function GuestField({
+  id,
+  label,
+  value,
+  onChange,
+  error,
+  hint,
+  ...input
+}: {
+  id: string;
+  label: string;
+  value: string;
+  onChange: (value: string) => void;
+  error?: string;
+  hint?: string;
+} & Omit<React.ComponentProps<"input">, "id" | "value" | "onChange">) {
+  return (
+    <div className="grid gap-1.5">
+      <Label htmlFor={id}>{label}</Label>
+      <input
+        id={id}
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        aria-invalid={!!error}
+        aria-describedby={error ? `${id}-error` : undefined}
+        className="h-12 w-full rounded-xl border border-border bg-surface px-3.5 text-body transition-[border-color,box-shadow] placeholder:text-muted-foreground focus-visible:border-primary focus-visible:ring-4 focus-visible:ring-ring/60 focus-visible:outline-none aria-invalid:border-destructive"
+        {...input}
+      />
+      {error ? (
+        <p id={`${id}-error`} role="alert" className="text-footnote text-destructive">{error}</p>
+      ) : (
+        hint && <p className="text-footnote text-muted-foreground">{hint}</p>
       )}
     </div>
   );
@@ -579,9 +699,10 @@ function Confirmation({ business, service, booked }: { business: WizardBusiness;
         {booked.employeeName && <div className="text-subhead text-secondary-foreground">con {booked.employeeName}</div>}
         {business.address && <div className="mt-2 text-subhead text-secondary-foreground">{business.address}</div>}
       </div>
+      {booked.manageUrl && <ManageLink url={booked.manageUrl} />}
       <div className="mt-6 flex flex-col gap-2 sm:flex-row">
         <Button asChild size="lg" className="flex-1">
-          <Link href="/account/appointments">Ver mis citas</Link>
+          {booked.manageUrl ? <a href={booked.manageUrl}>Ver mi cita</a> : <Link href="/account/appointments">Ver mis citas</Link>}
         </Button>
         <Button
           size="lg"
@@ -596,7 +717,9 @@ function Confirmation({ business, service, booked }: { business: WizardBusiness;
                 start: booked.startsAt,
                 end: booked.endsAt,
                 location: business.address,
-                description: booked.employeeName ? `Con ${booked.employeeName}` : undefined,
+                description: [booked.employeeName && `Con ${booked.employeeName}`, booked.manageUrl && `Gestiona tu cita: ${booked.manageUrl}`]
+                  .filter(Boolean)
+                  .join("\n") || undefined,
               }),
             )
           }

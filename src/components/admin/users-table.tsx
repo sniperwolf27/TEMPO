@@ -49,10 +49,10 @@ export function UsersTable({ rows, currentUserId, focusId }: { rows: AdminUser[]
           <thead className="hidden bg-surface-sunken text-left text-footnote text-muted-foreground md:table-header-group">
             <tr>
               <th className="px-5 py-3 font-medium">Usuario</th>
-              <th className="px-3 py-3 font-medium">Rol</th>
+              <th className="hidden px-3 py-3 font-medium md:table-cell">Rol</th>
               <th className="hidden px-3 py-3 font-medium lg:table-cell">Negocios</th>
               <th className="hidden px-3 py-3 font-medium md:table-cell">Alta</th>
-              <th className="px-5 py-3 font-medium">Estado</th>
+              <th className="hidden px-5 py-3 font-medium md:table-cell">Estado</th>
             </tr>
           </thead>
           <tbody>
@@ -64,19 +64,24 @@ export function UsersTable({ rows, currentUserId, focusId }: { rows: AdminUser[]
                 onKeyDown={(e) => e.key === "Enter" && setEditingId(u.id)}
                 className="cursor-pointer border-t border-border-subtle first:border-t-0 transition-colors hover:bg-fill/30 focus-visible:bg-fill/40 focus-visible:outline-none md:first:border-t"
               >
-                <td className="px-5 py-3">
+                <td className="w-full max-w-0 px-5 py-3 md:w-auto md:max-w-none">
                   <div className="flex items-center gap-3">
                     <Avatar name={u.full_name || u.email} src={u.avatar_url} size="sm" />
                     <div className="min-w-0">
                       <div className="truncate font-medium">{u.full_name || "—"}{u.id === currentUserId && <span className="ml-1.5 text-footnote text-muted-foreground">(tú)</span>}</div>
-                      <div className="max-w-[240px] truncate text-footnote text-muted-foreground">{u.email}</div>
+                      <div className="truncate text-footnote text-muted-foreground md:max-w-[240px]">{u.email}</div>
+                      {/* Phones: role and status sit under the email instead of in their own columns. */}
+                      <div className="mt-1.5 flex flex-wrap gap-1.5 md:hidden">
+                        <Badge tone={ROLE_TONE[u.role]}>{ROLE_LABEL[u.role]}</Badge>
+                        {!u.is_active && <Badge tone="destructive" dot>Desactivado</Badge>}
+                      </div>
                     </div>
                   </div>
                 </td>
-                <td className="px-3 py-3"><Badge tone={ROLE_TONE[u.role]}>{ROLE_LABEL[u.role]}</Badge></td>
+                <td className="hidden px-3 py-3 md:table-cell"><Badge tone={ROLE_TONE[u.role]}>{ROLE_LABEL[u.role]}</Badge></td>
                 <td className="hidden max-w-[240px] truncate px-3 py-3 text-subhead lg:table-cell">{u.businesses.map((b) => b.name).join(", ") || <span className="text-muted-foreground">—</span>}</td>
                 <td className="hidden px-3 py-3 whitespace-nowrap md:table-cell">{new Date(u.created_at).toLocaleDateString("es-MX", { month: "short", day: "numeric", year: "numeric" })}</td>
-                <td className="px-5 py-3">{u.is_active ? <Badge tone="success" dot>Activo</Badge> : <Badge tone="destructive" dot>Desactivado</Badge>}</td>
+                <td className="hidden px-5 py-3 md:table-cell">{u.is_active ? <Badge tone="success" dot>Activo</Badge> : <Badge tone="destructive" dot>Desactivado</Badge>}</td>
               </tr>
             ))}
           </tbody>

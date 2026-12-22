@@ -548,3 +548,6 @@ where l.target_type = 'business' and l.target_id = b.id and l.action = 'business
 
 update public.audit_log set created_at = (select min(created_at) - interval '14 days' from public.businesses)
 where action in ('category.insert', 'settings.updated');
+
+-- About half of the demo bookings are flexible, so staff can move them.
+update public.appointments set is_flexible = true where random() < 0.5;

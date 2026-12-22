@@ -4,6 +4,7 @@ import { useState, useTransition } from "react";
 import { addDays, parseISO } from "date-fns";
 import { toast } from "sonner";
 import { rescheduleAppointment } from "@/actions/appointments";
+import type { ActionResult } from "@/lib/errors";
 import { MonthCalendar } from "@/components/booking/month-calendar";
 import { TimeSlots } from "@/components/booking/time-slots";
 import { Button } from "@/components/ui/button";
@@ -18,10 +19,13 @@ export function RescheduleDialog({
   open,
   onOpenChange,
   appointment,
+  onReschedule,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   appointment: { id: string; businessId: string; serviceId: string; employeeId: string; timezone: string; serviceName: string; employeeName: string };
+  /** Override how the change is saved (e.g. a guest's private-link action). */
+  onReschedule?: (startsAt: string) => Promise<ActionResult>;
 }) {
   const tz = appointment.timezone;
   const [today] = useState(() => todayInZone(tz));
@@ -56,7 +60,7 @@ export function RescheduleDialog({
   const submit = () =>
     start(async () => {
       if (!slot) return;
-      const result = await rescheduleAppointment(appointment.id, slot.start);
+      const result = onReschedule ? await onReschedule(slot.start) : await rescheduleAppointment(appointment.id, slot.start);
       if (result.ok) {
         toast.success("Cita reprogramada", { description: capitalize(formatInZone(slot.start, tz, "EEEE d 'de' MMMM 'a las' h:mm a")) });
         onOpenChange(false);

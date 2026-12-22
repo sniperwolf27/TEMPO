@@ -141,7 +141,8 @@ export async function saveBookingSettings(businessId: string, input: BookingSett
         slot_interval_minutes = ${d.slotIntervalMinutes}, min_notice_minutes = ${d.minNoticeMinutes},
         max_advance_days = ${d.maxAdvanceDays}, cancellation_window_hours = ${d.cancellationWindowHours},
         reschedule_window_hours = ${d.rescheduleWindowHours}, auto_confirm = ${d.autoConfirm},
-        allow_any_professional = ${d.allowAnyProfessional}, booking_policy_text = ${d.bookingPolicyText || ""}
+        allow_any_professional = ${d.allowAnyProfessional}, allow_guest_booking = ${d.allowGuestBooking},
+        booking_policy_text = ${d.bookingPolicyText || ""}
       where business_id = ${businessId}
       returning business_id`),
   );

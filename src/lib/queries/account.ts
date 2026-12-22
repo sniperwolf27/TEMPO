@@ -15,6 +15,7 @@ export type MyAppointment = {
   currency: string;
   customer_notes: string;
   cancellation_reason: string | null;
+  is_flexible: boolean;
   business: {
     name: string;
     slug: string;
@@ -32,7 +33,7 @@ export type MyAppointment = {
 export async function getMyAppointments(scope: "upcoming" | "past" | "all", limit = 100): Promise<MyAppointment[]> {
   const rows = await db((tx) => tx<MyAppointment[]>`
     select a.id, a.status, a.starts_at, a.ends_at, a.service_id, a.employee_id, a.business_id, a.service_name,
-           a.price_cents, a.currency, a.customer_notes, a.cancellation_reason,
+           a.price_cents, a.currency, a.customer_notes, a.cancellation_reason, a.is_flexible,
            (select json_build_object(
                      'name', b.name, 'slug', b.slug, 'timezone', b.timezone, 'logo_url', b.logo_url,
                      'address_line', b.address_line, 'city', b.city, 'region', b.region,

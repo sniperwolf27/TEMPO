@@ -1,5 +1,7 @@
 import { requestTime } from "@/lib/clock";
 import type { Metadata } from "next";
+import { headers } from "next/headers";
+import { userAgent } from "next/server";
 import { Suspense } from "react";
 import { addDays, endOfMonth, endOfWeek, isValid, parseISO, startOfMonth, startOfWeek } from "date-fns";
 import { CalendarView } from "@/components/dashboard/calendar/calendar-view";
@@ -35,7 +37,11 @@ async function CalendarContent({ searchParams }: PageProps<"/dashboard/calendar"
   const today = todayInZone(tz);
   const requested = one("date");
   const date = requested && /^\d{4}-\d{2}-\d{2}$/.test(requested) && isValid(parseISO(requested)) ? requested : today;
-  const view: CalendarMode = one("view") === "day" || one("view") === "month" ? (one("view") as CalendarMode) : "week";
+  const requestedView = one("view");
+  // Phones open on the day view: a 7-column week is unreadable at that width.
+  const isPhone = userAgent({ headers: await headers() }).device.type === "mobile";
+  const view: CalendarMode =
+    requestedView === "day" || requestedView === "week" || requestedView === "month" ? requestedView : isPhone ? "day" : "week";
   const employee = one("employee");
 
   const anchor = parseISO(date);

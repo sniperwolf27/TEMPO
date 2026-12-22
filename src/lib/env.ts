@@ -6,7 +6,8 @@
 export const env = {
   // On Railway the public domain is available at runtime even before
   // NEXT_PUBLIC_SITE_URL is set, so server-side links still work.
-  siteUrl:
+  siteUrl: (
     process.env.NEXT_PUBLIC_SITE_URL ||
-    (process.env.RAILWAY_PUBLIC_DOMAIN ? `https://${process.env.RAILWAY_PUBLIC_DOMAIN}` : "http://localhost:3000"),
+    (process.env.RAILWAY_PUBLIC_DOMAIN ? `https://${process.env.RAILWAY_PUBLIC_DOMAIN}` : "http://localhost:3000")
+  ).replace(/\/+$/, ""),
 };

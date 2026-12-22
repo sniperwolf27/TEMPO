@@ -139,6 +139,7 @@ export function BookingPoliciesForm({ businessId, settings, canManage }: { busin
       rescheduleWindowHours: settings.reschedule_window_hours,
       autoConfirm: settings.auto_confirm,
       allowAnyProfessional: settings.allow_any_professional,
+      allowGuestBooking: settings.allow_guest_booking,
       bookingPolicyText: settings.booking_policy_text,
     },
   });
@@ -205,6 +206,13 @@ export function BookingPoliciesForm({ businessId, settings, canManage }: { busin
                   <span className="block text-footnote text-muted-foreground">Los clientes pueden no elegir; Tempo asigna al miembro del equipo con menos carga.</span>
                 </span>
                 <Switch checked={v.allowAnyProfessional} onCheckedChange={(x) => setValue("allowAnyProfessional", x, { shouldDirty: true })} />
+              </label>
+              <label className="flex items-center justify-between gap-4 rounded-xl bg-fill/40 px-4 py-3">
+                <span>
+                  <span className="block text-callout font-medium">Permitir reservas sin cuenta</span>
+                  <span className="block text-footnote text-muted-foreground">Los clientes reservan solo con nombre y teléfono, y gestionan su cita con un enlace privado.</span>
+                </span>
+                <Switch checked={v.allowGuestBooking} onCheckedChange={(x) => setValue("allowGuestBooking", x, { shouldDirty: true })} />
               </label>
             </div>
             <Field label="Política visible para los clientes" htmlFor="bs-policy" optional description="Se muestra en tu página de reservas y antes de confirmar.">

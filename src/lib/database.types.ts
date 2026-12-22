@@ -111,6 +111,8 @@ export type Database = {
           starts_at: string;
           status: Database["public"]["Enums"]["appointment_status"];
           updated_at: string;
+          is_flexible: boolean;
+          manage_token_hash: string | null;
         };
         ComputedFields: never;
         Insert: {
@@ -131,6 +133,8 @@ export type Database = {
           starts_at: string;
           status?: Database["public"]["Enums"]["appointment_status"];
           updated_at?: string;
+          is_flexible?: boolean;
+          manage_token_hash?: string | null;
         };
         Update: {
           blocked_until?: string;
@@ -150,6 +154,8 @@ export type Database = {
           starts_at?: string;
           status?: Database["public"]["Enums"]["appointment_status"];
           updated_at?: string;
+          is_flexible?: boolean;
+          manage_token_hash?: string | null;
         };
         Relationships: [
           {
@@ -347,6 +353,7 @@ export type Database = {
           reschedule_window_hours: number;
           slot_interval_minutes: number;
           updated_at: string;
+          allow_guest_booking: boolean;
         };
         ComputedFields: never;
         Insert: {
@@ -360,6 +367,7 @@ export type Database = {
           reschedule_window_hours?: number;
           slot_interval_minutes?: number;
           updated_at?: string;
+          allow_guest_booking?: boolean;
         };
         Update: {
           allow_any_professional?: boolean;
@@ -372,6 +380,7 @@ export type Database = {
           reschedule_window_hours?: number;
           slot_interval_minutes?: number;
           updated_at?: string;
+          allow_guest_booking?: boolean;
         };
         Relationships: [
           {

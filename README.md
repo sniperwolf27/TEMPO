@@ -169,6 +169,8 @@ Las variables `NEXT_PUBLIC_*` se incrustan al compilar: si las cambias, vuelve a
 
 - Solo se ofrecen horarios realmente libres, calculados en la zona horaria del negocio.
 - Se tienen en cuenta el horario y los cierres del negocio, el horario, los descansos y las ausencias de cada profesional, las citas existentes, la duración y el margen de cada servicio, la antelación mínima y la ventana de reserva.
+- **Sin cuenta:** el cliente reserva solo con nombre y teléfono (correo opcional). Recibe un enlace privado `/cita/…` para ver, cambiar o cancelar su cita; si deja correo y hay SMTP, también se lo enviamos. Solo se guarda el hash del enlace. Hay límites anti abuso (3 citas próximas por cliente invitado y negocio) y cada negocio puede desactivarlo en *Ajustes → Políticas de reserva*.
+- **Horario flexible:** al reservar, el cliente puede marcar «Mi horario es flexible». Solo entonces el negocio puede mover la cita a otra hora o profesional, y el cliente recibe un aviso. Las citas de horario fijo llevan un candado en el calendario y solo el cliente puede cambiarlas. La regla se aplica en la base de datos, no solo en la interfaz.
 
 **Cuentas:** registro, inicio de sesión y recuperación de contraseña por correo con enlaces de un solo uso. También cambio de contraseña y perfil con foto.
 
@@ -177,7 +179,7 @@ Las variables `NEXT_PUBLIC_*` se incrustan al compilar: si las cambias, vuelve a
 **Negocio (`/dashboard`):**
 
 - Resumen y citas.
-- Calendario (día, semana o mes; arrastrar para mover, clic para reservar).
+- Calendario (día, semana o mes; en el móvil abre en vista de día; arrastrar para mover las citas flexibles, clic para reservar).
 - Servicios, equipo (horarios, descansos, ausencias), clientes con notas privadas y estadísticas.
 - Perfil con logo, portada y moneda; ajustes de horario, cierres y políticas.
 

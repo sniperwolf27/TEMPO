@@ -135,6 +135,8 @@ export type StaffAppointment = {
   customer_notes: string;
   cancellation_reason: string | null;
   created_at: string;
+  /** Customer agreed that the business may move it. */
+  is_flexible: boolean;
   customer: { id: string; full_name: string; email: string | null; phone: string | null } | null;
   employee: { id: string; full_name: string; color: string; avatar_url: string | null } | null;
 };
@@ -142,7 +144,7 @@ export type StaffAppointment = {
 /** Columns for StaffAppointment rows; use with `from public.appointments a`. */
 export const STAFF_APPOINTMENT_COLUMNS = `
   a.id, a.status, a.starts_at, a.ends_at, a.service_id, a.employee_id, a.customer_id, a.service_name,
-  a.price_cents, a.currency, a.customer_notes, a.cancellation_reason, a.created_at,
+  a.price_cents, a.currency, a.customer_notes, a.cancellation_reason, a.created_at, a.is_flexible,
   (select json_build_object('id', c.id, 'full_name', c.full_name, 'email', c.email, 'phone', c.phone)
      from public.customers c where c.id = a.customer_id) as customer,
   (select json_build_object('id', e.id, 'full_name', e.full_name, 'color', e.color, 'avatar_url', e.avatar_url)

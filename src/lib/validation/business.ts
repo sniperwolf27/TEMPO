@@ -67,6 +67,7 @@ export const bookingSettingsSchema = z.object({
   rescheduleWindowHours: z.number({ message: "Introduce un número" }).int().min(0).max(720),
   autoConfirm: z.boolean(),
   allowAnyProfessional: z.boolean(),
+  allowGuestBooking: z.boolean(),
   bookingPolicyText: optionalText(2000),
 });
 

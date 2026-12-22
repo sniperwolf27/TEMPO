@@ -3,7 +3,7 @@
 import { useKeyedRequest } from "@/hooks/use-keyed-request";
 import { useState } from "react";
 import Link from "next/link";
-import { Clock, Mail, MessageSquareText, Phone, Scissors, UserRound } from "lucide-react";
+import { Clock, Lock, Mail, MessageSquareText, Phone, Scissors, Shuffle, UserRound } from "lucide-react";
 import { Avatar } from "@/components/ui/avatar";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -60,6 +60,9 @@ export function AppointmentSheet({
                     {a.service_name} · {formatMoney(a.price_cents, a.currency)}
                   </Row>
                   <Row icon={Clock} label="Duración">{formatDuration(minutes)}</Row>
+                  <Row icon={a.is_flexible ? Shuffle : Lock} label="Flexibilidad">
+                    {a.is_flexible ? "Flexible: puedes moverla de hora o de profesional" : "Horario fijo: solo el cliente puede cambiarla"}
+                  </Row>
                   <Row icon={UserRound} label="Con">
                     <span className="inline-flex items-center gap-2">
                       {a.employee && <Avatar name={a.employee.full_name} src={a.employee.avatar_url} color={a.employee.color} size="xs" />}
@@ -96,6 +99,7 @@ export function AppointmentSheet({
                     status={a.status}
                     startsAt={a.starts_at}
                     nowMs={nowMs}
+                    flexible={a.is_flexible}
                     onReschedule={() => setRescheduling(true)}
                   />
                 </div>
