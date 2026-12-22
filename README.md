@@ -37,7 +37,7 @@ En el servicio **TEMPO → Variables**:
 | `NEXT_PUBLIC_SITE_URL` | `https://${{RAILWAY_PUBLIC_DOMAIN}}`, o tu dominio propio |
 | `ADMIN_EMAIL` | Tu correo: al registrarte con él, tu cuenta será administradora |
 | `NEXT_PUBLIC_SHOW_DEMO_ACCOUNTS` | `false` (o `true` si cargas los datos de demo) |
-| `SMTP_URL`, `EMAIL_FROM` | Opcionales, para los correos de recuperación de contraseña |
+| `RESEND_API_KEY`, `EMAIL_FROM` | Opcionales: correos con [Resend](https://resend.com) (ver *Correos con Resend*) |
 
 Para generar `AUTH_SECRET`:
 
@@ -60,6 +60,17 @@ En cada despliegue (`railway.json`):
   - Primero aplica las migraciones pendientes, que crean o actualizan las tablas. La primera vez crea todo, incluidas 10 categorías base. Después solo aplica lo nuevo, y un bloqueo evita que dos instancias migren a la vez.
   - Luego arranca la app.
 - **Health check:** `/api/health`. Ábrelo en el navegador para ver si la app llega a la base de datos y cuántas migraciones hay aplicadas (`"database":{"status":"ok","migrations":7}`).
+
+### Correos con Resend
+
+Tempo envía tres correos: recuperar contraseña, confirmación de una reserva sin cuenta (con el enlace para gestionarla) y aviso cuando el negocio mueve una cita flexible de alguien sin cuenta.
+
+1. En [resend.com/domains](https://resend.com/domains), añade tu dominio y crea los registros DNS que te indica. Espera a que aparezca como *Verified*.
+2. En [resend.com/api-keys](https://resend.com/api-keys), crea una API key con permiso *Sending access*.
+3. En Railway, añade `RESEND_API_KEY` con esa clave y `EMAIL_FROM` con un remitente de tu dominio, por ejemplo `Tempo <citas@tudominio.com>`.
+4. Tras el despliegue, entra en **Administración → Configuración** y pulsa **Enviar correo de prueba**. Si algo falla, verás el motivo que da Resend.
+
+Sin dominio verificado puedes probar dejando `EMAIL_FROM` vacío: se usa `onboarding@resend.dev`, que solo entrega a la dirección de tu cuenta de Resend. Las respuestas de los clientes a los correos de una cita van al correo del negocio.
 
 ### 3. Primer administrador
 
@@ -154,7 +165,9 @@ Para ejecutar un comando contra la base de Railway desde tu PC, pon en `DATABASE
 | `NEXT_PUBLIC_SITE_URL` | recomendada | URL pública para enlaces de correos y calendario. En Railway, si falta, se usa el dominio público |
 | `ADMIN_EMAIL` | no | La cuenta con este correo es administradora de la plataforma |
 | `NEXT_PUBLIC_SHOW_DEMO_ACCOUNTS` | no | `true` muestra las cuentas de demo en `/login` |
-| `SMTP_URL`, `EMAIL_FROM` | no | Envío de correos de recuperación de contraseña |
+| `RESEND_API_KEY` | no | Envía los correos con Resend |
+| `EMAIL_FROM` | no | Remitente, p. ej. `Tempo <citas@tudominio.com>`, de un dominio verificado en Resend |
+| `SMTP_URL` | no | Alternativa a Resend: cualquier servidor SMTP (necesita `EMAIL_FROM`) |
 | `DATABASE_POOL_SIZE` | no | Conexiones simultáneas a Postgres (por defecto 10) |
 
 Las variables `NEXT_PUBLIC_*` se incrustan al compilar: si las cambias, vuelve a desplegar.

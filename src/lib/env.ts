@@ -1,6 +1,6 @@
 /**
  * Centralised environment access. Server-only secrets (DATABASE_URL,
- * AUTH_SECRET, SMTP_URL) are read where they are used and never imported
+ * AUTH_SECRET, RESEND_API_KEY, SMTP_URL) are read where they are used and never imported
  * into client components.
  */
 export const env = {

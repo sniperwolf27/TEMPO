@@ -3,6 +3,8 @@
 import { refresh, updateTag } from "next/cache";
 import { z } from "@/lib/validation/zod";
 import { db, getCurrentProfile } from "@/lib/auth";
+import { emailConfigured, emailLayout, emailProvider, emailSender, sendEmail } from "@/lib/email";
+import { env } from "@/lib/env";
 import { attempt, fail, type ActionResult } from "@/lib/errors";
 import { categorySchema, type CategoryInput } from "@/lib/validation/catalog";
 import { businessStatusSchema, platformSettingsSchema, userUpdateSchema, type PlatformSettingsInput } from "@/lib/validation/admin";
@@ -120,4 +122,29 @@ export async function savePlatformSettings(input: PlatformSettingsInput): Promis
   updateTag("platform-settings");
   refresh();
   return { ok: true, message: "Configuración guardada." };
+}
+
+/** Sends a test email to the signed-in admin, to check the email setup. */
+export async function sendTestEmail(): Promise<ActionResult> {
+  const admin = await requireAdminActor();
+  if (!admin) return fail(NOT_ADMIN);
+  if (!emailConfigured()) return fail("Configura RESEND_API_KEY (o SMTP_URL) en las variables de entorno y vuelve a desplegar.");
+  try {
+    await sendEmail({
+      to: admin.email,
+      subject: "Correo de prueba de Tempo",
+      text: `Si lees esto, los correos de Tempo funcionan. Remitente: ${emailSender()}.`,
+      html: emailLayout({
+        title: "Los correos funcionan",
+        body: `Este es un correo de prueba enviado con ${emailProvider() === "resend" ? "Resend" : "SMTP"} desde ${emailSender()}.`,
+        cta: "Abrir Tempo",
+        href: env.siteUrl,
+        note: "Lo enviaste desde Administración → Configuración.",
+      }),
+    });
+  } catch (error) {
+    console.error("[email] test failed", error);
+    return fail(error instanceof Error ? error.message : "No se pudo enviar el correo.");
+  }
+  return { ok: true, message: `Correo de prueba enviado a ${admin.email}.` };
 }

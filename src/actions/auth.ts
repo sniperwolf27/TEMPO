@@ -135,7 +135,7 @@ export async function requestPasswordReset(input: ForgotPasswordInput): Promise<
         return fail("No pudimos enviar el correo. Inténtalo de nuevo en unos minutos.");
       }
     } else {
-      console.info(`[auth.reset] SMTP no configurado (desarrollo). Enlace para ${parsed.data.email}: ${link}`);
+      console.info(`[auth.reset] Correo no configurado (desarrollo). Enlace para ${parsed.data.email}: ${link}`);
     }
   }
   // Same answer whether or not the email exists.

@@ -85,10 +85,11 @@ export async function bookAppointmentAsGuest(input: z.input<typeof guestSchema>)
         select * from public.book_appointment_guest(${d.businessId}, ${d.serviceId}, ${d.startsAt}::timestamptz,
           ${d.employeeId}::uuid, ${d.notes}, ${d.flexible}, ${d.fullName}, ${d.phone}, ${d.email || null})`;
       const [info] = await tx<{ status: AppointmentStatus; starts_at: string; ends_at: string; employee_name: string | null;
-                                 business_name: string; timezone: string; service_name: string }[]>`
+                                 business_name: string; business_email: string | null; timezone: string; service_name: string }[]>`
         select (j ->> 'status')::public.appointment_status as status, j ->> 'starts_at' as starts_at, j ->> 'ends_at' as ends_at,
                j ->> 'employee_name' as employee_name, j -> 'business' ->> 'name' as business_name,
-               j -> 'business' ->> 'timezone' as timezone, j ->> 'service_name' as service_name
+               j -> 'business' ->> 'timezone' as timezone, j ->> 'service_name' as service_name,
+               (select b.email from public.businesses b where b.id = (j -> 'business' ->> 'id')::uuid) as business_email
         from public.guest_appointment(${booked.manage_token}) j`;
       return { ...booked, info };
     }),
@@ -103,6 +104,7 @@ export async function bookAppointmentAsGuest(input: z.input<typeof guestSchema>)
     sendEmail({
       to: d.email,
       subject: `Tu cita en ${info.business_name}`,
+      replyTo: info.business_email ?? undefined,
       text: `${info.service_name} — ${when}.\nGestiona tu cita (cambiar o cancelar): ${manageUrl}`,
       html: emailLayout({
         title: info.status === "pending" ? "Recibimos tu solicitud" : "Tu cita está confirmada",
@@ -154,8 +156,9 @@ export async function guestRescheduleAppointment(token: string, startsAt: string
 async function emailMovedBooking(appointmentId: string) {
   if (!emailConfigured()) return;
   const [row] = await asSystem((tx) => tx<{ email: string | null; user_id: string | null; starts_at: string; service_name: string;
-                                             business_name: string; timezone: string; employee_name: string | null }[]>`
-    select c.email, c.user_id, a.starts_at, a.service_name, b.name as business_name, b.timezone,
+                                             business_name: string; business_email: string | null; slug: string; timezone: string;
+                                             employee_name: string | null }[]>`
+    select c.email, c.user_id, a.starts_at, a.service_name, b.name as business_name, b.email as business_email, b.slug, b.timezone,
            (select e.full_name from public.employees e where e.id = a.employee_id) as employee_name
     from public.appointments a
     join public.customers c on c.id = a.customer_id
@@ -166,12 +169,13 @@ async function emailMovedBooking(appointmentId: string) {
   await sendEmail({
     to: row.email,
     subject: `Tu cita en ${row.business_name} cambió de hora`,
+    replyTo: row.business_email ?? undefined,
     text: `${row.business_name} movió tu cita de ${row.service_name} al ${when}. Usa el enlace de tu reserva si necesitas cambiarla.`,
     html: emailLayout({
       title: "Tu cita cambió de hora",
       body: `${row.business_name} movió tu cita de ${row.service_name} al ${when}${row.employee_name ? ` con ${row.employee_name}` : ""}.`,
       cta: `Ver ${row.business_name}`,
-      href: env.siteUrl,
+      href: `${env.siteUrl}/b/${row.slug}`,
       note: "Marcaste tu reserva como flexible, por eso el negocio pudo moverla. Usa el enlace de tu reserva si necesitas cambiarla.",
     }),
   }).catch((error) => console.error("[booking] move email failed", error));

@@ -2,19 +2,66 @@ import "server-only";
 import nodemailer from "nodemailer";
 
 /**
- * Transactional email over SMTP (Resend, Postmark, SES, Gmail…). Configure
- * SMTP_URL (e.g. smtps://user:pass@smtp.resend.com:465) and EMAIL_FROM.
+ * Transactional email.
+ *
+ * - Resend (recommended): set RESEND_API_KEY. Sent through its HTTP API.
+ * - Any SMTP provider: set SMTP_URL (e.g. smtps://user:pass@smtp.example.com:465).
+ *
+ * EMAIL_FROM is the sender, e.g. "Tempo <citas@tudominio.com>", on a domain
+ * verified in Resend. Without it, Resend's test sender is used, which can only
+ * deliver to the email of your own Resend account.
  */
-export function emailConfigured() {
-  return Boolean(process.env.SMTP_URL && process.env.EMAIL_FROM);
+const RESEND_TEST_SENDER = "Tempo <onboarding@resend.dev>";
+
+export type EmailProvider = "resend" | "smtp" | null;
+
+export function emailProvider(): EmailProvider {
+  if (process.env.RESEND_API_KEY) return "resend";
+  if (process.env.SMTP_URL && process.env.EMAIL_FROM) return "smtp";
+  return null;
 }
+
+export function emailConfigured() {
+  return emailProvider() !== null;
+}
+
+export function emailSender() {
+  return process.env.EMAIL_FROM || (emailProvider() === "resend" ? RESEND_TEST_SENDER : "");
+}
+
+type Email = { to: string; subject: string; html: string; text: string; replyTo?: string };
 
 let transport: ReturnType<typeof nodemailer.createTransport> | undefined;
 
-export async function sendEmail({ to, subject, html, text }: { to: string; subject: string; html: string; text: string }) {
-  if (!emailConfigured()) throw new Error("SMTP no está configurado");
-  transport ??= nodemailer.createTransport(process.env.SMTP_URL);
-  await transport.sendMail({ from: process.env.EMAIL_FROM, to, subject, html, text });
+/** Sends one email. Throws with the provider's reason if it is rejected. */
+export async function sendEmail(email: Email): Promise<void> {
+  const provider = emailProvider();
+  if (provider === "resend") return sendWithResend(email);
+  if (provider === "smtp") {
+    transport ??= nodemailer.createTransport(process.env.SMTP_URL);
+    await transport.sendMail({ from: emailSender(), to: email.to, subject: email.subject, html: email.html, text: email.text, replyTo: email.replyTo });
+    return;
+  }
+  throw new Error("El correo no está configurado (RESEND_API_KEY o SMTP_URL)");
+}
+
+async function sendWithResend({ to, subject, html, text, replyTo }: Email) {
+  const response = await fetch("https://api.resend.com/emails", {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${process.env.RESEND_API_KEY}`,
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({ from: emailSender(), to: [to], subject, html, text, ...(replyTo ? { reply_to: replyTo } : {}) }),
+    signal: AbortSignal.timeout(10_000),
+    cache: "no-store",
+  }).catch((error: unknown) => {
+    throw new Error(`No se pudo conectar con Resend: ${error instanceof Error ? error.message : String(error)}`);
+  });
+  if (!response.ok) {
+    const error = (await response.json().catch(() => null)) as { message?: string; name?: string } | null;
+    throw new Error(`Resend rechazó el correo (${response.status}${error?.name ? ` ${error.name}` : ""}): ${error?.message ?? response.statusText}`);
+  }
 }
 
 /** Simple branded layout shared by every email. */

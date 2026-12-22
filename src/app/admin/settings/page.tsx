@@ -7,7 +7,8 @@ import { PageHeader } from "@/components/ui/page-header";
 import { requireAdmin } from "@/lib/auth";
 import { db } from "@/lib/auth";
 import type { Tables } from "@/lib/database.types";
-import { emailConfigured } from "@/lib/email";
+import { TestEmailButton } from "@/components/admin/test-email-button";
+import { emailProvider, emailSender } from "@/lib/email";
 
 export const metadata: Metadata = { title: "Configuración · Admin" };
 
@@ -25,7 +26,8 @@ export default function AdminSettingsPage() {
 async function Settings() {
   await requireAdmin();
   const [data] = await db((tx) => tx<Tables<"platform_settings">[]>`select * from public.platform_settings limit 1`);
-  const integrations: { name: string; ok: boolean | null; detail: string }[] = [
+  const provider = emailProvider();
+  const integrations: { name: string; ok: boolean | null; detail: string; action?: React.ReactNode }[] = [
     { name: "Base de datos PostgreSQL", ok: true, detail: "Conectada" },
     {
       name: "Secreto de sesión (AUTH_SECRET)",
@@ -33,9 +35,12 @@ async function Settings() {
       detail: "Firma las cookies de sesión. Debe tener al menos 32 caracteres y no cambiar entre despliegues.",
     },
     {
-      name: "Correo transaccional (SMTP)",
-      ok: emailConfigured(),
-      detail: "Define SMTP_URL y EMAIL_FROM para enviar los correos de recuperación de contraseña. Las notificaciones dentro de la app funcionan sin él.",
+      name: provider === "smtp" ? "Correo transaccional (SMTP)" : "Correo transaccional (Resend)",
+      ok: provider !== null,
+      detail: provider
+        ? `Remitente: ${emailSender()}.${provider === "resend" && !process.env.EMAIL_FROM ? " Es el remitente de prueba de Resend: solo entrega al correo de tu cuenta de Resend. Verifica tu dominio y define EMAIL_FROM." : ""} Se usa para recuperar contraseñas, confirmar reservas sin cuenta y avisar de cambios de hora.`
+        : "Define RESEND_API_KEY y EMAIL_FROM para enviar correos de recuperación de contraseña, confirmaciones de reservas sin cuenta y avisos de cambios. Las notificaciones dentro de la app funcionan sin él.",
+      action: <TestEmailButton disabled={!provider} />,
     },
   ];
   return (
@@ -56,6 +61,7 @@ async function Settings() {
                 <div>
                   <div className="text-callout font-medium">{i.name} <span className="text-footnote font-normal text-muted-foreground">· {i.ok ? "Configurado" : "Sin configurar"}</span></div>
                   <p className="text-footnote text-muted-foreground">{i.detail}</p>
+                  {i.action && <div className="mt-2">{i.action}</div>}
                 </div>
               </li>
             ))}
